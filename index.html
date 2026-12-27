@@ -10,81 +10,59 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dân cư">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=87">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=87">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=87">
+<link rel="manifest" href="manifest.webmanifest?v=87">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.google.com">
 <style>
+  /* v87: vỏ theo mẫu Vườn thảo mộc — KHÔNG dùng JS khóa chiều cao.
+     html/body height:100%, iframe fixed inset:0 height:100%/100dvh/100lvh,
+     nền đồng màu app phủ tới đáy; chỉ dải safe-area TRÊN, không dải đáy. */
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html{margin:0;padding:0;width:100%;height:100%;min-height:100lvh;min-height:-webkit-fill-available;overflow:hidden;overscroll-behavior:none;background:linear-gradient(160deg,#EAF3FF 0%,#DCEBFF 42%,#EEF5FF 100%)}
-  body{margin:0;padding:0;position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;min-height:100lvh;min-height:-webkit-fill-available;overflow:hidden;overscroll-behavior:none;background:linear-gradient(160deg,#EAF3FF 0%,#DCEBFF 42%,#EEF5FF 100%);touch-action:manipulation}
-  #app{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;min-height:100lvh;min-height:-webkit-fill-available;border:0;display:block;background:transparent}
-  #safeProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html,body{margin:0;padding:0;height:100%;overscroll-behavior:none;touch-action:manipulation;
+    background:linear-gradient(160deg,#EAF3FF 0%,#DCEBFF 42%,#EEF5FF 100%)}
+  #app{position:fixed;inset:0;width:100%;height:100%;height:100dvh;height:100lvh;
+    min-height:-webkit-fill-available;border:0;display:block;
+    background:linear-gradient(160deg,#EAF3FF 0%,#DCEBFF 42%,#EEF5FF 100%)}
+  #safeTop{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:4;
+    pointer-events:none;background:#EAF3FF}
+  #safeProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
+    padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   @media (prefers-color-scheme:dark){
-    html,body{background:linear-gradient(160deg,#071426 0%,#0B2142 48%,#081A33 100%)}
+    html,body,#app{background:linear-gradient(160deg,#071426 0%,#0B2142 48%,#081A33 100%)}
+    #safeTop{background:#071426}
   }
 </style>
 </head>
 <body>
+<div id="safeTop" aria-hidden="true"></div>
 <div id="safeProbe" aria-hidden="true"></div>
 <iframe id="app" title="Dân cư"
-  src="https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec"
+  src="https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec?boc=1&amp;v=87"
   allow="clipboard-write"></iframe>
 <script>
   var frame=document.getElementById('app');
   var probe=document.getElementById('safeProbe');
-  function isStandalone(){
-    return window.navigator.standalone===true ||
-      (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-  }
-  function physicalSize(){
-    var vv=window.visualViewport;
-    var w=Math.max(window.innerWidth||0, vv?vv.width||0:0, document.documentElement.clientWidth||0);
-    var h=Math.max(window.innerHeight||0, vv?vv.height||0:0, document.documentElement.clientHeight||0);
-    if(isStandalone() && window.screen){
-      // iOS standalone đôi khi báo innerHeight/100dvh ngắn hơn màn hình vật lý,
-      // để lại dải đen dưới iframe. screen.* là kích thước CSS của màn hình thật.
-      var sw=window.screen.width||0, sh=window.screen.height||0;
-      var landscape=(window.innerWidth||0)>(window.innerHeight||0);
-      if(landscape){ w=Math.max(w,sh,sw); h=Math.max(h,Math.min(sw,sh)||sh); }
-      else { w=Math.max(w,sw); h=Math.max(h,sh); }
-    }
-    return {width:Math.round(w),height:Math.round(h)};
-  }
-  function fitViewport(){
-    var size=physicalSize();
-    if(size.width>0){
-      document.documentElement.style.width=size.width+'px';
-      document.body.style.width=size.width+'px';
-      frame.style.width=size.width+'px';
-    }
-    if(size.height>0){
-      document.documentElement.style.height=size.height+'px';
-      document.body.style.height=size.height+'px';
-      frame.style.height=size.height+'px';
-    }
-    return size;
-  }
+  /* Chỉ gửi safe-area trên/dưới cho app chừa tai thỏ/home indicator.
+     Tuyệt đối không gửi/khóa chiều cao: iframe tự phủ đáy bằng CSS như
+     trang bọc Vườn thảo mộc. */
   function sendSafeArea(){
-    var size=fitViewport();
     var cs=getComputedStyle(probe);
     var top=parseFloat(cs.paddingTop)||0;
     var bottom=parseFloat(cs.paddingBottom)||0;
-    try{frame.contentWindow.postMessage({type:'dan-cu-safe-area',top:top,bottom:bottom,width:size.width,height:size.height},'*');}catch(e){}
+    try{frame.contentWindow.postMessage({type:'dan-cu-safe-area',top:top,bottom:bottom},'*');}catch(e){}
   }
-  window.__danCuFitViewport=fitViewport;
-  fitViewport();
   frame.addEventListener('load',function(){sendSafeArea();setTimeout(sendSafeArea,300);setTimeout(sendSafeArea,1200);});
   window.addEventListener('message',function(e){
-    if(e.source===frame.contentWindow&&e.data&&e.data.type==='dan-cu-safe-area-request')sendSafeArea();
+    if(e.data&&e.data.type==='dan-cu-safe-area-request')sendSafeArea();
   });
   window.addEventListener('resize',sendSafeArea);
   window.addEventListener('orientationchange',function(){setTimeout(sendSafeArea,250);setTimeout(sendSafeArea,700);});
-  if(window.visualViewport){
-    window.visualViewport.addEventListener('resize',sendSafeArea);
-    window.visualViewport.addEventListener('scroll',sendSafeArea);
-  }
-  document.addEventListener('gesturestart',function(e){e.preventDefault();},{passive:false});
+  ['gesturestart','gesturechange','gestureend'].forEach(function(ev){
+    document.addEventListener(ev,function(e){e.preventDefault();},{passive:false});
+  });
   document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
 </script>
 </body>
