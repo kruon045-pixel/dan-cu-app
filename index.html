@@ -4,20 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dân cư</title>
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#EAF3FF">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#071426">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" id="themeColor" content="#EAF3FF">
+<script>
+/* v88 như Vườn thảo mộc: đọc theme app đã lưu trước khi vẽ, tránh tai thỏ
+   sáng xám khi app tối (và ngược lại). Chưa có thì theo iOS. */
+(function(){try{var t=localStorage.getItem('dan-cu-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.classList.toggle('dark',t==='dark');document.documentElement.dataset.theme=t;var m=document.getElementById('themeColor');if(m)m.content=t==='dark'?'#071426':'#EAF3FF';}catch(e){}})();
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dân cư">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=87">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=87">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=87">
-<link rel="manifest" href="manifest.webmanifest?v=87">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=88">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=88">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=88">
+<link rel="manifest" href="manifest.webmanifest?v=88">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="dns-prefetch" href="https://script.google.com">
 <style>
-  /* v87: vỏ theo mẫu Vườn thảo mộc — KHÔNG dùng JS khóa chiều cao.
+  /* v88: vỏ theo mẫu Vườn thảo mộc, đồng bộ theme app — KHÔNG dùng JS khóa chiều cao.
      html/body height:100%, iframe fixed inset:0 height:100%/100dvh/100lvh,
      nền đồng màu app phủ tới đáy; chỉ dải safe-area TRÊN, không dải đáy. */
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -30,17 +35,15 @@
     pointer-events:none;background:#EAF3FF}
   #safeProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;
     padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-  @media (prefers-color-scheme:dark){
-    html,body,#app{background:linear-gradient(160deg,#071426 0%,#0B2142 48%,#081A33 100%)}
-    #safeTop{background:#071426}
-  }
+  html.dark,html.dark body,html.dark #app{background:linear-gradient(160deg,#071426 0%,#0B2142 48%,#081A33 100%)}
+  html.dark #safeTop{background:#071426}
 </style>
 </head>
 <body>
 <div id="safeTop" aria-hidden="true"></div>
 <div id="safeProbe" aria-hidden="true"></div>
 <iframe id="app" title="Dân cư"
-  src="https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec?boc=1&amp;v=87"
+  src="https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec?boc=1&amp;v=88"
   allow="clipboard-write"></iframe>
 <script>
   var frame=document.getElementById('app');
@@ -48,15 +51,28 @@
   /* Chỉ gửi safe-area trên/dưới cho app chừa tai thỏ/home indicator.
      Tuyệt đối không gửi/khóa chiều cao: iframe tự phủ đáy bằng CSS như
      trang bọc Vườn thảo mộc. */
+  function applyTheme(theme,save){
+    if(theme!=='dark'&&theme!=='light')return;
+    document.documentElement.classList.toggle('dark',theme==='dark');
+    document.documentElement.dataset.theme=theme;
+    var m=document.getElementById('themeColor');if(m)m.content=theme==='dark'?'#071426':'#EAF3FF';
+    if(save){try{localStorage.setItem('dan-cu-theme',theme);}catch(e){}}
+  }
   function sendSafeArea(){
     var cs=getComputedStyle(probe);
     var top=parseFloat(cs.paddingTop)||0;
     var bottom=parseFloat(cs.paddingBottom)||0;
+    var standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+    if(standalone&&/iPhone|iPod/.test(navigator.userAgent||'')){
+      if(top<40)top=59;
+      if(bottom<20)bottom=34;
+    }
     try{frame.contentWindow.postMessage({type:'dan-cu-safe-area',top:top,bottom:bottom},'*');}catch(e){}
   }
   frame.addEventListener('load',function(){sendSafeArea();setTimeout(sendSafeArea,300);setTimeout(sendSafeArea,1200);});
   window.addEventListener('message',function(e){
     if(e.data&&e.data.type==='dan-cu-safe-area-request')sendSafeArea();
+    if(e.data&&e.data.type==='dan-cu-theme')applyTheme(e.data.theme,true);
   });
   window.addEventListener('resize',sendSafeArea);
   window.addEventListener('orientationchange',function(){setTimeout(sendSafeArea,250);setTimeout(sendSafeArea,700);});
