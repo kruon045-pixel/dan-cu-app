@@ -16,19 +16,36 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#EAF3FF;touch-action:manipulation}
+  html,body{margin:0;padding:0;width:100%;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;background:linear-gradient(160deg,#EAF3FF 0%,#DCEBFF 42%,#EEF5FF 100%);touch-action:manipulation}
   body{position:fixed;inset:0}
-  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#EAF3FF}
+  #app{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;border:0;display:block;background:transparent}
+  #safeProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
   @media (prefers-color-scheme:dark){
-    html,body,#app{background:#071426}
+    html,body{background:linear-gradient(160deg,#071426 0%,#0B2142 48%,#081A33 100%)}
   }
 </style>
 </head>
 <body>
+<div id="safeProbe" aria-hidden="true"></div>
 <iframe id="app" title="Dân cư"
   src="https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec"
   allow="clipboard-write"></iframe>
 <script>
+  var frame=document.getElementById('app');
+  var probe=document.getElementById('safeProbe');
+  function sendSafeArea(){
+    var cs=getComputedStyle(probe);
+    var top=parseFloat(cs.paddingTop)||0;
+    var bottom=parseFloat(cs.paddingBottom)||0;
+    try{frame.contentWindow.postMessage({type:'dan-cu-safe-area',top:top,bottom:bottom},'*');}catch(e){}
+  }
+  frame.addEventListener('load',function(){sendSafeArea();setTimeout(sendSafeArea,300);setTimeout(sendSafeArea,1200);});
+  window.addEventListener('message',function(e){
+    if(e.source===frame.contentWindow&&e.data&&e.data.type==='dan-cu-safe-area-request')sendSafeArea();
+  });
+  window.addEventListener('resize',sendSafeArea);
+  window.addEventListener('orientationchange',function(){setTimeout(sendSafeArea,250);});
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',sendSafeArea);
   document.addEventListener('gesturestart',function(e){e.preventDefault();},{passive:false});
   document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
 </script>
