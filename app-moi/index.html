@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=183">
+<link rel="manifest" href="manifest.webmanifest?v=184">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -918,11 +918,11 @@ body.dark .addr-label{color:#AEAEB2}
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=183"></script>
+<script src="qrcode.js?v=184"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '183-bo-ghi-chu-cai-dat';
+var VERSION = '184-luu-canh-bao-nen';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -2649,7 +2649,7 @@ function renderSettingsSection() {
 
 
 /* ---------- Thông báo → Cảnh báo thiếu thông tin ---------- */
-var warnSaving = false;
+var warnSaving = false, warnTimer = null, warnPending = false, warnLastSaved = null;
 function renderWarnSettings() {
   header('Cảnh báo', "state.settingsSection='notify';state.screen='settingsSection';render()");
   var people = mainResidents();
@@ -2659,7 +2659,7 @@ function renderWarnSettings() {
   });
   var html = '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)">' +
     'Bật trường nào thì cư dân thiếu trường đó sẽ hiện chỉ báo cảnh báo trên thẻ danh sách.</div>' +
-    '<div class="warn" id="warnWarn"></div>';
+    '<div class="warn" id="warnWarn"></div><div class="note-row" id="warnSaveStatus" style="padding:0 4px 8px;color:var(--muted)"></div>';
   groups.forEach(function (g) {
     html += '<h2 class="group">' + esc(g) + '</h2><div class="card group-card">' +
       WARN_FIELDS.filter(function (def) { return def[2] === g; }).map(function (def) {
@@ -2668,33 +2668,48 @@ function renderWarnSettings() {
         return '<div class="switch-row"><span class="grow">' + esc(def[1]) + '</span>' +
           '<span class="warn-count">' + fmtNum(missing) + ' người thiếu</span>' +
           '<button class="switch' + (on ? ' on' : '') + '" data-warn-key="' + def[0] + '"' +
-          (warnSaving ? ' disabled' : '') +
-          ' onclick="toggleWarnField(\'' + def[0] + '\')" aria-label="Cảnh báo thiếu ' +
+          ' onclick="toggleWarnField(\'' + def[0] + '\',this)" aria-label="Cảnh báo thiếu ' +
           esc(warnFieldLabel(def)) + '"><i></i></button></div>';
       }).join('') + '</div>';
   });
   $('main').innerHTML = html;
 }
-function toggleWarnField(key) {
-  if (warnSaving) return;
-  var next = state.warningFields.slice();
-  var i = next.indexOf(key);
-  if (i === -1) next.push(key); else next.splice(i, 1);
-  warnSaving = true;
-  var y = window.scrollY;
-  renderWarnSettings(); window.scrollTo(0, y);
-  run('saveWarningFields', [next], function (res) {
+function warnStatus(text) {
+  var el = $('warnSaveStatus'); if (el) el.textContent = text || '';
+}
+function flushWarnSave() {
+  if (warnSaving) { warnPending = true; return; }
+  var snapshot = state.warningFields.slice();
+  warnSaving = true; warnPending = false;
+  warnStatus('Đang lưu…');
+  run('saveWarningFields', [snapshot], function (res) {
     warnSaving = false;
-    state.warningFields = res.warningFields || next;
-    var y2 = window.scrollY;
-    renderWarnSettings(); window.scrollTo(0, y2);
-    toast(res.message || 'Đã lưu cài đặt cảnh báo.');
+    warnLastSaved = (res.warningFields || snapshot).slice();
+    if (warnPending || JSON.stringify(state.warningFields) !== JSON.stringify(snapshot)) {
+      flushWarnSave(); return;
+    }
+    state.warningFields = warnLastSaved.slice();
+    warnStatus('Đã lưu');
   }, function (e) {
-    warnSaving = false;
-    var y2 = window.scrollY;
-    renderWarnSettings(); window.scrollTo(0, y2);
+    warnSaving = false; warnPending = false;
+    if (warnLastSaved) state.warningFields = warnLastSaved.slice();
+    var y = window.scrollY;
+    if (state.screen === 'settingsSection' && state.settingsSection === 'warn') {
+      renderWarnSettings(); window.scrollTo(0, y);
+    }
     var w = $('warnWarn'); if (w) w.textContent = e.message || 'Không lưu được cài đặt cảnh báo.';
+    warnStatus('');
   });
+}
+function toggleWarnField(key, btn) {
+  if (!warnLastSaved) warnLastSaved = state.warningFields.slice();
+  var i = state.warningFields.indexOf(key);
+  if (i === -1) state.warningFields.push(key); else state.warningFields.splice(i, 1);
+  if (btn) btn.classList.toggle('on', i === -1);
+  var w = $('warnWarn'); if (w) w.textContent = '';
+  warnStatus('Đang lưu…');
+  clearTimeout(warnTimer);
+  warnTimer = setTimeout(flushWarnSave, 600);
 }
 
 /* ---------- Tài khoản admin + cộng tác viên ---------- */
