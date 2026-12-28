@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=177">
+<link rel="manifest" href="manifest.webmanifest?v=179">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -832,6 +832,18 @@
 .import-stat b{display:block;font-size:24px}
 .import-stat span{color:var(--muted);font-size:13px}
 .import-errors{max-height:240px;overflow:auto}
+.verify-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;
+  background:rgba(255,149,0,.18);color:#B25000;font-size:12px;font-weight:700;vertical-align:2px}
+body.dark .verify-badge{color:#FFD60A}
+.verify-banner{display:flex;align-items:center;gap:10px;padding:12px 16px;margin-bottom:12px;
+  border-radius:16px;background:rgba(255,149,0,.16);color:#7A3A00;font-size:15px;font-weight:600}
+body.dark .verify-banner{color:#FFD60A}
+.verify-banner .grow{flex:1}
+.acct-row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(60,60,67,.12)}
+body.dark .acct-row{border-bottom-color:rgba(255,255,255,.12)}
+.acct-row:last-child{border-bottom:0}
+.acct-row .grow{flex:1;min-width:0}
+.acct-row small{display:block;color:var(--muted);margin-top:2px}
 .import-map-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid rgba(60,60,67,.12)}
 body.dark .import-map-row{border-bottom-color:rgba(255,255,255,.12)}
 .import-map-row:last-child{border-bottom:0}
@@ -856,7 +868,7 @@ body.dark .addr-label{color:#AEAEB2}
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=177"></script>
+<script src="qrcode.js?v=179"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
@@ -1022,6 +1034,25 @@ function byId(id) {
     if (String(state.residents[i].id) === String(id)) return state.residents[i];
   return null;
 }
+function mainResidents() {
+  return state.residents.filter(function (p) { return !p.canXacMinh; });
+}
+function pendingResidents() {
+  return state.residents.filter(function (p) { return !!p.canXacMinh; });
+}
+var auth = null;
+try { auth = JSON.parse(localStorage.getItem('dcAuth') || 'null'); } catch (e) { auth = null; }
+function setAuth(v) {
+  auth = v;
+  try {
+    if (v) localStorage.setItem('dcAuth', JSON.stringify(v));
+    else localStorage.removeItem('dcAuth');
+  } catch (e) {}
+}
+function canVerifyImport() {
+  return !!(auth && auth.account &&
+    (auth.account.role === 'admin' || auth.account.canVerify));
+}
 function shownField(key) {
   var cfg = state.settings[key];
   return !cfg || cfg.show !== false;
@@ -1139,7 +1170,7 @@ function donutHtml(title, items, total) {
 }
 function renderOverview() {
   header('Tổng quan');
-  var list = state.residents, total = list.length;
+  var list = mainResidents(), total = list.length;
   var thuong = 0, tam = 0, chuaRo = 0;
   var gender = { 'Nam':0, 'Nữ':0, 'Khác':0, 'Chưa rõ':0 };
   var age = { adult:0, teen:0, child:0, unknown:0 };
@@ -1225,6 +1256,7 @@ function personCard(p, idx) {
   return '<button class="card person" onclick="openDetail(\'' + esc(p.id) + '\')">' +
     '<span class="person-top"><span class="stt">' + (idx + 1) + '</span>' +
     '<span style="flex:1;min-width:0"><span class="name' + cls + '">' + esc(dash(p.hoTen)) + '</span>' +
+    (p.canXacMinh ? '<span class="verify-badge">Cần xác minh</span>' : '') +
     '<span class="meta" style="display:block">' + esc(meta) + '</span>' +
     '</span></span>' +
     '<span class="line" style="display:block">Hộ gia đình: <b>' +
@@ -1245,7 +1277,7 @@ function ageGroupLabel(v) {
   return '';
 }
 function filteredResidents(query, ctx) {
-  var list = state.residents.filter(function (p) {
+  var list = mainResidents().filter(function (p) {
     if (!matches(p, query == null ? state.query : query)) return false;
     if (state.filterGender && text(p.gioiTinh) !== state.filterGender) return false;
     if (ctx === 'sos' && state.filterAgeGroup && ageGroupOf(p) !== state.filterAgeGroup) return false;
@@ -1308,7 +1340,7 @@ function filteredResidents(query, ctx) {
 }
 function addrOptions(type, level) {
   var counts = {};
-  state.residents.forEach(function (p) {
+  mainResidents().forEach(function (p) {
     var a = p.diaChi && p.diaChi[type] ? p.diaChi[type] : {};
     var v = text(a[level]);
     if (v) counts[v] = (counts[v] || 0) + 1;
@@ -1515,11 +1547,11 @@ function closePicker() {
 }
 function openGenderFilter() {
   var counts = {};
-  state.residents.forEach(function (p) {
+  mainResidents().forEach(function (p) {
     var g = text(p.gioiTinh); if (g) counts[g] = (counts[g] || 0) + 1;
   });
   openPicker('Giới tính',
-    [{ value: '', label: 'Tất cả', count: state.residents.length }].concat(
+    [{ value: '', label: 'Tất cả', count: mainResidents().length }].concat(
       ['Nam','Nữ','Khác'].map(function (g) {
         return { value: g, label: g, count: counts[g] || 0 };
       })),
@@ -1528,11 +1560,11 @@ function openGenderFilter() {
 }
 function openAgeGroupFilter() {
   var counts = {};
-  state.residents.forEach(function (p) {
+  mainResidents().forEach(function (p) {
     var g = ageGroupOf(p); if (g) counts[g] = (counts[g] || 0) + 1;
   });
   openPicker('Nhóm tuổi',
-    [{ value: '', label: 'Tất cả', count: state.residents.length }].concat(
+    [{ value: '', label: 'Tất cả', count: mainResidents().length }].concat(
       AGE_GROUPS.map(function (g) {
         return { value: g[0], label: g[1], count: counts[g[0]] || 0 };
       })),
@@ -1542,7 +1574,7 @@ function openAgeGroupFilter() {
 function openAddrFilter(type, typeLabel, level, levelLabel) {
   var cur = (state.filterAddr[type] || {})[level] || '';
   openPicker(typeLabel + ' · ' + levelLabel,
-    [{ value: '', label: 'Tất cả', count: state.residents.length }]
+    [{ value: '', label: 'Tất cả', count: mainResidents().length }]
       .concat(addrOptions(type, level)),
     cur,
     function (v) {
@@ -1801,7 +1833,12 @@ function renderDetail() {
   var personal = groups.filter(function (g) { return g.title === 'Thông tin cá nhân'; })[0];
   var rest = groups.filter(function (g) { return g.title !== 'Thông tin cá nhân'; });
   var alias = shownField('tenKhac') ? text(p.tenKhac) : '';
-  $('main').innerHTML = '<h2 class="group">Thông tin cá nhân</h2>' +
+  $('main').innerHTML = (p.canXacMinh
+    ? '<div class="verify-banner"><span class="grow">⚠ Cần xác minh — chưa vào dữ liệu chính. Chỉnh đúng rồi xác nhận.</span>' +
+      (canVerifyImport()
+        ? '<button class="btn" id="verifyBtn" onclick="verifyPerson(\'' + esc(p.id) + '\')">Xác nhận đúng</button>'
+        : '<span>Chưa có quyền xác minh</span>') + '</div>' : '') +
+    '<h2 class="group">Thông tin cá nhân</h2>' +
     '<div class="card detail-merged">' +
     photoHtml(p.anhChanDung, 'detail-photo detail-photo-static') +
     '<div class="detail-personal"><div class="detail-head-name">' + esc(p.hoTen) +
@@ -1829,6 +1866,23 @@ function renderDetail() {
         return detailRowHtml(r);
       }).join('') + '</div>';
   }).join('');
+}
+function verifyPerson(id) {
+  var p = byId(id); if (!p || state.busy) return;
+  if (!canVerifyImport()) { toast('Tài khoản chưa được cấp quyền xác minh nhập liệu.'); return; }
+  state.busy = true;
+  var btn = $('verifyBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang xác minh…'; }
+  run('verifyResident', [auth.token, id], function (res) {
+    state.busy = false;
+    p.canXacMinh = false;
+    toast(res.message || 'Đã xác minh.');
+    render();
+  }, function (e) {
+    state.busy = false;
+    if (btn) { btn.disabled = false; btn.textContent = 'Xác nhận đúng'; }
+    toast(e.message || 'Không xác minh được.');
+  });
 }
 function deletePerson() {
   var p = byId(state.formId || state.detailId); if (!p || state.busy) return;
@@ -1930,7 +1984,7 @@ function sosMissingFields(p) {
 }
 function sosWarnings() {
   var byCccd = {}, dup = 0, missing = [];
-  state.residents.forEach(function (p) {
+  mainResidents().forEach(function (p) {
     var cccd = text(p.cccd).replace(/\s+/g, '');
     if (cccd) (byCccd[cccd] = byCccd[cccd] || []).push(p);
     var f = sosMissingFields(p);
@@ -1974,8 +2028,9 @@ function renderSosWarnings() {
     '<h2 class="group">Thiếu thông tin · ' + w.missing + ' bản ghi</h2>' + missHtml;
 }
 function sosCounts() {
-  var da = state.residents.filter(function (p) { return !!p.sosDaCai; }).length;
-  return { da: da, chua: state.residents.length - da };
+  var main = mainResidents();
+  var da = main.filter(function (p) { return !!p.sosDaCai; }).length;
+  return { da: da, chua: main.length - da };
 }
 function sosTabsHtml() {
   var c = sosCounts();
@@ -2079,7 +2134,7 @@ function sosListHtml() {
 }
 function renderSos() {
   hideHeaderKeepBack("state.screen=null;render()");
-  if (!byId(state.sosId)) state.sosId = state.residents.length ? state.residents[0].id : null;
+  if (!byId(state.sosId) || byId(state.sosId).canXacMinh) { var _m = mainResidents(); state.sosId = _m.length ? _m[0].id : null; }
   var p = byId(state.sosId);
   if (!p) { $('main').innerHTML = '<div class="empty">Không có người nào</div>'; return; }
   $('main').innerHTML = '<div class="sos-wrap" id="sosWrap">' +
@@ -2426,11 +2481,11 @@ function savePerson() {
 /* ---------- Cài đặt ---------- */
 var SETTINGS_SECTIONS = [['general','Cài đặt chung',''],
   ['info','Thông tin','32 trường'],
-  ['import','Nhập dữ liệu','Excel/CSV'],['notify','Thông báo',''],['account','Tài khoản',''],['other','Khác','']];
+  ['notify','Thông báo',''],['account','Tài khoản','Admin · Cộng tác viên'],['other','Khác','']];
 function settingsListHtml() {
   var q = noAccent(state.settingsQuery);
   var items = SETTINGS_SECTIONS.filter(function (s) {
-    var has = s[0] === 'general' || s[0] === 'info' || s[0] === 'import';
+    var has = s[0] === 'general' || s[0] === 'info' || s[0] === 'account';
     return (!q || noAccent(s[1]).indexOf(q) !== -1) &&
       (!state.listFilter.settings || (state.listFilter.settings === 'has') === has);
   });
@@ -2460,14 +2515,20 @@ function renderSettingsSection() {
   header(found ? found[1] : 'Cài đặt', "state.screen=null;render()");
   if (section === 'general') {
     var themeLabel = { light:'Sáng', dark:'Tối', auto:'Tự động' }[state.theme] || 'Tự động';
+    var pendingN = pendingResidents().length;
     $('main').innerHTML = '<div class="card group-card">' +
       '<button class="ios-row" onclick="state.screen=\'theme\';render();window.scrollTo(0,0)">' +
       '<span class="row-title">Giao diện</span>' +
       '<span class="row-status">' + themeLabel + '</span>' +
+      '<span class="chev">›</span></button>' +
+      '<button class="ios-row" onclick="state.settingsSection=\'import\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
+      '<span class="row-title">Nhập dữ liệu</span>' +
+      '<span class="row-status">' + (pendingN ? 'Cần xác minh · ' + pendingN : 'Excel/CSV') + '</span>' +
       '<span class="chev">›</span></button></div>';
     return;
   }
   if (section === 'import') { renderImportPage(); return; }
+  if (section === 'account') { renderAccountPage(); return; }
   if (section !== 'info') {
     $('main').innerHTML = '<div class="empty">Chưa có nội dung</div>';
     return;
@@ -2480,11 +2541,134 @@ function renderSettingsSection() {
     '<div id="infoList">' + infoListHtml() + '</div>';
 }
 
+
+/* ---------- Tài khoản admin + cộng tác viên ---------- */
+var accountDraft = null;
+function renderAccountPage() {
+  var html = '<div class="warn" id="acctWarn"></div>';
+  if (!auth) {
+    html += '<h2 class="group">Đăng nhập</h2><div class="card form-card">' +
+      '<label class="field"><span>Tên đăng nhập</span><input id="acctUser" autocomplete="username"></label>' +
+      '<label class="field"><span>Mật khẩu</span><input id="acctPass" type="password" autocomplete="current-password"></label></div>' +
+      '<div class="actions"><button class="btn" id="acctLogin" onclick="doLogin()">Đăng nhập</button></div>' +
+      '<h2 class="group">Chưa có admin?</h2><div class="card group-card">' +
+      '<div class="note-row">Lần đầu: tạo tài khoản admin bằng tên đăng nhập và mật khẩu ở trên.</div></div>' +
+      '<div class="actions"><button class="btn btn-light" id="acctSetup" onclick="doSetupAdmin()">Tạo tài khoản admin</button></div>';
+  } else {
+    var a = auth.account;
+    html += '<div class="card group-card"><div class="acct-row"><div class="grow"><b>' +
+      esc(a.username) + '</b><small>' +
+      (a.role === 'admin' ? 'Admin · toàn quyền' :
+        'Cộng tác viên · ' + (a.canVerify ? 'có quyền xác minh nhập liệu' : 'chưa có quyền xác minh')) +
+      '</small></div><button class="btn btn-light" onclick="setAuth(null);accountDraft=null;renderAccountPage();toast(\'Đã đăng xuất.\')">Đăng xuất</button></div></div>';
+    if (a.role === 'admin') {
+      html += '<h2 class="group">Thêm cộng tác viên</h2><div class="card form-card">' +
+        '<label class="field"><span>Tên đăng nhập</span><input id="newUser" autocomplete="off"></label>' +
+        '<label class="field"><span>Mật khẩu</span><input id="newPass" type="password" autocomplete="new-password"></label>' +
+        '<label class="check-row"><input type="checkbox" id="newCanVerify"><span class="grow">Quyền xác minh nhập liệu</span></label></div>' +
+        '<div class="actions"><button class="btn" id="acctCreate" onclick="doCreateAccount()">Thêm cộng tác viên</button></div>' +
+        '<h2 class="group">Tài khoản</h2><div class="card group-card" id="acctList">' +
+        (accountDraft ? accountListHtml(accountDraft) : '<div class="note-row">Đang tải…</div>') + '</div>';
+    }
+  }
+  $('main').innerHTML = html;
+  if (auth && auth.account.role === 'admin' && !accountDraft) {
+    run('listAccounts', [auth.token], function (res) {
+      accountDraft = res.accounts || [];
+      var el = $('acctList'); if (el) el.innerHTML = accountListHtml(accountDraft);
+    }, function (e) {
+      var w = $('acctWarn'); if (w) w.textContent = e.message || 'Không tải được tài khoản.';
+    });
+  }
+}
+function accountListHtml(list) {
+  if (!list.length) return '<div class="note-row">Chưa có tài khoản.</div>';
+  return list.map(function (a) {
+    var isAdmin = a.role === 'admin';
+    return '<div class="acct-row"><div class="grow"><b>' + esc(a.username) + '</b><small>' +
+      (isAdmin ? 'Admin' : 'Cộng tác viên') + '</small></div>' +
+      (isAdmin ? '<span class="row-status">Toàn quyền</span>'
+        : '<label class="check-row" style="border:0;padding:0"><input type="checkbox" ' +
+          (a.canVerify ? 'checked' : '') + ' onchange="doSetPermission(this,\'' + esc(a.username) +
+          '\')"><span>Xác minh</span></label>' +
+          '<button class="btn btn-danger" onclick="doDeleteAccount(this,\'' + esc(a.username) + '\')">Xoá</button>') +
+      '</div>';
+  }).join('');
+}
+function acctBusy(id, label) {
+  var b = $(id); if (b) { b.disabled = true; b.textContent = label; }
+  return b;
+}
+function doLogin() {
+  var b = acctBusy('acctLogin', 'Đang đăng nhập…');
+  run('login', [$('acctUser').value, $('acctPass').value], function (res) {
+    setAuth({ token: res.token, account: res.account });
+    accountDraft = null; renderAccountPage(); toast(res.message || 'Đã đăng nhập.');
+  }, function (e) {
+    if (b) { b.disabled = false; b.textContent = 'Đăng nhập'; }
+    $('acctWarn').textContent = e.message || 'Không đăng nhập được.';
+  });
+}
+function doSetupAdmin() {
+  var b = acctBusy('acctSetup', 'Đang tạo…');
+  run('setupAdmin', [$('acctUser').value, $('acctPass').value], function (res) {
+    setAuth({ token: res.token, account: res.account });
+    accountDraft = null; renderAccountPage(); toast(res.message || 'Đã tạo admin.');
+  }, function (e) {
+    if (b) { b.disabled = false; b.textContent = 'Tạo tài khoản admin'; }
+    $('acctWarn').textContent = e.message || 'Không tạo được admin.';
+  });
+}
+function doCreateAccount() {
+  var b = acctBusy('acctCreate', 'Đang thêm…');
+  run('createAccount', [auth.token, $('newUser').value, $('newPass').value,
+    $('newCanVerify').checked], function (res) {
+    accountDraft = res.accounts || [];
+    renderAccountPage(); toast(res.message || 'Đã thêm cộng tác viên.');
+  }, function (e) {
+    if (b) { b.disabled = false; b.textContent = 'Thêm cộng tác viên'; }
+    $('acctWarn').textContent = e.message || 'Không thêm được.';
+  });
+}
+function doSetPermission(el, username) {
+  el.disabled = true;
+  run('setAccountPermission', [auth.token, username, el.checked], function (res) {
+    accountDraft = res.accounts || [];
+    var list = $('acctList'); if (list) list.innerHTML = accountListHtml(accountDraft);
+    toast(res.message || 'Đã cập nhật quyền.');
+  }, function (e) {
+    el.disabled = false; el.checked = !el.checked;
+    $('acctWarn').textContent = e.message || 'Không cập nhật được quyền.';
+  });
+}
+function doDeleteAccount(btn, username) {
+  if (!confirm('Xoá tài khoản ' + username + '?')) return;
+  btn.disabled = true; btn.textContent = 'Đang xoá…';
+  run('deleteAccount', [auth.token, username], function (res) {
+    accountDraft = res.accounts || [];
+    var list = $('acctList'); if (list) list.innerHTML = accountListHtml(accountDraft);
+    toast(res.message || 'Đã xoá tài khoản.');
+  }, function (e) {
+    btn.disabled = false; btn.textContent = 'Xoá';
+    $('acctWarn').textContent = e.message || 'Không xoá được.';
+  });
+}
+
 /* ---------- Nhập dữ liệu Excel/CSV ---------- */
 var importDraft = null;
 function renderImportPage() {
   var d = importDraft;
-  var html = '<div class="card group-card"><div class="note-row">Chọn file Excel (.xlsx) hoặc CSV. Dòng đầu là tiêu đề cột, ví dụ: Họ và tên, Số căn cước, Ngày sinh, Giới tính, Thường trú - Địa chỉ cụ thể…</div>' +
+  var pending = pendingResidents();
+  var html = (!auth
+      ? '<div class="verify-banner"><span class="grow">Cần đăng nhập tài khoản để nhập file và xác minh.</span>' +
+        '<button class="btn" onclick="state.settingsSection=\'account\';render()">Tài khoản</button></div>' : '') +
+    (pending.length
+      ? '<h2 class="group">Cần xác minh · ' + pending.length + ' người</h2>' +
+        '<div class="note-row" style="padding:0 4px 8px;color:var(--muted)">Chưa vào dữ liệu chính. Bấm thẻ để xem/chỉnh, đúng rồi xác nhận.</div>' +
+        pending.slice(0, 100).map(function (p, i) { return personCard(p, i); }).join('') +
+        (pending.length > 100 ? '<div class="note-row">Còn ' + (pending.length - 100) + ' người nữa.</div>' : '')
+      : '') +
+    '<div class="card group-card"><div class="note-row">Chọn file Excel (.xlsx) hoặc CSV. Dòng đầu là tiêu đề cột, ví dụ: Họ và tên, Số căn cước, Ngày sinh, Giới tính, Thường trú - Địa chỉ cụ thể…</div>' +
     '<div class="actions" style="padding:0 16px 16px"><button class="btn" id="importPick" onclick="document.getElementById(\'importFile\').click()">Chọn file</button></div>' +
     '<input id="importFile" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="onImportFile(this)"></div>' +
     '<div class="warn" id="importWarn"></div><div id="importPreview">';
@@ -2505,7 +2689,7 @@ function renderImportPage() {
     html += '<div class="actions"><button class="btn btn-light" id="importCancel" onclick="importDraft=null;renderImportPage()">Huỷ</button>' +
       '<button class="btn" id="importConfirm" ' + (d.valid.length ? '' : 'disabled') +
       ' onclick="confirmImport()">Nhập ' + d.valid.length + ' người</button></div>' +
-      '<div class="note-row" style="text-align:center;color:var(--muted)">Chỉ thêm mới, không xoá dữ liệu cũ.</div>';
+      '<div class="note-row" style="text-align:center;color:var(--muted)">Chỉ thêm mới, đánh dấu Cần xác minh; xác nhận đúng mới vào dữ liệu chính.</div>';
   }
   $('main').innerHTML = html + '</div>';
 }
@@ -2770,6 +2954,7 @@ function onImportFile(input) {
 }
 function confirmImport() {
   if (!importDraft || state.busy) return;
+  if (!auth) { $('importWarn').textContent = 'Cần đăng nhập tài khoản để nhập file.'; return; }
   var rows = importDraft.valid.slice(), total = rows.length;
   var imported = 0, duplicates = 0, failed = 0;
   state.busy = true;
@@ -2786,7 +2971,7 @@ function confirmImport() {
       return;
     }
     btn.textContent = 'Đang nhập ' + imported + '/' + total + '…';
-    run('importResidents', [rows.splice(0, 50)], function (res) {
+    run('importResidents', [auth ? auth.token : '', rows.splice(0, 50)], function (res) {
       imported += res.imported || 0;
       duplicates += res.duplicates || 0;
       failed += (res.errors || []).length;
