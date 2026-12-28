@@ -285,6 +285,11 @@
   .pager-info{font-size:13.5px;white-space:nowrap;flex:none;margin-right:auto}
   .pg{min-width:32px;width:32px;height:34px;padding:0;flex:none;font-size:15px}
   .pg-dot{flex:none;font-size:13px}
+
+  /* v117 — tối ưu khoảng trên */
+  header{padding:8px 16px 10px}
+  main{padding-top:12px}
+  .search{padding:10px 16px;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -296,7 +301,7 @@
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '116-pager-one-line';
+var VERSION = '117-top-space';
 var FIELDS = [
   ['tenKhac','Tên khác','Thông tin cá nhân'],['cccd','Số căn cước','Thông tin cá nhân'],
   ['ngaySinh','Ngày sinh','Thông tin cá nhân'],['gioiTinh','Giới tính','Thông tin cá nhân'],
