@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=148">
+<link rel="manifest" href="manifest.webmanifest?v=149">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -597,19 +597,65 @@
   .field-mode-card .seg{margin-bottom:0}
   .field-mode-card .chip-grid{margin-top:12px}
   .field-mode-card .add-option{margin-top:12px}
+
+  /* v149 — SOS: chỉ thẻ người đang chọn mở rộng Hộ gia đình + Thường trú */
+  .sos-row{display:block;transition:background-color 280ms ease}
+  .sos-row-main{display:flex;align-items:center;gap:12px}
+  .sos-detail{display:grid;grid-template-rows:0fr;opacity:0;
+    transition:grid-template-rows 280ms ease,opacity 280ms ease}
+  .sos-detail-inner{overflow:hidden;min-height:0}
+  .sos-detail-lines{padding:8px 22px 2px 40px}
+  .sos-detail .line{display:block;margin-top:4px}
+  .sos-detail .line:first-of-type{margin-top:0;padding-top:0;border-top:0}
+  .sos-row.on .sos-detail{grid-template-rows:1fr;opacity:1}
+  @media (prefers-reduced-motion:reduce){
+    .sos-row,.sos-detail{transition:none}
+  }
+
+  /* v149 — đang tải: khung xương mờ thanh tìm kiếm/thẻ/menu */
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .skl{position:relative;overflow:hidden;background:rgba(120,120,128,.20);border-radius:999px}
+  body.dark .skl{background:rgba(255,255,255,.16)}
+  .skl::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+    animation:skl-shimmer 1.4s ease-in-out infinite}
+  body.dark .skl::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.20),transparent)}
+  @keyframes skl-shimmer{to{transform:translateX(100%)}}
+  .skl-wrap{pointer-events:none}
+  .skl-search-line{flex:1;min-width:0;height:20px;margin:0 8px}
+  .skl-circle{width:40px;height:40px;flex:none;border-radius:50%}
+  .skl-card{padding:16px}
+  .skl-card-top{display:flex;align-items:center;gap:12px}
+  .skl-stt{width:28px;height:28px;flex:none;border-radius:50%}
+  .skl-grow{flex:1;min-width:0}
+  .skl-name{height:17px;width:46%}
+  .skl-meta{height:14px;width:72%;margin-top:7px}
+  .skl-line{height:14px;margin-top:12px}
+  .skl-line.short{width:58%}
+  .skl-line.long{width:92%}
+  .skl-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;
+    padding:7px 2px 6px;border-radius:999px}
+  .skl-nav-item.on{background:rgba(0,122,255,.14)}
+  body.dark .skl-nav-item.on{background:rgba(0,122,255,.30)}
+  .skl-nav-icon{width:22px;height:22px;border-radius:7px}
+  .skl-nav-label{width:36px;height:11px}
+  @media (prefers-reduced-motion:reduce){
+    .skl::after{animation:none}
+  }
 </style>
 </head>
 <body>
 <div class="edge-top"></div>
 <header id="header"></header>
-<main id="main"><div class="empty">Đang tải…</div></main>
-<nav id="nav"></nav>
+<main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div></div><span class="sr-only" role="status">Đang tải…</span></main>
+<nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=148"></script>
+<script src="qrcode.js?v=149"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '148-field-mode-thon-to-dan-pho';
+var VERSION = '149-sos-expanded-card';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -721,13 +767,41 @@ function run(fn, args, ok, fail) {
     '&callback=' + cb;
   document.head.appendChild(script);
 }
+function skeletonHtml() {
+  var card = '<div class="card skl-card"><div class="skl-card-top">' +
+    '<span class="skl skl-stt"></span><span class="skl-grow">' +
+    '<span class="skl skl-name" style="display:block"></span>' +
+    '<span class="skl skl-meta" style="display:block"></span></span></div>' +
+    '<span class="skl skl-line short" style="display:block"></span>' +
+    '<span class="skl skl-line long" style="display:block"></span></div>';
+  return '<div class="skl-wrap" aria-hidden="true">' +
+    '<div class="float-search"><span class="skl skl-search-line"></span>' +
+    '<span class="skl skl-circle"></span><span class="skl skl-circle"></span>' +
+    '<span class="skl skl-circle"></span></div>' + card + card + card + card + '</div>' +
+    '<span class="sr-only" role="status">Đang tải…</span>';
+}
+function skeletonNavHtml() {
+  var out = '';
+  for (var i = 0; i < 5; i++)
+    out += '<span class="skl-nav-item' + (i === 2 ? ' on' : '') + '">' +
+      '<span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span>';
+  return out;
+}
 function load() {
-  $('main').innerHTML = '<div class="empty">Đang tải…</div>';
+  $('main').setAttribute('aria-busy', 'true');
+  $('main').innerHTML = skeletonHtml();
+  $('nav').setAttribute('aria-hidden', 'true');
+  $('nav').innerHTML = skeletonNavHtml();
   run('getResidents', [], function (data) {
     state.residents = data.residents || [];
     state.settings = data.fieldSettings || {};
+    $('main').removeAttribute('aria-busy');
+    $('nav').removeAttribute('aria-hidden');
     render();
   }, function (e) {
+    $('main').removeAttribute('aria-busy');
+    $('nav').removeAttribute('aria-hidden');
+    renderNav();
     $('main').innerHTML = '<div class="empty">Không tải được dữ liệu.<br><br>' +
       '<button class="btn" onclick="load()">Thử lại</button></div>';
   });
@@ -1449,6 +1523,7 @@ function selectSos(id) {
   rows.forEach(function (r) {
     var on = r.getAttribute('data-id') === id;
     r.classList.toggle('on', on);
+    r.setAttribute('aria-expanded', on ? 'true' : 'false');
     r.querySelector('.sos-check').textContent = on ? '✓' : '';
   });
 }
@@ -1460,12 +1535,20 @@ function sosListHtml() {
       .filter(Boolean).join(' · ');
     var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
     var on = p.id === state.sosId;
+    var addr = joinedAddr(p, 'ThuongTru');
+    var detail = (p.tenChuHo ? '<span class="line">Hộ gia đình: <b>' +
+        esc(p.tenChuHo) + '</b></span>' : '') +
+      (addr ? '<span class="line">Thường trú: ' + esc(addr) + '</span>' : '');
     return '<button class="sos-row' + (on ? ' on' : '') + '" data-id="' + esc(p.id) +
+      '" aria-expanded="' + (on ? 'true' : 'false') +
       '" onclick="selectSos(\'' + esc(p.id) + '\')">' +
-      '<span class="stt">' + (i + 1) + '</span>' +
+      '<span class="sos-row-main"><span class="stt">' + (i + 1) + '</span>' +
       '<span class="grow"><span class="name' + cls + '">' + esc(p.hoTen) + '</span>' +
       (meta ? '<span class="meta">' + esc(meta) + '</span>' : '') + '</span>' +
-      '<span class="sos-check">' + (on ? '✓' : '') + '</span></button>';
+      '<span class="sos-check">' + (on ? '✓' : '') + '</span></span>' +
+      (detail ? '<span class="sos-detail"><span class="sos-detail-inner">' +
+        '<span class="sos-detail-lines" style="display:block">' + detail +
+        '</span></span></span>' : '') + '</button>';
   }).join('') + (list.length > state.sosShown
     ? '<button class="sos-more" onclick="state.sosShown+=100;$(\'sosList\').innerHTML=sosListHtml()">Hiện thêm</button>'
     : '');
