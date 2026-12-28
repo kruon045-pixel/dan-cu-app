@@ -2,147 +2,21 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dân cư</title>
-<meta name="description" content="Quản lý dân cư khu phố">
-<link rel="manifest" href="manifest.webmanifest?v=106">
-<link rel="preconnect" href="https://script.google.com" crossorigin>
-<link rel="dns-prefetch" href="https://script.google.com">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#FFFFFF">
-<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Dân cư">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=106">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=106">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=106">
-<script>/* v91 tai tho trang boc cung tong tuyet doi voi app (nhu VTM v709) */
-(function(){try{var m=localStorage.getItem('dan-cu-theme-mode');if(m!=='light'&&m!=='dark'&&m!=='auto'){var old=localStorage.getItem('dan-cu-theme');m=(old==='light'||old==='dark')?old:'auto';}var d=m==='auto'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark';if(d)document.documentElement.classList.add('dark');document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.themeMode=m;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute('media');m.setAttribute('content',d?'#FFFFFF':'#FFFFFF');});}catch(e){}})();</script>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;height:100%;background:#FFFFFF;overscroll-behavior:none;touch-action:manipulation}
-  #app{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;display:block;background:#FFFFFF}
-  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0B1F3A;z-index:2}
-  #loading img{width:88px;height:88px;border-radius:22px}
-  #loading .name{font-size:20px;font-weight:700}
-  #loading .spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(37,99,235,.25);border-top-color:#2563EB;animation:s .8s linear infinite}
-  @keyframes s{to{transform:rotate(360deg)}}
-  #hint{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:#0B2A5B;color:#fff;border-radius:16px;padding:14px 16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;box-shadow:0 8px 28px rgba(0,0,0,.25);display:none}
-  #hint b{color:#BFDBFE}
-  #hint button{float:right;background:transparent;border:0;color:#fff;font-size:18px;line-height:1;padding:2px 4px;cursor:pointer}
-  html.dark,html.dark body,html.dark #app,html.dark #loading{background:#FFFFFF}
-  html.dark #loading{color:#F2F7FF}html.dark #loading .spin{border-color:rgba(96,165,250,.25);border-top-color:#60A5FA}
-  .safeTop{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:4;pointer-events:none;background:#FFFFFF}
-  html.dark .safeTop{background:#FFFFFF}
-  #safeProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html, body { margin: 0; padding: 0; height: 100%; background: #ffffff; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; background: #ffffff; }
 </style>
 </head>
 <body>
-<div class="safeTop" id="safeTop"></div>
-<div id="safeProbe" aria-hidden="true"></div>
-<div id="loading"><img src="icon-192.png?v=106" alt=""><div class="name">Dân cư</div><div class="spin"></div></div>
-<iframe id="app" src="https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec?boc=1&amp;v=106" title="Dân cư" allow="clipboard-write"></iframe>
-<div id="hint"><button type="button" id="hintClose" aria-label="Đóng">×</button>
-<b>Cài như app:</b> bấm nút <b>Chia sẻ</b> ở thanh dưới Safari → <b>Thêm vào Màn hình chính</b> → <b>Thêm</b>. Sau đó mở bằng biểu tượng “Dân cư” ngoài màn hình chính, app chạy toàn màn hình.</div>
-<script>
-  var frame=document.getElementById('app'), loading=document.getElementById('loading'), probe=document.getElementById('safeProbe');
-  ['gesturestart','gesturechange','gestureend'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();},{passive:false});});
-  document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
-  document.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
-  document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
-
-  var hidden=false;
-  function hideLoading(){ if(hidden||!loading.parentNode)return; hidden=true;
-    loading.remove(); }
-  /* Chỉ gỡ màn chờ khi app báo sẵn sàng (dan-cu-app-ready), không gỡ theo
-     load của iframe. Phòng mạng hỏng/app không báo được: 10 giây tự gỡ. */
-  frame.addEventListener('load',function(){setTimeout(hideLoading,1200);});
-  setTimeout(function(){
-    if(hidden)return;
-    var spin=loading.querySelector('.spin'); if(spin)spin.remove();
-    var msg=document.createElement('div');
-    msg.style.cssText='font-size:15px;color:#444;text-align:center;padding:0 24px';
-    msg.textContent='Chưa kết nối được. Kiểm tra mạng rồi thử lại.';
-    var btn=document.createElement('button');
-    btn.type='button'; btn.textContent='Thử lại';
-    btn.style.cssText='font-size:16px;font-weight:700;padding:12px 28px;border:0;border-radius:999px;background:#2563EB;color:#fff';
-    btn.addEventListener('click',function(){location.reload();});
-    loading.appendChild(msg); loading.appendChild(btn);
-  },12000);
-
-  function themeMode(){
-    var m=null,old=null;
-    try{m=localStorage.getItem('dan-cu-theme-mode');old=localStorage.getItem('dan-cu-theme');}catch(e){}
-    if(m==='light'||m==='dark'||m==='auto')return m;
-    return (old==='light'||old==='dark')?old:'auto';
-  }
-  function applyTheme(theme,save){
-    if(theme!=='dark'&&theme!=='light')return;
-    var dark=theme==='dark';
-    document.documentElement.classList.toggle('dark',dark);
-    document.documentElement.dataset.theme=theme;
-    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute('media');m.setAttribute('content',dark?'#FFFFFF':'#FFFFFF');});
-    if(save){try{localStorage.setItem('dan-cu-theme',theme);}catch(e){}}
-  }
-  function applyThemeMode(mode){
-    if(mode!=='light'&&mode!=='dark'&&mode!=='auto')return;
-    try{localStorage.setItem('dan-cu-theme-mode',mode);}catch(e){}
-    document.documentElement.dataset.themeMode=mode;
-    var theme=mode==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode;
-    applyTheme(theme,true);
-  }
-  try{
-    var mq=matchMedia('(prefers-color-scheme: dark)');
-    var onScheme=function(){if(themeMode()==='auto')applyTheme(mq.matches?'dark':'light',true);};
-    if(mq.addEventListener)mq.addEventListener('change',onScheme);else if(mq.addListener)mq.addListener(onScheme);
-  }catch(e){}
-  function safeAreaValues(){
-    var cs=getComputedStyle(probe);
-    var top=parseFloat(cs.paddingTop)||0, bottom=parseFloat(cs.paddingBottom)||0;
-    var standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
-    if(standalone&&/iPhone|iPod/.test(navigator.userAgent||'')){
-      if(top<40)top=59;
-      if(bottom<20)bottom=34;
-    }
-    return {top:top,bottom:bottom};
-  }
-  var appSource=null, appOrigin='';
-  function sendSafeArea(target,origin){
-    var v=safeAreaValues();
-    var msg={type:'dan-cu-safe-area',top:v.top,bottom:v.bottom};
-    try{
-      if(target&&origin)target.postMessage(msg,origin);
-      else if(appSource&&appOrigin)appSource.postMessage(msg,appOrigin);
-    }catch(e){}
-  }
-  window.addEventListener('message',function(e){
-    if(e.source===window)return;
-    if(!/^https:\/\/(script\.google\.com|([a-z0-9-]+\.)?googleusercontent\.com)$/.test(e.origin))return;
-    var d=e.data||{};
-    appSource=e.source; appOrigin=e.origin;
-    if(d.type==='dan-cu-safe-area-request'){
-      sendSafeArea(e.source,e.origin);
-    }else if(d.type==='dan-cu-theme-mode'){
-      applyThemeMode(d.mode);
-    }else if(d.type==='dan-cu-theme'){
-      if(d.mode)applyThemeMode(d.mode);else applyTheme(d.theme,true);
-    }else if(d.type==='dan-cu-viewport-get'){
-      sendSafeArea(e.source,e.origin);
-    }else if(d.type==='dan-cu-app-ready'){
-      hideLoading();
-    }
-  });
-  window.addEventListener('resize',function(){sendSafeArea();});
-  window.addEventListener('orientationchange',function(){setTimeout(sendSafeArea,250);setTimeout(sendSafeArea,700);});
-
-  var standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
-  var isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  if(isIOS&&!standalone&&!localStorage.getItem('dan-cu-ios-hint-off'))document.getElementById('hint').style.display='block';
-  document.getElementById('hintClose').addEventListener('click',function(){
-    document.getElementById('hint').style.display='none';
-    try{localStorage.setItem('dan-cu-ios-hint-off','1');}catch(e){}
-  });
-</script>
+<iframe src="https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec" title="Dân cư"></iframe>
 </body>
 </html>
