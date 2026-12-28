@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=143">
+<link rel="manifest" href="manifest.webmanifest?v=144">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -588,11 +588,11 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=143"></script>
+<script src="qrcode.js?v=144"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '143-back-in-search';
+var VERSION = '144-sort-by-given-name';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -934,7 +934,20 @@ function filteredResidents() {
     }
     return true;
   });
-  var byName = function (a, b) { return text(a.hoTen).localeCompare(text(b.hoTen), 'vi'); };
+  var nameParts = function (p) {
+    var parts = text(p.hoTen).replace(/\s+/g, ' ').split(' ').filter(Boolean);
+    return {
+      ten: parts.length ? parts[parts.length - 1] : '',
+      dem: parts.length > 2 ? parts.slice(1, -1).join(' ') : '',
+      ho: parts.length > 1 ? parts[0] : ''
+    };
+  };
+  var byName = function (a, b) {
+    var x = nameParts(a), y = nameParts(b);
+    return x.ten.localeCompare(y.ten, 'vi') ||
+      x.dem.localeCompare(y.dem, 'vi') ||
+      x.ho.localeCompare(y.ho, 'vi');
+  };
   if (state.sort === 'household') {
     var headName = function (p) { return text(p.tenChuHo) || text(p.hoTen); };
     var houseKey = function (p) {
