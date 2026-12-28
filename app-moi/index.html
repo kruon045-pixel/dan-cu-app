@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=173">
+<link rel="manifest" href="manifest.webmanifest?v=174">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -840,7 +840,7 @@ body.dark .addr-label{color:#AEAEB2}
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=173"></script>
+<script src="qrcode.js?v=174"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
@@ -1988,9 +1988,9 @@ function confirmSosCai(id) {
     '<div class="sos-confirm-title">Đã cài SOS?</div>' +
     '<div class="sos-confirm-sub">' + esc(dash(p.hoTen)) + '</div>' +
     '<div class="sos-confirm-btns">' +
-    '<button type="button" class="sos-confirm-no" onclick="closeSosConfirm()">Không</button>' +
+    '<button type="button" class="sos-confirm-no" onclick="closeSosConfirm()">Chưa</button>' +
     '<button type="button" class="sos-confirm-yes" onclick="confirmSosCaiYes(this,\'' +
-      esc(p.id) + '\')">Đã cài</button></div></div>';
+      esc(p.id) + '\')">Xác nhận đã cài</button></div></div>';
   wrap.addEventListener('click', function (e) { if (e.target === wrap) closeSosConfirm(); });
   document.body.appendChild(wrap);
 }
@@ -2014,7 +2014,7 @@ function saveSosCai(btn, id, value) {
     toast(value ? 'Đã cài.' : 'Đã bỏ Đã cài.');
   }, function (e) {
     delete state.sosSaving[id];
-    if (btn) { btn.disabled = false; if (value) btn.textContent = 'Đã cài'; }
+    if (btn) { btn.disabled = false; if (value) btn.textContent = 'Xác nhận đã cài'; }
     var no = document.querySelector('.sos-confirm-no'); if (no) no.disabled = false;
     toast('Không lưu được Đã cài: ' + (e.message || 'lỗi không rõ'));
   });
