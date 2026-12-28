@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=170">
+<link rel="manifest" href="manifest.webmanifest?v=171">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -543,6 +543,8 @@
   .detail-merged{display:flex;gap:16px;align-items:flex-start}
   .detail-personal{flex:1;min-width:0}
   .detail-personal .detail-head-name{margin-bottom:4px}
+  .detail-alias{font-size:15px;font-weight:500;color:#6D6D72;margin-left:6px;letter-spacing:0}
+  body.dark .detail-alias{color:#AEAEB2}
   .pi-row{padding:8px 0;border-top:1px solid rgba(60,60,67,.14)}
   body.dark .pi-row{border-top-color:rgba(255,255,255,.12)}
   .pi-label{font-size:13px;color:#6D6D72;line-height:1.3}
@@ -833,11 +835,11 @@ body.dark .addr-label{color:#AEAEB2}
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=170"></script>
+<script src="qrcode.js?v=171"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '170-anh-dung-yen';
+var VERSION = '171-ten-khac-sau-ten';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -1681,7 +1683,6 @@ function detailGroups(p) {
   function group(title) { var g = { title: title, rows: [] }; groups.push(g); return g; }
   function add(g, key, label, value) { if (shownField(key)) g.rows.push([label, value]); }
   var g = group('Thông tin cá nhân');
-  add(g, 'tenKhac', 'Tên khác', p.tenKhac);
   add(g, 'cccd', 'Số căn cước', p.cccd);
   add(g, 'ngaySinh', 'Ngày sinh', birthText(p));
   add(g, 'gioiTinh', 'Giới tính', p.gioiTinh);
@@ -1778,10 +1779,12 @@ function renderDetail() {
   var groups = detailGroups(p);
   var personal = groups.filter(function (g) { return g.title === 'Thông tin cá nhân'; })[0];
   var rest = groups.filter(function (g) { return g.title !== 'Thông tin cá nhân'; });
+  var alias = shownField('tenKhac') ? text(p.tenKhac) : '';
   $('main').innerHTML = '<h2 class="group">Thông tin cá nhân</h2>' +
     '<div class="card detail-merged">' +
     photoHtml(p.anhChanDung, 'detail-photo detail-photo-static') +
-    '<div class="detail-personal"><div class="detail-head-name">' + esc(p.hoTen) + '</div>' +
+    '<div class="detail-personal"><div class="detail-head-name">' + esc(p.hoTen) +
+    (alias ? ' <span class="detail-alias">(' + esc(alias) + ')</span>' : '') + '</div>' +
     (personal ? personal.rows.map(function (r) {
       return '<div class="pi-row"><div class="pi-label">' + esc(r[0]) + '</div>' +
         '<div class="pi-value">' + esc(text(r[1]) || '—') + '</div></div>';
