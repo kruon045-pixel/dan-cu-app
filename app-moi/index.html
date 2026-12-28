@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=162">
+<link rel="manifest" href="manifest.webmanifest?v=163">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -814,6 +814,13 @@
   .sos-detail{grid-column:1/-1;margin-top:-16px}
   .sos-detail-lines{padding-top:2px}
   .sos-detail .line:first-of-type{padding-right:64px}
+
+/* v163 — nhập Excel/CSV */
+.import-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.import-stat{padding:14px;text-align:center}
+.import-stat b{display:block;font-size:24px}
+.import-stat span{color:var(--muted);font-size:13px}
+.import-errors{max-height:240px;overflow:auto}
 </style>
 </head>
 <body>
@@ -822,11 +829,11 @@
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=162"></script>
+<script src="qrcode.js?v=163"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '162-tong-quan-cot-sau-chip';
+var VERSION = '163-nhap-excel-csv';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -2366,11 +2373,11 @@ function savePerson() {
 /* ---------- Cài đặt ---------- */
 var SETTINGS_SECTIONS = [['general','Cài đặt chung',''],
   ['info','Thông tin','32 trường'],
-  ['notify','Thông báo',''],['account','Tài khoản',''],['other','Khác','']];
+  ['import','Nhập dữ liệu','Excel/CSV'],['notify','Thông báo',''],['account','Tài khoản',''],['other','Khác','']];
 function settingsListHtml() {
   var q = noAccent(state.settingsQuery);
   var items = SETTINGS_SECTIONS.filter(function (s) {
-    var has = s[0] === 'general' || s[0] === 'info';
+    var has = s[0] === 'general' || s[0] === 'info' || s[0] === 'import';
     return (!q || noAccent(s[1]).indexOf(q) !== -1) &&
       (!state.listFilter.settings || (state.listFilter.settings === 'has') === has);
   });
@@ -2407,6 +2414,7 @@ function renderSettingsSection() {
       '<span class="chev">›</span></button></div>';
     return;
   }
+  if (section === 'import') { renderImportPage(); return; }
   if (section !== 'info') {
     $('main').innerHTML = '<div class="empty">Chưa có nội dung</div>';
     return;
@@ -2418,6 +2426,270 @@ function renderSettingsSection() {
     sortFilterIcons('info', !!state.listFilter.info) + '</div>' + panelHtml() +
     '<div id="infoList">' + infoListHtml() + '</div>';
 }
+
+/* ---------- Nhập dữ liệu Excel/CSV ---------- */
+var importDraft = null;
+function renderImportPage() {
+  var d = importDraft;
+  var html = '<div class="card group-card"><div class="note-row">Chọn file Excel (.xlsx) hoặc CSV. Dòng đầu là tiêu đề cột, ví dụ: Họ và tên, Số căn cước, Ngày sinh, Giới tính, Thường trú - Địa chỉ cụ thể…</div>' +
+    '<div class="actions" style="padding:0 16px 16px"><button class="btn" id="importPick" onclick="document.getElementById(\'importFile\').click()">Chọn file</button></div>' +
+    '<input id="importFile" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="onImportFile(this)"></div>' +
+    '<div class="warn" id="importWarn"></div><div id="importPreview">';
+  if (d) {
+    html += '<h2 class="group">Xem trước · ' + esc(d.fileName) + '</h2>' +
+      '<div class="import-stats">' +
+      '<div class="card import-stat"><b>' + d.total + '</b><span>Dòng dữ liệu</span></div>' +
+      '<div class="card import-stat"><b>' + d.valid.length + '</b><span>Sẽ nhập</span></div>' +
+      '<div class="card import-stat"><b>' + d.duplicates + '</b><span>Trùng căn cước</span></div>' +
+      '<div class="card import-stat"><b>' + d.errors.length + '</b><span>Dòng lỗi</span></div></div>';
+    if (d.errors.length) {
+      html += '<h2 class="group">Dòng lỗi (không nhập)</h2><div class="card group-card import-errors">' +
+        d.errors.slice(0, 100).map(function (e) {
+          return '<div class="note-row">Dòng ' + e.row + ': ' + esc(e.message) + '</div>';
+        }).join('') + '</div>';
+    }
+    html += '<div class="actions"><button class="btn btn-light" id="importCancel" onclick="importDraft=null;renderImportPage()">Huỷ</button>' +
+      '<button class="btn" id="importConfirm" ' + (d.valid.length ? '' : 'disabled') +
+      ' onclick="confirmImport()">Nhập ' + d.valid.length + ' người</button></div>' +
+      '<div class="note-row" style="text-align:center;color:var(--muted)">Chỉ thêm mới, không xoá dữ liệu cũ.</div>';
+  }
+  $('main').innerHTML = html + '</div>';
+}
+function importKey(v) {
+  return noAccent(text(v)).replace(/[^a-z0-9]+/g, ' ').trim();
+}
+var IMPORT_MAP = {};
+function mapImportHeader(h) {
+  if (!Object.keys(IMPORT_MAP).length) {
+    var defs = {
+      hoTen:['Họ và tên','Họ tên','HoTen','Tên'], tenKhac:['Tên khác','TenKhac'],
+      cccd:['Số căn cước','Căn cước','CCCD','Số CCCD'], ngaySinhText:['Ngày sinh','NgaySinh'],
+      gioiTinh:['Giới tính','GioiTinh'], danToc:['Dân tộc','DanToc'], tonGiao:['Tôn giáo','TonGiao'],
+      ngheNghiep:['Nghề nghiệp','NgheNghiep'], noiLamViec:['Nơi làm việc','NoiLamViec'],
+      soDienThoai:['Số điện thoại','Điện thoại','SoDienThoai'],
+      soHoKhau:['Số hộ khẩu','SoHoKhau'], mqhChuHo:['Quan hệ với chủ hộ','MQHChuHo'],
+      hoTenCha:['Họ và tên cha','Họ tên cha','HoTenCha'], hoTenMe:['Họ và tên mẹ','Họ tên mẹ','HoTenMe'],
+      hoTenVoChong:['Họ và tên vợ/chồng','Họ tên vợ/chồng','HoTenVoChong']
+    };
+    Object.keys(defs).forEach(function (k) {
+      defs[k].forEach(function (label) { IMPORT_MAP[importKey(label)] = k; });
+    });
+    [['NoiSinh','Nơi sinh'],['QueQuan','Quê quán'],['ThuongTru','Thường trú'],
+     ['TamTru','Tạm trú'],['NoiOHienNay','Nơi ở hiện nay']].forEach(function (t) {
+      ADDR_LEVELS.forEach(function (l) {
+        IMPORT_MAP[importKey(t[1] + ' ' + l[1])] = 'addr:' + t[0] + ':' + l[0];
+        IMPORT_MAP[importKey(t[0] + '_' + l[0])] = 'addr:' + t[0] + ':' + l[0];
+      });
+      IMPORT_MAP[importKey(t[1] + ' Vị trí')] = 'addr:' + t[0] + ':viTri';
+      IMPORT_MAP[importKey(t[0] + '_ViTri')] = 'addr:' + t[0] + ':viTri';
+    });
+    VNEID.forEach(function (v) { IMPORT_MAP[importKey('VNeID ' + v[1])] = 'vneid:' + v[0]; });
+    IMPORT_MAP[importKey('SOS Đã cài')] = 'sosDaCai';
+    IMPORT_MAP[importKey('Đã cài')] = 'sosDaCai';
+  }
+  return IMPORT_MAP[importKey(h)] || '';
+}
+function parseCsv(textIn) {
+  var src = String(textIn || '').replace(/^\uFEFF/, '');
+  var first = src.split(/\r?\n/)[0] || '';
+  var delim = (first.split(';').length > first.split(',').length) ? ';' : ',';
+  var rows = [], row = [], cell = '', quoted = false;
+  for (var i = 0; i < src.length; i++) {
+    var c = src[i];
+    if (quoted) {
+      if (c === '"') {
+        if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i++;
+      row.push(cell); cell = ''; rows.push(row); row = [];
+    } else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+function unzipEntries(buf) {
+  var view = new DataView(buf), bytes = new Uint8Array(buf);
+  var eocd = -1;
+  for (var i = bytes.length - 22; i >= 0 && i > bytes.length - 66000; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) return Promise.reject(new Error('File Excel không đúng định dạng.'));
+  var count = view.getUint16(eocd + 10, true);
+  var offset = view.getUint32(eocd + 16, true);
+  var entries = {}, jobs = [];
+  for (var n = 0; n < count; n++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) break;
+    var method = view.getUint16(offset + 10, true);
+    var size = view.getUint32(offset + 20, true);
+    var nameLen = view.getUint16(offset + 28, true);
+    var extraLen = view.getUint16(offset + 30, true);
+    var commentLen = view.getUint16(offset + 32, true);
+    var local = view.getUint32(offset + 42, true);
+    var name = new TextDecoder().decode(bytes.slice(offset + 46, offset + 46 + nameLen));
+    offset += 46 + nameLen + extraLen + commentLen;
+    if (!/^(xl\/sharedStrings\.xml|xl\/worksheets\/sheet1\.xml|xl\/workbook\.xml)$/.test(name)) continue;
+    (function (name, method, size, local) {
+      var lNameLen = view.getUint16(local + 26, true);
+      var lExtraLen = view.getUint16(local + 28, true);
+      var start = local + 30 + lNameLen + lExtraLen;
+      var data = bytes.slice(start, start + size);
+      var job = method === 0 ? Promise.resolve(data)
+        : new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')))
+            .arrayBuffer().then(function (b) { return new Uint8Array(b); });
+      jobs.push(job.then(function (b) { entries[name] = new TextDecoder().decode(b); }));
+    })(name, method, size, local);
+  }
+  return Promise.all(jobs).then(function () { return entries; });
+}
+function xmlText(el) { return el ? el.textContent : ''; }
+function parseXlsx(buf) {
+  return unzipEntries(buf).then(function (entries) {
+    var sheetXml = entries['xl/worksheets/sheet1.xml'];
+    if (!sheetXml) throw new Error('Không đọc được trang tính đầu tiên.');
+    var parser = new DOMParser();
+    var shared = [];
+    if (entries['xl/sharedStrings.xml']) {
+      var sdoc = parser.parseFromString(entries['xl/sharedStrings.xml'], 'text/xml');
+      shared = Array.prototype.map.call(sdoc.getElementsByTagName('si'), xmlText);
+    }
+    var doc = parser.parseFromString(sheetXml, 'text/xml');
+    return Array.prototype.map.call(doc.getElementsByTagName('row'), function (rowEl) {
+      var out = [];
+      Array.prototype.forEach.call(rowEl.getElementsByTagName('c'), function (c) {
+        var ref = c.getAttribute('r') || '';
+        var col = 0, letters = ref.replace(/[0-9]/g, '');
+        for (var i = 0; i < letters.length; i++) col = col * 26 + letters.charCodeAt(i) - 64;
+        col = Math.max(0, col - 1);
+        var type = c.getAttribute('t');
+        var v = xmlText(c.getElementsByTagName('v')[0]);
+        if (type === 's') v = shared[Number(v)] || '';
+        else if (type === 'inlineStr') v = xmlText(c.getElementsByTagName('is')[0]);
+        else if (type === 'b') v = v === '1' ? 'TRUE' : 'FALSE';
+        out[col] = v;
+      });
+      return out;
+    });
+  });
+}
+function importDateParts(v) {
+  var s = text(v);
+  if (!s) return null;
+  if (/^\d+(\.\d+)?$/.test(s) && Number(s) > 20000 && Number(s) < 80000) {
+    var dt = new Date(Math.round((Number(s) - 25569) * 86400000));
+    return { d: dt.getUTCDate(), m: dt.getUTCMonth() + 1, y: dt.getUTCFullYear() };
+  }
+  var m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/.exec(s) ||
+          /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  if (!m) return false;
+  if (m[1].length === 4) return { d: Number(m[3]), m: Number(m[2]), y: Number(m[1]) };
+  return { d: Number(m[1]), m: Number(m[2]), y: Number(m[3]) };
+}
+function buildImportDraft(fileName, rows) {
+  rows = rows.filter(function (r) {
+    return r && r.some(function (c) { return text(c) !== ''; });
+  });
+  if (rows.length < 2) throw new Error('File không có dòng dữ liệu.');
+  var headers = rows[0].map(mapImportHeader);
+  if (headers.indexOf('hoTen') === -1) throw new Error('Thiếu cột Họ và tên ở dòng đầu.');
+  var existing = {};
+  state.residents.forEach(function (p) {
+    if (text(p.cccd)) existing[text(p.cccd).padStart(12, '0')] = true;
+  });
+  var seen = {}, valid = [], errors = [], duplicates = 0;
+  rows.slice(1).forEach(function (cells, idx) {
+    var rowNo = idx + 2, p = { diaChi: {}, vneid: {} }, problems = [];
+    ADDR_TYPES.forEach(function (t) { p.diaChi[t[0]] = {}; });
+    headers.forEach(function (key, col) {
+      if (!key) return;
+      var value = text(cells[col]);
+      if (key.indexOf('addr:') === 0) {
+        var parts = key.split(':'); p.diaChi[parts[1]][parts[2]] = value;
+      } else if (key.indexOf('vneid:') === 0) {
+        p.vneid[key.slice(6)] = /^(true|1|x|có|co)$/i.test(value);
+      } else if (key === 'sosDaCai') p.sosDaCai = /^(true|1|x|có|co)$/i.test(value);
+      else p[key] = value;
+    });
+    if (!text(p.hoTen)) problems.push('Thiếu Họ và tên');
+    p.cccd = text(p.cccd).replace(/\.0$/, '');
+    if (p.cccd && /^\d{1,12}$/.test(p.cccd)) p.cccd = p.cccd.padStart(12, '0');
+    if (p.cccd && !/^\d{12}$/.test(p.cccd)) problems.push('Số căn cước không đúng 12 số');
+    var date = importDateParts(p.ngaySinhText);
+    delete p.ngaySinhText;
+    if (date === false) problems.push('Ngày sinh không đúng');
+    else if (date) {
+      var dt = new Date(date.y, date.m - 1, date.d), today = new Date();
+      if (dt.getFullYear() !== date.y || dt.getMonth() !== date.m - 1 ||
+          dt.getDate() !== date.d || dt > today) problems.push('Ngày sinh không đúng');
+      else { p.ngaySinh = String(date.d); p.thangSinh = String(date.m); p.namSinh = String(date.y); }
+    }
+    if (text(p.soDienThoai)) {
+      var phone = text(p.soDienThoai).replace(/[\s.\-()]/g, '');
+      if (phone.indexOf('+84') === 0) phone = '0' + phone.slice(3);
+      if (!/^0\d{9}$/.test(phone)) problems.push('Số điện thoại không đúng');
+      else p.soDienThoai = phone;
+    }
+    if (problems.length) { errors.push({ row: rowNo, message: problems.join('; ') }); return; }
+    if (p.cccd && (existing[p.cccd] || seen[p.cccd])) { duplicates++; return; }
+    if (p.cccd) seen[p.cccd] = true;
+    valid.push(p);
+  });
+  return { fileName: fileName, total: rows.length - 1, valid: valid,
+    duplicates: duplicates, errors: errors };
+}
+function onImportFile(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var pick = $('importPick');
+  pick.disabled = true; pick.textContent = 'Đang đọc file…';
+  var job = /\.csv$/i.test(file.name)
+    ? file.text().then(function (t) { return parseCsv(t); })
+    : file.arrayBuffer().then(parseXlsx);
+  job.then(function (rows) {
+    importDraft = buildImportDraft(file.name, rows);
+    renderImportPage();
+  }).catch(function (e) {
+    pick.disabled = false; pick.textContent = 'Chọn file';
+    $('importWarn').textContent = e.message || 'Không đọc được file.';
+  });
+}
+function confirmImport() {
+  if (!importDraft || state.busy) return;
+  var rows = importDraft.valid.slice(), total = rows.length;
+  var imported = 0, duplicates = 0, failed = 0;
+  state.busy = true;
+  var btn = $('importConfirm'), cancel = $('importCancel'), pick = $('importPick');
+  btn.disabled = true; cancel.disabled = true; pick.disabled = true;
+  function next() {
+    if (!rows.length) {
+      state.busy = false;
+      importDraft = null;
+      load();
+      state.tab = 'settings'; state.settingsSection = 'import'; state.screen = 'settingsSection';
+      toast('Đã nhập ' + imported + '/' + total + ' người' +
+        (duplicates ? ' · trùng ' + duplicates : '') + (failed ? ' · lỗi ' + failed : '') + '.');
+      return;
+    }
+    btn.textContent = 'Đang nhập ' + imported + '/' + total + '…';
+    run('importResidents', [rows.splice(0, 50)], function (res) {
+      imported += res.imported || 0;
+      duplicates += res.duplicates || 0;
+      failed += (res.errors || []).length;
+      next();
+    }, function (e) {
+      state.busy = false;
+      btn.disabled = false; cancel.disabled = false; pick.disabled = false;
+      btn.textContent = 'Nhập lại phần còn lại';
+      importDraft.valid = rows;
+      $('importWarn').textContent = 'Đã nhập ' + imported + '/' + total +
+        '. Lỗi: ' + (e.message || 'Không nhập được.');
+    });
+  }
+  next();
+}
+
 function infoRowHtml(def) {
   var cfg = state.settings[def[0]] || {};
   var mode = cfg.mode || (OPTION_KEYS.indexOf(def[0]) !== -1 ? 'choice' : 'free');
