@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=132">
+<link rel="manifest" href="manifest.webmanifest?v=134">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -454,6 +454,34 @@
   header .btn{padding:7px 15px;flex:none}
   main{padding-top:8px}
   body.no-header main{padding-top:calc(max(env(safe-area-inset-top,0px),11px) + 10px)}
+
+  /* v133 — tìm kiếm SOS */
+  .sos-search{flex:none;margin:0}
+
+  /* v134 — thanh tìm kiếm nổi kính lỏng thay thanh tiêu đề */
+  .float-search{position:sticky;top:calc(max(env(safe-area-inset-top,0px),11px) + 6px);z-index:25;
+    display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;margin-bottom:12px;
+    background:rgba(255,255,255,.78);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);
+    border:1px solid rgba(60,60,67,.24);box-shadow:0 12px 32px rgba(15,23,42,.14),inset 0 1px 0 rgba(255,255,255,.95)}
+  body.dark .float-search{background:rgba(28,28,30,.78);border-color:rgba(255,255,255,.28);
+    box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18)}
+  .float-search .search{flex:1;min-width:0;margin:0;padding:9px 12px;border:0;background:transparent;
+    box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:999px}
+  .float-search .icon-btn{width:40px;height:40px}
+  .float-search-under{top:calc(max(env(safe-area-inset-top,0px),11px) + 54px)}
+  .add-round{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.5);
+    background:rgba(0,122,255,.92);color:#fff;font-size:22px;font-weight:600;line-height:1;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,122,255,.35),inset 0 1px 0 rgba(255,255,255,.55)}
+  .sos-search{background:rgba(255,255,255,.82);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);
+    border:1px solid rgba(60,60,67,.24);box-shadow:0 10px 28px rgba(15,23,42,.12),inset 0 1px 0 #fff;padding:12px 16px}
+  body.dark .sos-search{background:rgba(28,28,30,.82);border-color:rgba(255,255,255,.28)}
+
+  /* v134b — thanh trang vừa mọi bề rộng, không tràn phải */
+  .pager{max-width:100%;overflow:hidden;padding:5px 6px 5px 12px;gap:4px}
+  .pager-info{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-right:2px;font-size:12.5px}
+  .pager-controls{flex:none;gap:1px;margin-left:0}
+  .pg{min-width:26px;width:26px;height:28px;font-size:13.5px;padding:0}
+  .pg-dot{font-size:11px;padding:0 1px}
 </style>
 </head>
 <body>
@@ -462,11 +490,11 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=132"></script>
+<script src="qrcode.js?v=134"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '132-no-title-bar';
+var VERSION = '134-floating-search';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -518,7 +546,7 @@ var state = {
   tab: 'search', screen: null, residents: [], settings: {},
   query: '', vneidQuery: '', shown: 100, vneidShown: 100, page: 1, perPage: 100,
   detailId: null, formId: undefined, settingsSection: null, fieldKey: null,
-  sosId: null, sosShown: 100, panel: null,
+  sosId: null, sosShown: 100, sosQuery: '', featureQuery: '', settingsQuery: '', infoQuery: '', panel: null,
   sort: localStorage.getItem('dc-sort') || 'nameAsc',
   filterGender: localStorage.getItem('dc-filter-gender') || '',
   filterKhuPho: localStorage.getItem('dc-filter-khupho') || '',
@@ -756,9 +784,9 @@ function panelHtml() {
   return '';
 }
 function renderSearch() {
-  header('Tìm kiếm', null, '<button class="btn" onclick="openForm(null)">+ Thêm</button>');
+  header('Tìm kiếm');
   var filtering = state.filterGender || state.filterKhuPho;
-  var html = '<div class="search-row">' +
+  var html = '<div class="search-row float-search">' +
     '<input class="search" id="q" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
     esc(state.query) + '" oninput="state.query=this.value;state.page=1;renderList()">' +
     '<button class="icon-btn' + (state.panel === 'sort' ? ' on' : '') +
@@ -767,7 +795,8 @@ function renderSearch() {
     '<button class="icon-btn' + (state.panel === 'filter' || filtering ? ' on' : '') +
     '" onclick="togglePanel(\'filter\')" aria-label="Lọc">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5z"/></svg>' +
-    (filtering ? '<span class="icon-dot"></span>' : '') + '</button></div>' +
+    (filtering ? '<span class="icon-dot"></span>' : '') + '</button>' +
+    '<button class="add-round" onclick="openForm(null)" aria-label="Thêm người">+</button></div>' +
     panelHtml() + '<div id="list"></div>';
   $('main').innerHTML = html;
   renderList();
@@ -777,7 +806,7 @@ function pagerHtml(total) {
   if (state.page > pages) state.page = pages;
   var from = (state.page - 1) * state.perPage + 1;
   var to = Math.min(total, state.page * state.perPage);
-  var maxNums = window.innerWidth >= 700 ? 9 : (window.innerWidth >= 390 ? 4 : 3);
+  var maxNums = window.innerWidth >= 700 ? 9 : 3;
   var nums = [];
   if (pages <= maxNums) { for (var i = 1; i <= pages; i++) nums.push(i); }
   else {
@@ -819,7 +848,7 @@ function renderList() {
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.page > pages) state.page = pages;
   var start = (state.page - 1) * state.perPage;
-  el.innerHTML = pagerHtml(list.length) +
+  el.innerHTML = (state.page > 1 ? pagerHtml(list.length) : '') +
     list.slice(start, start + state.perPage).map(function (p, i) {
       return personCard(p, start + i);
     }).join('') + pagerHtml(list.length);
@@ -925,17 +954,26 @@ function deletePerson() {
     state.busy = false; render(); toast(e.message || 'Không xoá được.');
   });
 }
+function featureListHtml() {
+  var q = noAccent(state.featureQuery);
+  var items = [
+    ['vneid','vneid-icon.jpg','VNeID','5 giấy tờ'],
+    ['sos','sos-icon.jpg','SOS An ninh trật tự CATP HCM','']
+  ].filter(function (it) { return !q || noAccent(it[2]).indexOf(q) !== -1; });
+  if (!items.length) return '<div class="empty">Không tìm thấy chức năng nào</div>';
+  return '<div class="card group-card">' + items.map(function (it) {
+    return '<button class="ios-row feature-row" onclick="state.screen=\'' + it[0] + '\';render();window.scrollTo(0,0)">' +
+      '<img class="app-icon" src="' + it[1] + '" alt="">' +
+      '<span class="row-title">' + it[2] + '</span>' +
+      (it[3] ? '<span class="row-status">' + it[3] + '</span>' : '') +
+      '<span class="chev">›</span></button>';
+  }).join('') + '</div>';
+}
 function renderFeatures() {
   header('Chức năng');
-  $('main').innerHTML = '<div class="card group-card">' +
-    '<button class="ios-row feature-row" onclick="state.screen=\'vneid\';render();window.scrollTo(0,0)">' +
-    '<img class="app-icon" src="vneid-icon.jpg" alt="">' +
-    '<span class="row-title">VNeID</span><span class="row-status">5 giấy tờ</span>' +
-    '<span class="chev">›</span></button>' +
-    '<button class="ios-row feature-row" onclick="state.screen=\'sos\';render();window.scrollTo(0,0)">' +
-    '<img class="app-icon" src="sos-icon.jpg" alt="">' +
-    '<span class="row-title">SOS An ninh trật tự CATP HCM</span>' +
-    '<span class="chev">›</span></button></div>';
+  $('main').innerHTML = '<div class="float-search"><input class="search" type="search" placeholder="Tìm chức năng…" value="' +
+    esc(state.featureQuery) + '" oninput="state.featureQuery=this.value;document.getElementById(\'featureList\').innerHTML=featureListHtml()"></div>' +
+    '<div id="featureList">' + featureListHtml() + '</div>';
 }
 function sosPayload(p) {
   var pad = function (n) { return String(n).padStart(2, '0'); };
@@ -984,8 +1022,8 @@ function selectSos(id) {
   });
 }
 function sosListHtml() {
-  var list = state.residents;
-  if (!list.length) return '<div class="empty">Không có người nào</div>';
+  var list = state.residents.filter(function (p) { return matches(p, state.sosQuery); });
+  if (!list.length) return '<div class="empty">Không tìm thấy người nào</div>';
   return list.slice(0, state.sosShown).map(function (p, i) {
     var meta = [text(p.cccd), text(p.namSinh), ageOf(p), text(p.gioiTinh)]
       .filter(Boolean).join(' · ');
@@ -1008,13 +1046,15 @@ function renderSos() {
   if (!p) { $('main').innerHTML = '<div class="empty">Không có người nào</div>'; return; }
   $('main').innerHTML = '<div class="sos-wrap" id="sosWrap">' +
     '<div class="card sos-qr-card" id="sosQrCard">' + sosQrHtml(p) + '</div>' +
+    '<input class="search sos-search" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
+    esc(state.sosQuery) + '" oninput="state.sosQuery=this.value;state.sosShown=100;document.getElementById(\'sosList\').innerHTML=sosListHtml()">' +
     '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div></div>';
   $('sosWrap').style.top = $('header').offsetHeight + 'px';
 }
 function renderVneid() {
   header('VNeID', "state.screen=null;render()");
-  $('main').innerHTML = '<input class="search" type="search" placeholder="Tìm người…" value="' +
-    esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidShown=100;renderVneidList()">' +
+  $('main').innerHTML = '<div class="float-search float-search-under"><input class="search" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
+    esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidShown=100;renderVneidList()"></div>' +
     '<div id="vlist"></div>';
   renderVneidList();
 }
@@ -1217,15 +1257,23 @@ function savePerson() {
 var SETTINGS_SECTIONS = [['general','Cài đặt chung',''],
   ['info','Thông tin','29 trường'],
   ['notify','Thông báo',''],['account','Tài khoản',''],['other','Khác','']];
-function renderSettings() {
-  header('Cài đặt');
-  $('main').innerHTML = '<div class="card group-card">' + SETTINGS_SECTIONS.map(function (s) {
+function settingsListHtml() {
+  var q = noAccent(state.settingsQuery);
+  var items = SETTINGS_SECTIONS.filter(function (s) { return !q || noAccent(s[1]).indexOf(q) !== -1; });
+  if (!items.length) return '<div class="empty">Không tìm thấy mục nào</div>';
+  return '<div class="card group-card">' + items.map(function (s) {
     return '<button class="ios-row" onclick="state.settingsSection=\'' + s[0] +
       '\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
       '<span class="row-title">' + s[1] + '</span>' +
       (s[2] ? '<span class="row-status">' + s[2] + '</span>' : '') +
       '<span class="chev">›</span></button>';
   }).join('') + '</div>';
+}
+function renderSettings() {
+  header('Cài đặt');
+  $('main').innerHTML = '<div class="float-search"><input class="search" type="search" placeholder="Tìm mục cài đặt…" value="' +
+    esc(state.settingsQuery) + '" oninput="state.settingsQuery=this.value;document.getElementById(\'settingsList\').innerHTML=settingsListHtml()"></div>' +
+    '<div id="settingsList">' + settingsListHtml() + '</div>';
 }
 function renderSettingsSection() {
   var section = state.settingsSection;
@@ -1244,12 +1292,21 @@ function renderSettingsSection() {
     $('main').innerHTML = '<div class="empty">Chưa có nội dung</div>';
     return;
   }
+  $('main').innerHTML = '<div class="float-search float-search-under"><input class="search" type="search" placeholder="Tìm trường thông tin…" value="' +
+    esc(state.infoQuery) + '" oninput="state.infoQuery=this.value;document.getElementById(\'infoList\').innerHTML=infoListHtml()"></div>' +
+    '<div id="infoList">' + infoListHtml() + '</div>';
+}
+function infoListHtml() {
+  var q = noAccent(state.infoQuery);
   var groups = [];
   FIELDS.forEach(function (def) { if (groups.indexOf(def[2]) === -1) groups.push(def[2]); });
   var html = '';
   groups.forEach(function (g) {
-    html += '<h2 class="group">' + esc(g) + '</h2><div class="card group-card">' + FIELDS
-      .filter(function (d) { return d[2] === g; })
+    var fields = FIELDS.filter(function (d) {
+      return d[2] === g && (!q || noAccent(d[1]).indexOf(q) !== -1 || noAccent(g).indexOf(q) !== -1);
+    });
+    if (!fields.length) return;
+    html += '<h2 class="group">' + esc(g) + '</h2><div class="card group-card">' + fields
       .map(function (def) {
         var cfg = state.settings[def[0]] || {};
         var sub = (cfg.show === false ? 'Ẩn' : 'Hiện') + ' · ' +
@@ -1262,7 +1319,7 @@ function renderSettingsSection() {
           '<span class="chev">›</span></button>';
       }).join('') + '</div>';
   });
-  $('main').innerHTML = html;
+  return html || '<div class="empty">Không tìm thấy trường nào</div>';
 }
 function setTheme(theme) {
   state.theme = theme;
