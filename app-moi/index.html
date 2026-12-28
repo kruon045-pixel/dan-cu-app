@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dân cư</title>
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -290,6 +290,10 @@
   header{padding:8px 16px 10px}
   main{padding-top:12px}
   .search{padding:10px 16px;margin-bottom:10px}
+
+  /* Bỏ mọi thu phóng trên appweb */
+  html,body{touch-action:pan-x pan-y}
+  input,select,textarea{font-size:16px}
 </style>
 </head>
 <body>
@@ -301,7 +305,21 @@
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '117-top-space';
+var VERSION = '118-no-zoom';
+/* Bỏ mọi thu phóng: pinch, gesture, double-tap */
+['gesturestart','gesturechange','gestureend'].forEach(function (t) {
+  document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+});
+document.addEventListener('touchmove', function (e) {
+  if (e.touches && e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+var lastTouchEnd = 0;
+document.addEventListener('touchend', function (e) {
+  var now = Date.now();
+  if (now - lastTouchEnd <= 300) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
 var FIELDS = [
   ['tenKhac','Tên khác','Thông tin cá nhân'],['cccd','Số căn cước','Thông tin cá nhân'],
   ['ngaySinh','Ngày sinh','Thông tin cá nhân'],['gioiTinh','Giới tính','Thông tin cá nhân'],
