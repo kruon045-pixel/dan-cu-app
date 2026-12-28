@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=130">
+<link rel="manifest" href="manifest.webmanifest?v=131">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -425,6 +425,22 @@
   body.dark .form-photo{border-color:rgba(255,255,255,.32)}
   .photo-actions{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
   .photo-pick{cursor:pointer}
+
+  /* v131 — sắp xếp + lọc cạnh ô tìm */
+  .search-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .search-row .search{flex:1;min-width:0;margin-bottom:0}
+  .icon-btn{position:relative;width:44px;height:44px;flex:none;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;color:#3A3A3C;
+    background:rgba(255,255,255,.86);border:1px solid rgba(60,60,67,.22);
+    box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(0,0,0,.06)}
+  body.dark .icon-btn{background:rgba(28,28,30,.88);color:#E5E5EA;border-color:rgba(255,255,255,.24)}
+  .icon-btn svg{width:21px;height:21px}
+  .icon-btn.on{color:#0066D6;border-color:rgba(0,122,255,.45);background:rgba(0,122,255,.12)}
+  body.dark .icon-btn.on{color:#409CFF;background:rgba(0,122,255,.26)}
+  .icon-dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#007AFF}
+  .panel-card{margin-bottom:12px}
+  .panel-check{color:#007AFF;font-size:19px;font-weight:700;flex:none}
+  .clear-filter{margin-top:4px}
 </style>
 </head>
 <body>
@@ -433,7 +449,7 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=130"></script>
+<script src="qrcode.js?v=131"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
@@ -489,7 +505,10 @@ var state = {
   tab: 'search', screen: null, residents: [], settings: {},
   query: '', vneidQuery: '', shown: 100, vneidShown: 100, page: 1, perPage: 100,
   detailId: null, formId: undefined, settingsSection: null, fieldKey: null,
-  sosId: null, sosShown: 100,
+  sosId: null, sosShown: 100, panel: null,
+  sort: localStorage.getItem('dc-sort') || 'nameAsc',
+  filterGender: localStorage.getItem('dc-filter-gender') || '',
+  filterKhuPho: localStorage.getItem('dc-filter-khupho') || '',
   theme: localStorage.getItem('dc-theme') || 'auto', busy: false
 };
 
@@ -643,12 +662,97 @@ function personCard(p, idx) {
     (addr ? '<span class="line" style="display:block">Thường trú: ' + esc(addr) + '</span>' : '') +
     '</button>';
 }
+
+function ageNum(p) { var a = parseInt(ageOf(p), 10); return isNaN(a) ? -1 : a; }
+function filteredResidents() {
+  var list = state.residents.filter(function (p) {
+    if (!matches(p, state.query)) return false;
+    if (state.filterGender && text(p.gioiTinh) !== state.filterGender) return false;
+    if (state.filterKhuPho) {
+      var a = p.diaChi && p.diaChi.ThuongTru ? p.diaChi.ThuongTru : {};
+      if (text(a.khuPho) !== state.filterKhuPho) return false;
+    }
+    return true;
+  });
+  var byName = function (a, b) { return text(a.hoTen).localeCompare(text(b.hoTen), 'vi'); };
+  if (state.sort === 'nameDesc') list.sort(function (a, b) { return byName(b, a); });
+  else if (state.sort === 'ageAsc') list.sort(function (a, b) { return ageNum(a) - ageNum(b) || byName(a, b); });
+  else if (state.sort === 'ageDesc') list.sort(function (a, b) { return ageNum(b) - ageNum(a) || byName(a, b); });
+  else list.sort(byName);
+  return list;
+}
+function khuPhoOptions() {
+  var set = {};
+  state.residents.forEach(function (p) {
+    var a = p.diaChi && p.diaChi.ThuongTru ? p.diaChi.ThuongTru : {};
+    if (text(a.khuPho)) set[text(a.khuPho)] = true;
+  });
+  return Object.keys(set).sort(function (a, b) {
+    return a.localeCompare(b, 'vi', { numeric: true });
+  });
+}
+function togglePanel(name) {
+  state.panel = state.panel === name ? null : name;
+  renderSearch();
+}
+function applySort(v) {
+  state.sort = v; localStorage.setItem('dc-sort', v);
+  state.page = 1; renderSearch();
+}
+function applyFilter() {
+  state.filterGender = $('fGender').value;
+  state.filterKhuPho = $('fKhuPho').value;
+  localStorage.setItem('dc-filter-gender', state.filterGender);
+  localStorage.setItem('dc-filter-khupho', state.filterKhuPho);
+  state.page = 1; renderSearch();
+}
+function clearFilter() {
+  state.filterGender = ''; state.filterKhuPho = '';
+  localStorage.removeItem('dc-filter-gender');
+  localStorage.removeItem('dc-filter-khupho');
+  state.page = 1; renderSearch();
+}
+function panelHtml() {
+  if (state.panel === 'sort') {
+    var opts = [['nameAsc','Tên A→Z'],['nameDesc','Tên Z→A'],
+      ['ageAsc','Tuổi tăng dần'],['ageDesc','Tuổi giảm dần']];
+    return '<div class="card group-card panel-card">' + opts.map(function (o) {
+      return '<button class="ios-row" onclick="applySort(\'' + o[0] + '\')">' +
+        '<span class="row-title">' + o[1] + '</span>' +
+        (state.sort === o[0] ? '<span class="panel-check">✓</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  if (state.panel === 'filter') {
+    var genders = ['', 'Nam', 'Nữ', 'Khác'];
+    return '<div class="card form-card panel-card">' +
+      '<label class="field"><span>Giới tính</span><select id="fGender" onchange="applyFilter()">' +
+      genders.map(function (g) {
+        return '<option value="' + esc(g) + '" ' + (state.filterGender === g ? 'selected' : '') + '>' +
+          (g || 'Tất cả') + '</option>';
+      }).join('') + '</select></label>' +
+      '<label class="field"><span>Khu phố thường trú</span><select id="fKhuPho" onchange="applyFilter()">' +
+      '<option value="">Tất cả</option>' +
+      khuPhoOptions().map(function (k) {
+        return '<option ' + (state.filterKhuPho === k ? 'selected' : '') + '>' + esc(k) + '</option>';
+      }).join('') + '</select></label>' +
+      '<button class="btn btn-light clear-filter" onclick="clearFilter()">Xoá lọc</button></div>';
+  }
+  return '';
+}
 function renderSearch() {
   header('Tìm kiếm', null, '<button class="btn" onclick="openForm(null)">+ Thêm</button>');
-  var list = state.residents.filter(function (p) { return matches(p, state.query); });
-  var html = '<input class="search" id="q" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
+  var filtering = state.filterGender || state.filterKhuPho;
+  var html = '<div class="search-row">' +
+    '<input class="search" id="q" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
     esc(state.query) + '" oninput="state.query=this.value;state.page=1;renderList()">' +
-    '<div id="list"></div>';
+    '<button class="icon-btn' + (state.panel === 'sort' ? ' on' : '') +
+    '" onclick="togglePanel(\'sort\')" aria-label="Sắp xếp">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg></button>' +
+    '<button class="icon-btn' + (state.panel === 'filter' || filtering ? ' on' : '') +
+    '" onclick="togglePanel(\'filter\')" aria-label="Lọc">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5z"/></svg>' +
+    (filtering ? '<span class="icon-dot"></span>' : '') + '</button></div>' +
+    panelHtml() + '<div id="list"></div>';
   $('main').innerHTML = html;
   renderList();
 }
@@ -693,7 +797,7 @@ function goPage(n) {
   var q = $('q'); window.scrollTo(0, q ? Math.max(0, q.offsetTop - 90) : 0);
 }
 function renderList() {
-  var list = state.residents.filter(function (p) { return matches(p, state.query); });
+  var list = filteredResidents();
   var el = $('list'); if (!el) return;
   if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; return; }
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
