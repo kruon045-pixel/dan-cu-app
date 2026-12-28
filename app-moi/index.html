@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=144">
+<link rel="manifest" href="manifest.webmanifest?v=145">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -496,6 +496,12 @@
   .ov-kpi .lab{font-size:13px;color:#6D6D72;margin-top:4px;line-height:1.3}
   body.dark .ov-kpi .lab{color:#AEAEB2}
   .ov-card{margin-bottom:12px}
+  .ov-block{margin-bottom:12px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .ov-block .ov-kpis,.ov-block .ov-card{margin-bottom:0}
+  .ov-block.ov-dragging{position:fixed;z-index:60;margin:0;opacity:.96;transform:scale(1.02);
+    filter:drop-shadow(0 14px 28px rgba(0,0,0,.28));touch-action:none;cursor:grabbing}
+  .ov-placeholder{margin-bottom:12px;border:2px dashed rgba(0,122,255,.45);border-radius:24px;
+    background:rgba(0,122,255,.06)}
   .ov-title{font-size:17px;font-weight:700;letter-spacing:-.2px;margin-bottom:14px}
   .ov-donut-wrap{display:flex;align-items:center;gap:18px}
   .ov-donut{width:132px;height:132px;flex:none;border-radius:50%;position:relative;
@@ -588,11 +594,11 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=144"></script>
+<script src="qrcode.js?v=145"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '144-sort-by-given-name';
+var VERSION = '145-overview-drag-sort-name';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -892,20 +898,92 @@ function renderOverview() {
       '<div class="ov-bar" style="height:' + h2 + 'px;background:#FF9500"><span>' + fmtNum(v.tam) + '</span></div>' +
       '</div><div class="ov-col-lab">' + esc(k) + '</div></div>';
   }).join('');
-  $('main').innerHTML =
-    '<div class="ov-kpis">' +
+  var blocks = {
+    kpi: '<div class="ov-kpis">' +
       '<div class="card ov-kpi"><div class="num">' + fmtNum(total) + '</div><div class="lab">Tổng số dân</div></div>' +
       '<div class="card ov-kpi"><div class="num">' + fmtNum(thuong) + '</div><div class="lab">Tổng thường trú</div></div>' +
       '<div class="card ov-kpi"><div class="num">' + fmtNum(tam) + '</div><div class="lab">Tổng tạm trú</div></div>' +
-    '</div>' +
-    donutHtml('Giới tính', genderItems, total) +
-    donutHtml('Tuổi', ageItems, total) +
-    '<div class="card ov-card"><div class="ov-title">Số dân theo Khu phố</div>' +
+    '</div>',
+    gender: donutHtml('Giới tính', genderItems, total),
+    age: donutHtml('Tuổi', ageItems, total),
+    khu: '<div class="card ov-card"><div class="ov-title">Số dân theo Khu phố</div>' +
       '<div class="ov-bar-legend"><span><i style="background:#007AFF"></i>Thường trú</span>' +
       '<span><i style="background:#FF9500"></i>Tạm trú</span></div>' +
       '<div class="ov-bars">' + cols + '</div>' +
       (chuaRo ? '<div class="ov-note">Chưa rõ địa chỉ thường trú/tạm trú: ' + fmtNum(chuaRo) + ' người.</div>' : '') +
-    '</div>';
+    '</div>'
+  };
+  var order = [];
+  try { order = JSON.parse(localStorage.getItem('dc-ov-order') || '[]'); } catch (e) { order = []; }
+  order = order.filter(function (id) { return blocks.hasOwnProperty(id); });
+  Object.keys(blocks).forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); });
+  $('main').innerHTML = '<div id="ovBlocks">' + order.map(function (id) {
+    return '<div class="ov-block" data-ov="' + id + '">' + blocks[id] + '</div>';
+  }).join('') + '</div>';
+  installOverviewDrag();
+}
+function installOverviewDrag() {
+  var wrap = $('ovBlocks'); if (!wrap) return;
+  wrap.querySelectorAll('.ov-block').forEach(function (el) {
+    var timer = null, dragging = false, startX = 0, startY = 0, startTop = 0, ph = null, pid = null;
+    function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+    function activate() {
+      dragging = true;
+      var r = el.getBoundingClientRect();
+      ph = document.createElement('div');
+      ph.className = 'ov-placeholder';
+      ph.style.height = r.height + 'px';
+      el.parentNode.insertBefore(ph, el);
+      el.classList.add('ov-dragging');
+      el.style.left = r.left + 'px'; el.style.top = r.top + 'px';
+      el.style.width = r.width + 'px'; startTop = r.top;
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+    function finish() {
+      clearTimer();
+      if (!dragging) return;
+      dragging = false;
+      if (ph && ph.parentNode) { ph.parentNode.insertBefore(el, ph); ph.remove(); }
+      ph = null;
+      el.classList.remove('ov-dragging');
+      el.style.left = ''; el.style.top = ''; el.style.width = '';
+      var ids = Array.prototype.map.call(wrap.querySelectorAll('.ov-block'), function (x) {
+        return x.getAttribute('data-ov');
+      });
+      localStorage.setItem('dc-ov-order', JSON.stringify(ids));
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      pid = e.pointerId; startX = e.clientX; startY = e.clientY;
+      clearTimer();
+      timer = setTimeout(function () {
+        try { el.setPointerCapture(pid); } catch (err) {}
+        activate();
+      }, 450);
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!dragging) {
+        if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) clearTimer();
+        return;
+      }
+      e.preventDefault();
+      el.style.top = (startTop + e.clientY - startY) + 'px';
+      var sibs = Array.prototype.filter.call(wrap.children, function (x) {
+        return x !== el && x !== ph;
+      });
+      for (var i = 0; i < sibs.length; i++) {
+        var r = sibs[i].getBoundingClientRect();
+        if (e.clientY < r.top + r.height / 2) {
+          if (ph.nextSibling !== sibs[i]) wrap.insertBefore(ph, sibs[i]);
+          return;
+        }
+      }
+      wrap.appendChild(ph);
+    });
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', finish);
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
 }
 function personCard(p, idx) {
   var meta = [text(p.namSinh), ageOf(p), text(p.gioiTinh), text(p.cccd)]
