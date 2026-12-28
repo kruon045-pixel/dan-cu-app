@@ -317,6 +317,12 @@
     border:1px solid rgba(60,60,67,.22);box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.5)}
   body.dark .app-icon{border-color:rgba(255,255,255,.28)}
   .feature-row .row-title{line-height:1.3}
+
+  /* v122 — thu khoảng trắng trên tối đa an toàn, mọi tab */
+  .edge-top{height:max(env(safe-area-inset-top),11px)}
+  header{padding:5px 16px 5px}
+  header h1{line-height:1.02}
+  main{padding-top:7px}
 </style>
 </head>
 <body>
@@ -328,7 +334,7 @@
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '121-sos';
+var VERSION = '122-top-space';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
