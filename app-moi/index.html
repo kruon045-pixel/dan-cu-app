@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=156">
+<link rel="manifest" href="manifest.webmanifest?v=157">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -750,6 +750,26 @@
   textarea:focus,textarea:focus-visible,textarea:active,
   select:focus,select:focus-visible,select:active{
     outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+
+  /* v156 — chi tiết: ghim ảnh góc trái khi cuộn; trường dưới khoảng ảnh rộng hết thẻ */
+  .detail-merged{display:block;overflow:visible}
+  .detail-merged::after{content:"";display:block;clear:both}
+  .detail-photo-space{float:left;width:112px;height:140px}
+  .detail-photo-pinned{position:fixed;z-index:5;margin:0;
+    top:calc(max(env(safe-area-inset-top,0px),11px) + 94px);
+    left:max(32px,calc((100vw - 760px)/2 + 32px));
+    background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+  @media (min-width:700px){.detail-photo-pinned{left:max(32px,calc((100vw - 820px)/2 + 32px))}}
+  body.dark .detail-photo-pinned{background:#1C1C1E}
+  .detail-personal{display:block;min-width:0}
+  .detail-personal .pi-row{overflow-wrap:break-word}
+
+  /* v157 — Vị trí: chọn Google Maps / ghim đang ở / dán link lấy về */
+  .location-actions{display:flex;gap:8px;padding:2px 16px 12px;position:relative}
+  .location-actions button{flex:1;min-height:40px;border:0;border-radius:999px;padding:8px 4px;
+    background:rgba(0,122,255,.12);color:#0066D6;font-size:14px;font-weight:600;line-height:1.2}
+  body.dark .location-actions button{background:rgba(10,132,255,.24);color:#409CFF}
+  .location-actions button:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -758,11 +778,11 @@
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=156"></script>
+<script src="qrcode.js?v=157"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '156-vuot-an-bang-phu';
+var VERSION = '157-vi-tri-maps-hien-tai';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -1699,7 +1719,8 @@ function renderDetail() {
   var personal = groups.filter(function (g) { return g.title === 'Thông tin cá nhân'; })[0];
   var rest = groups.filter(function (g) { return g.title !== 'Thông tin cá nhân'; });
   $('main').innerHTML = '<h2 class="group">Thông tin cá nhân</h2>' +
-    '<div class="card detail-merged">' + photoHtml(p.anhChanDung, 'detail-photo') +
+    photoHtml(p.anhChanDung, 'detail-photo detail-photo-pinned') +
+    '<div class="card detail-merged"><div class="detail-photo-space"></div>' +
     '<div class="detail-personal"><div class="detail-head-name">' + esc(p.hoTen) + '</div>' +
     (personal ? personal.rows.map(function (r) {
       return '<div class="pi-row"><div class="pi-label">' + esc(r[0]) + '</div>' +
@@ -2036,9 +2057,90 @@ function formField(p, def) {
   if (key === 'ngaySinh') type = 'date';
   if (key === 'cccd') { extra = ' inputmode="numeric" maxlength="12"'; }
   if (key === 'soDienThoai') { type = 'tel'; extra = ' inputmode="tel"'; }
-  if (/_viTri$/.test(key)) extra = ' placeholder="Link Maps hoặc toạ độ" autocapitalize="off" autocorrect="off"';
+  if (/_viTri$/.test(key)) {
+    return '<label class="field"><span>' + label + req + '</span>' +
+      '<input id="f_' + key + '" type="text" placeholder="Link Maps hoặc toạ độ" ' +
+      'autocapitalize="off" autocorrect="off" value="' + esc(value) + '"></label>' +
+      '<div class="location-actions">' +
+      '<button type="button" onclick="openMapsPicker(\'' + key + '\',this)">Chọn trên Maps</button>' +
+      '<button type="button" onclick="pinCurrentLocation(\'' + key + '\',this)">Đang ở đây</button>' +
+      '<button type="button" onclick="pasteLocation(\'' + key + '\',this)">Dán link</button></div>';
+  }
   return '<label class="field"><span>' + label + req + '</span>' +
     '<input id="f_' + key + '" type="' + type + '"' + extra + ' value="' + esc(value) + '"></label>';
+}
+
+function locationPrefix(key) { return key.replace(/_viTri$/, ''); }
+function locationAddressText(key) {
+  var prefix = locationPrefix(key);
+  return ['cuThe','khuPho','phuong','tinh'].map(function (level) {
+    var el = $('f_' + prefix + '_' + level);
+    return el ? text(el.value) : '';
+  }).filter(Boolean).join(', ');
+}
+function setLocationValue(key, value, msg) {
+  var el = $('f_' + key); if (!el) return;
+  el.value = value;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  toast(msg);
+}
+function openMapsPicker(key, btn) {
+  var el = $('f_' + key);
+  var value = el ? text(el.value) : '';
+  var url;
+  if (/^https:\/\//.test(value)) url = value;
+  else {
+    var query = value || locationAddressText(key) || 'Việt Nam';
+    url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
+  }
+  window.open(url, '_blank', 'noopener');
+  toast('Chọn vị trí trên Google Maps, sao chép link rồi quay lại bấm Dán link.');
+}
+function extractLocationValue(raw) {
+  var s = text(raw); if (!s) return '';
+  var url = s.match(/https:\/\/(?:www\.google\.[^\s]+\/maps[^\s]*|maps\.google\.[^\s]+|maps\.app\.goo\.gl\/[^\s]+|goo\.gl\/maps\/[^\s]+)/i);
+  if (url) return url[0].replace(/[),.]+$/, '');
+  var coord = s.match(/(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/);
+  if (coord) {
+    var lat = Number(coord[1]), lng = Number(coord[2]);
+    if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)
+      return lat.toFixed(6) + ',' + lng.toFixed(6);
+  }
+  return '';
+}
+function pasteLocation(key, btn) {
+  if (!navigator.clipboard || !navigator.clipboard.readText) {
+    toast('Máy chưa cho đọc bộ nhớ tạm. Dán link vào ô Vị trí.');
+    var el = $('f_' + key); if (el) el.focus();
+    return;
+  }
+  var old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Đang lấy…';
+  navigator.clipboard.readText().then(function (raw) {
+    btn.disabled = false; btn.textContent = old;
+    var value = extractLocationValue(raw);
+    if (!value) { toast('Bộ nhớ tạm chưa có link Google Maps hoặc toạ độ.'); return; }
+    setLocationValue(key, value, 'Đã lấy vị trí về app.');
+  }).catch(function () {
+    btn.disabled = false; btn.textContent = old;
+    toast('Chưa đọc được bộ nhớ tạm. Dán link vào ô Vị trí.');
+    var el = $('f_' + key); if (el) el.focus();
+  });
+}
+function pinCurrentLocation(key, btn) {
+  if (!navigator.geolocation) { toast('Thiết bị chưa hỗ trợ định vị.'); return; }
+  var old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Đang lấy…';
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    btn.disabled = false; btn.textContent = old;
+    var value = pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6);
+    setLocationValue(key, value, 'Đã ghim vị trí hiện tại.');
+  }, function (err) {
+    btn.disabled = false; btn.textContent = old;
+    toast(err && err.code === 1
+      ? 'Chưa được phép dùng vị trí. Bật quyền vị trí cho app/trình duyệt.'
+      : 'Chưa lấy được vị trí hiện tại. Thử lại ngoài trời hoặc chọn trên Maps.');
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 }
 function openFormChoice(key, label) {
   var options = (window._choiceOptions || {})[key] || [];
