@@ -294,6 +294,15 @@
   /* Bỏ mọi thu phóng trên appweb */
   html,body{touch-action:pan-x pan-y}
   input,select,textarea{font-size:16px}
+
+  /* v119 — chữ menu dưới lớn hơn, viên chọn bọc cả icon + chữ */
+  nav{padding:7px 8px}
+  nav button{font-size:12.5px;font-weight:500;padding:7px 2px 6px;border-radius:999px;gap:2px}
+  nav button .ic{padding:0;background:transparent;box-shadow:none}
+  nav button.on{background:rgba(0,122,255,.14);color:#0066D6;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  nav button.on .ic{background:transparent;color:#0066D6;box-shadow:none}
+  body.dark nav button.on{background:rgba(0,122,255,.30);color:#409CFF;box-shadow:inset 0 1px 0 rgba(255,255,255,.20)}
+  body.dark nav button.on .ic{background:transparent;color:#409CFF}
 </style>
 </head>
 <body>
@@ -305,7 +314,7 @@
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '118-no-zoom';
+var VERSION = '119-nav-label';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
