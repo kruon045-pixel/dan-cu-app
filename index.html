@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dân cư</title>
 <meta name="description" content="Quản lý dân cư khu phố">
-<link rel="manifest" href="manifest.webmanifest?v=104">
+<link rel="manifest" href="manifest.webmanifest?v=105">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="dns-prefetch" href="https://script.google.com">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#EAF3FF">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#071426">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dân cư">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=104">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=104">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=104">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=105">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=105">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=105">
 <script>/* v91 tai tho trang boc cung tong tuyet doi voi app (nhu VTM v709) */
-(function(){try{var m=localStorage.getItem('dan-cu-theme-mode');if(m!=='light'&&m!=='dark'&&m!=='auto'){var old=localStorage.getItem('dan-cu-theme');m=(old==='light'||old==='dark')?old:'auto';}var d=m==='auto'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark';if(d)document.documentElement.classList.add('dark');document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.themeMode=m;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute('media');m.setAttribute('content',d?'#071426':'#EAF3FF');});}catch(e){}})();</script>
+(function(){try{var m=localStorage.getItem('dan-cu-theme-mode');if(m!=='light'&&m!=='dark'&&m!=='auto'){var old=localStorage.getItem('dan-cu-theme');m=(old==='light'||old==='dark')?old:'auto';}var d=m==='auto'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):m==='dark';if(d)document.documentElement.classList.add('dark');document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.themeMode=m;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute('media');m.setAttribute('content',d?'#FFFFFF':'#FFFFFF');});}catch(e){}})();</script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;height:100%;background:#EAF3FF;overscroll-behavior:none;touch-action:manipulation}
-  #app{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;display:block;background:#EAF3FF}
-  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#EAF3FF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0B1F3A;z-index:2}
+  html,body{margin:0;padding:0;height:100%;background:#FFFFFF;overscroll-behavior:none;touch-action:manipulation}
+  #app{position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;display:block;background:#FFFFFF}
+  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#0B1F3A;z-index:2}
   #loading img{width:88px;height:88px;border-radius:22px}
   #loading .name{font-size:20px;font-weight:700}
   #loading .spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(37,99,235,.25);border-top-color:#2563EB;animation:s .8s linear infinite}
@@ -31,18 +31,18 @@
   #hint{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:#0B2A5B;color:#fff;border-radius:16px;padding:14px 16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;box-shadow:0 8px 28px rgba(0,0,0,.25);display:none}
   #hint b{color:#BFDBFE}
   #hint button{float:right;background:transparent;border:0;color:#fff;font-size:18px;line-height:1;padding:2px 4px;cursor:pointer}
-  html.dark,html.dark body,html.dark #app,html.dark #loading{background:#071426}
+  html.dark,html.dark body,html.dark #app,html.dark #loading{background:#FFFFFF}
   html.dark #loading{color:#F2F7FF}html.dark #loading .spin{border-color:rgba(96,165,250,.25);border-top-color:#60A5FA}
-  .safeTop{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:4;pointer-events:none;background:#EAF3FF}
-  html.dark .safeTop{background:#071426}
+  .safeTop{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:4;pointer-events:none;background:#FFFFFF}
+  html.dark .safeTop{background:#FFFFFF}
   #safeProbe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 </head>
 <body>
 <div class="safeTop" id="safeTop"></div>
 <div id="safeProbe" aria-hidden="true"></div>
-<div id="loading"><img src="icon-192.png?v=104" alt=""><div class="name">Dân cư</div><div class="spin"></div></div>
-<iframe id="app" src="https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec?boc=1&amp;v=104" title="Dân cư" allow="clipboard-write"></iframe>
+<div id="loading"><img src="icon-192.png?v=105" alt=""><div class="name">Dân cư</div><div class="spin"></div></div>
+<iframe id="app" src="https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec?boc=1&amp;v=105" title="Dân cư" allow="clipboard-write"></iframe>
 <div id="hint"><button type="button" id="hintClose" aria-label="Đóng">×</button>
 <b>Cài như app:</b> bấm nút <b>Chia sẻ</b> ở thanh dưới Safari → <b>Thêm vào Màn hình chính</b> → <b>Thêm</b>. Sau đó mở bằng biểu tượng “Dân cư” ngoài màn hình chính, app chạy toàn màn hình.</div>
 <script>
@@ -70,7 +70,7 @@
     var dark=theme==='dark';
     document.documentElement.classList.toggle('dark',dark);
     document.documentElement.dataset.theme=theme;
-    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute('media');m.setAttribute('content',dark?'#071426':'#EAF3FF');});
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.removeAttribute('media');m.setAttribute('content',dark?'#FFFFFF':'#FFFFFF');});
     if(save){try{localStorage.setItem('dan-cu-theme',theme);}catch(e){}}
   }
   function applyThemeMode(mode){
