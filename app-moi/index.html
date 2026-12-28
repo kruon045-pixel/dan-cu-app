@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=168">
+<link rel="manifest" href="manifest.webmanifest?v=169">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -820,6 +820,13 @@
 .import-stat span{color:var(--muted);font-size:13px}
 .import-errors{max-height:240px;overflow:auto}
 .sos-warn-note{color:#B25000;font-size:14px;font-weight:600;margin:10px 4px 6px}body.dark .sos-warn-note{color:#FFD60A}
+/* v169 — chi tiết: 3 địa chỉ ghi liền một dòng dấu phẩy như Nơi sinh/Quê quán */
+.addr-row{padding:10px 16px;position:relative}
+.addr-row+.addr-row::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:rgba(60,60,67,.16)}
+body.dark .addr-row+.addr-row::before{background:rgba(255,255,255,.14)}
+.addr-label{display:flex;align-items:center;gap:8px;font-size:13px;color:#6D6D72;line-height:1.3;min-height:20px}
+body.dark .addr-label{color:#AEAEB2}
+.addr-value{font-size:16px;line-height:1.4;word-break:break-word;margin-top:2px}
 </style>
 </head>
 <body>
@@ -828,11 +835,11 @@
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=168"></script>
+<script src="qrcode.js?v=169"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '168-anh-ghim-trong-muc';
+var VERSION = '169-dia-chi-mot-dong';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -1690,14 +1697,16 @@ function detailGroups(p) {
   g = group('Địa chỉ');
   [['ThuongTru','thuongTru','Thường trú'],['TamTru','tamTru','Tạm trú'],
    ['NoiOHienNay','noiOHienNay','Nơi ở hiện nay']].forEach(function (t) {
-    var sub = [];
     var a = p.diaChi && p.diaChi[t[0]] ? p.diaChi[t[0]] : {};
+    var parts = [];
     ADDR_LEVELS.forEach(function (l) {
-      if (shownField(t[1] + '_' + l[0])) sub.push([l[1], a[l[0]]]);
+      if (shownField(t[1] + '_' + l[0]) && text(a[l[0]])) parts.push(text(a[l[0]]));
     });
+    var anyShown = ADDR_LEVELS.some(function (l) { return shownField(t[1] + '_' + l[0]); });
     var href = shownField(t[1] + '_viTri') ? mapsHref(a.viTri) : '';
-    if (shownField(t[1] + '_viTri') && !href && text(a.viTri)) sub.push(['Vị trí', a.viTri]);
-    if (sub.length || href) g.rows.push({ subhead: t[2], rows: sub, mapsHref: href });
+    var viTriText = (shownField(t[1] + '_viTri') && !href && text(a.viTri)) ? text(a.viTri) : '';
+    if (anyShown || href || viTriText)
+      g.rows.push({ addrLabel: t[2], addrValue: parts.join(', '), mapsHref: href, viTriText: viTriText });
   });
   g = group('Hộ khẩu');
   add(g, 'soHoKhau', 'Số hộ khẩu', p.soHoKhau);
@@ -1782,10 +1791,13 @@ function renderDetail() {
     rest.map(function (g) {
     return '<h2 class="group">' + esc(g.title) + '</h2><div class="card group-card">' +
       g.rows.map(function (r) {
-        return r.subhead
-          ? '<div class="detail-subhead"><span>' + esc(r.subhead) + '</span>' +
-            mapsBtnHtml(r.mapsHref, r.subhead) + '</div>' + r.rows.map(detailRowHtml).join('')
-          : detailRowHtml(r);
+        if (r.addrLabel) {
+          return '<div class="addr-row"><div class="addr-label"><span>' + esc(r.addrLabel) + '</span>' +
+            mapsBtnHtml(r.mapsHref, r.addrLabel) + '</div>' +
+            '<div class="addr-value">' + esc(r.addrValue || '—') + '</div>' +
+            (r.viTriText ? '<div class="addr-value">' + esc(r.viTriText) + '</div>' : '') + '</div>';
+        }
+        return detailRowHtml(r);
       }).join('') + '</div>';
   }).join('');
 }
