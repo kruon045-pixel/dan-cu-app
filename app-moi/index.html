@@ -309,6 +309,14 @@
   .pager-info{font-size:13px}
   .pg{min-width:28px;width:28px;height:28px;font-size:14px}
   .pg-dot{font-size:12px}
+
+  /* v121 — Chức năng: icon logo App Store */
+  .feature-row{gap:12px;min-height:64px;padding:10px 16px}
+  .feature-row+.feature-row::before{left:68px}
+  .app-icon{width:40px;height:40px;border-radius:10px;flex:none;display:block;
+    border:1px solid rgba(60,60,67,.22);box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.5)}
+  body.dark .app-icon{border-color:rgba(255,255,255,.28)}
+  .feature-row .row-title{line-height:1.3}
 </style>
 </head>
 <body>
@@ -320,7 +328,7 @@
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '120-pager-compact';
+var VERSION = '121-sos';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -500,6 +508,7 @@ function render() {
   if (state.screen === 'detail') return renderDetail();
   if (state.screen === 'form') return renderForm();
   if (state.screen === 'vneid') return renderVneid();
+  if (state.screen === 'sos') return renderSos();
   if (state.screen === 'settingsSection') return renderSettingsSection();
   if (state.screen === 'field') return renderFieldPage();
   if (state.tab === 'search') return renderSearch();
@@ -630,9 +639,19 @@ function deletePerson() {
 }
 function renderFeatures() {
   header('Chức năng');
-  $('main').innerHTML = '<div class="card group-card"><button class="ios-row" onclick="state.screen=\'vneid\';render();window.scrollTo(0,0)">' +
+  $('main').innerHTML = '<div class="card group-card">' +
+    '<button class="ios-row feature-row" onclick="state.screen=\'vneid\';render();window.scrollTo(0,0)">' +
+    '<img class="app-icon" src="vneid-icon.jpg" alt="">' +
     '<span class="row-title">VNeID</span><span class="row-status">5 giấy tờ</span>' +
+    '<span class="chev">›</span></button>' +
+    '<button class="ios-row feature-row" onclick="state.screen=\'sos\';render();window.scrollTo(0,0)">' +
+    '<img class="app-icon" src="sos-icon.jpg" alt="">' +
+    '<span class="row-title">SOS An ninh trật tự CATP HCM</span>' +
     '<span class="chev">›</span></button></div>';
+}
+function renderSos() {
+  header('SOS An ninh trật tự CATP HCM', "state.screen=null;render()");
+  $('main').innerHTML = '<div class="empty">Chưa có nội dung</div>';
 }
 function renderVneid() {
   header('VNeID', "state.screen=null;render()");
