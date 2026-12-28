@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=131">
+<link rel="manifest" href="manifest.webmanifest?v=132">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -441,6 +441,19 @@
   .panel-card{margin-bottom:12px}
   .panel-check{color:#007AFF;font-size:19px;font-weight:700;flex:none}
   .clear-filter{margin-top:4px}
+
+  /* v132 — bỏ thanh tiêu đề mọi tab/trang con */
+  header{background:transparent;border-bottom:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+    padding:calc(max(env(safe-area-inset-top,0px),11px) + 2px) 16px 2px;gap:10px;min-height:0}
+  body.dark header{background:transparent;border-bottom:0;box-shadow:none}
+  header.no-actions{display:none}
+  header.only-right{justify-content:flex-end}
+  header.only-left{justify-content:flex-start}
+  header.both{justify-content:space-between}
+  header .back{width:40px;height:40px;flex:none}
+  header .btn{padding:7px 15px;flex:none}
+  main{padding-top:8px}
+  body.no-header main{padding-top:calc(max(env(safe-area-inset-top,0px),11px) + 10px)}
 </style>
 </head>
 <body>
@@ -449,11 +462,11 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=131"></script>
+<script src="qrcode.js?v=132"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '127-sos-qr-cache';
+var VERSION = '132-no-title-bar';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -608,9 +621,12 @@ function matches(p, q) {
 }
 /* ---------- Vẽ màn hình ---------- */
 function header(title, backFn, rightHtml) {
-  $('header').innerHTML =
+  var h = $('header');
+  h.className = backFn && rightHtml ? 'both' : (backFn ? 'only-left' : (rightHtml ? 'only-right' : 'no-actions'));
+  document.body.classList.toggle('no-header', !backFn && !rightHtml);
+  h.innerHTML =
     (backFn ? '<button class="back" onclick="' + backFn + '" aria-label="Quay lại">‹</button>' : '') +
-    '<h1' + (title.length > 22 ? ' class="long-title"' : '') + '>' + esc(title) + '</h1>' + (rightHtml || '');
+    (rightHtml || '');
 }
 var TAB_ICONS = {
   overview:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
