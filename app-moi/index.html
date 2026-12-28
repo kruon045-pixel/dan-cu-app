@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=157">
+<link rel="manifest" href="manifest.webmanifest?v=158">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -770,6 +770,15 @@
     background:rgba(0,122,255,.12);color:#0066D6;font-size:14px;font-weight:600;line-height:1.2}
   body.dark .location-actions button{background:rgba(10,132,255,.24);color:#409CFF}
   .location-actions button:disabled{opacity:.55}
+
+  /* v158 — nút logo Google Maps cạnh tên địa chỉ khi có Vị trí */
+  .detail-subhead{display:flex;align-items:center;gap:8px}
+  .maps-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;
+    width:34px;height:34px;margin:-7px 0;border-radius:999px;background:#fff;
+    border:1px solid rgba(60,60,67,.18);box-shadow:0 1px 4px rgba(0,0,0,.10);
+    text-decoration:none;-webkit-tap-highlight-color:transparent}
+  .maps-btn svg{width:21px;height:21px;display:block}
+  .maps-btn:active{transform:scale(.94)}
 </style>
 </head>
 <body>
@@ -778,11 +787,11 @@
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=157"></script>
+<script src="qrcode.js?v=158"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '157-vi-tri-maps-hien-tai';
+var VERSION = '158-nut-google-maps-dia-chi';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -1654,8 +1663,9 @@ function detailGroups(p) {
     ADDR_LEVELS.forEach(function (l) {
       if (shownField(t[1] + '_' + l[0])) sub.push([l[1], a[l[0]]]);
     });
-    if (shownField(t[1] + '_viTri')) sub.push(['Vị trí', a.viTri, mapsHref(a.viTri)]);
-    if (sub.length) g.rows.push({ subhead: t[2], rows: sub });
+    var href = shownField(t[1] + '_viTri') ? mapsHref(a.viTri) : '';
+    if (shownField(t[1] + '_viTri') && !href && text(a.viTri)) sub.push(['Vị trí', a.viTri]);
+    if (sub.length || href) g.rows.push({ subhead: t[2], rows: sub, mapsHref: href });
   });
   g = group('Hộ khẩu');
   add(g, 'soHoKhau', 'Số hộ khẩu', p.soHoKhau);
@@ -1673,6 +1683,17 @@ function mapsHref(v) {
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s);
   if (/^https:\/\//.test(s)) return s;
   return '';
+}
+function mapsBtnHtml(href, label) {
+  if (!href) return '';
+  return '<a class="maps-btn" href="' + esc(href) + '" target="_blank" rel="noopener" ' +
+    'aria-label="Mở Google Maps — ' + esc(label) + '" title="Mở Google Maps">' +
+    '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+    '<path fill="#EA4335" d="M24 4c8.3 0 15 6.5 15 14.6C39 29 24 44 24 44S9 29 9 18.6C9 10.5 15.7 4 24 4z"/>' +
+    '<path fill="#FBBC04" d="M24 44S9 29 9 18.6c0-3.4 1.2-6.6 3.2-9.1L24 24z"/>' +
+    '<path fill="#34A853" d="M24 44s15-15 15-25.4c0-1.5-.2-2.9-.7-4.3L24 24z"/>' +
+    '<path fill="#4285F4" d="M38.3 14.3C36 8.2 30.5 4 24 4c-4.7 0-8.9 2.1-11.8 5.5L24 24z"/>' +
+    '<circle cx="24" cy="18.6" r="6.2" fill="#fff"/><circle cx="24" cy="18.6" r="3.4" fill="#4285F4"/></svg></a>';
 }
 function detailRowHtml(r) {
   var value = r[2]
@@ -1730,7 +1751,8 @@ function renderDetail() {
     return '<h2 class="group">' + esc(g.title) + '</h2><div class="card group-card">' +
       g.rows.map(function (r) {
         return r.subhead
-          ? '<div class="detail-subhead">' + esc(r.subhead) + '</div>' + r.rows.map(detailRowHtml).join('')
+          ? '<div class="detail-subhead"><span>' + esc(r.subhead) + '</span>' +
+            mapsBtnHtml(r.mapsHref, r.subhead) + '</div>' + r.rows.map(detailRowHtml).join('')
           : detailRowHtml(r);
       }).join('') + '</div>';
   }).join('');
