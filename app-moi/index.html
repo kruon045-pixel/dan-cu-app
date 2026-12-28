@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=147">
+<link rel="manifest" href="manifest.webmanifest?v=148">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -588,6 +588,15 @@
   body.dark .float-search .back-in{background:rgba(28,28,30,.88);color:#fff;border-color:rgba(255,255,255,.24)}
   .sos-wrap{top:calc(max(env(safe-area-inset-top,0px),11px) + 4px);padding-top:0}
   .sos-wrap .float-search{flex:none;margin:0}
+  .field-setting-card{padding:0;overflow:hidden;margin-bottom:12px}
+  .field-setting-card .switch-row{min-height:52px;padding:8px 16px}
+  .field-setting-card .switch-row+.switch-row{border-top:1px solid rgba(60,60,67,.16)}
+  body.dark .field-setting-card .switch-row+.switch-row{border-top-color:rgba(255,255,255,.14)}
+  .field-mode-card{padding:14px 16px;margin-bottom:12px}
+  .field-mode-card .mode-title{font-size:17px;margin-bottom:10px}
+  .field-mode-card .seg{margin-bottom:0}
+  .field-mode-card .chip-grid{margin-top:12px}
+  .field-mode-card .add-option{margin-top:12px}
 </style>
 </head>
 <body>
@@ -596,11 +605,11 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=147"></script>
+<script src="qrcode.js?v=148"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '147-all-search-sort-filter';
+var VERSION = '148-field-mode-thon-to-dan-pho';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -622,13 +631,13 @@ var FIELDS = [
   ['ngheNghiep','Nghề nghiệp','Thông tin cá nhân'],['soDienThoai','Số điện thoại','Thông tin cá nhân'],
   ['noiLamViec','Nơi làm việc','Thông tin cá nhân'],['noiSinh','Nơi sinh','Thông tin cá nhân'],
   ['queQuan','Quê quán','Thông tin cá nhân'],
-  ['thuongTru_cuThe','Địa chỉ cụ thể','Thường trú'],['thuongTru_khuPho','Khu phố','Thường trú'],
+  ['thuongTru_cuThe','Địa chỉ cụ thể','Thường trú'],['thuongTru_khuPho','Thôn/Tổ dân phố','Thường trú'],
   ['thuongTru_phuong','Xã/Phường','Thường trú'],['thuongTru_tinh','Tỉnh/Thành phố','Thường trú'],
   ['thuongTru_viTri','Vị trí','Thường trú'],
-  ['tamTru_cuThe','Địa chỉ cụ thể','Tạm trú'],['tamTru_khuPho','Khu phố','Tạm trú'],
+  ['tamTru_cuThe','Địa chỉ cụ thể','Tạm trú'],['tamTru_khuPho','Thôn/Tổ dân phố','Tạm trú'],
   ['tamTru_phuong','Xã/Phường','Tạm trú'],['tamTru_tinh','Tỉnh/Thành phố','Tạm trú'],
   ['tamTru_viTri','Vị trí','Tạm trú'],
-  ['noiOHienNay_cuThe','Địa chỉ cụ thể','Nơi ở hiện nay'],['noiOHienNay_khuPho','Khu phố','Nơi ở hiện nay'],
+  ['noiOHienNay_cuThe','Địa chỉ cụ thể','Nơi ở hiện nay'],['noiOHienNay_khuPho','Thôn/Tổ dân phố','Nơi ở hiện nay'],
   ['noiOHienNay_phuong','Xã/Phường','Nơi ở hiện nay'],['noiOHienNay_tinh','Tỉnh/Thành phố','Nơi ở hiện nay'],
   ['noiOHienNay_viTri','Vị trí','Nơi ở hiện nay'],
   ['soHoKhau','Số hộ khẩu','Hộ khẩu'],['tenChuHo','Tên chủ hộ','Hộ khẩu'],
@@ -647,7 +656,7 @@ var VNEID = [['giayKhaiSinh','Giấy khai sinh'],['giayPhepLaiXe','Giấy phép 
   ['dangKyXe','Đăng kí xe'],['theBHYT','Thẻ bảo hiểm y tế'],['anSinhXaHoi','An sinh xã hội']];
 var ADDR_TYPES = [['NoiSinh','Nơi sinh'],['QueQuan','Quê quán'],['ThuongTru','Thường trú'],
   ['TamTru','Tạm trú'],['NoiOHienNay','Nơi ở hiện nay']];
-var ADDR_LEVELS = [['cuThe','Địa chỉ cụ thể'],['khuPho','Khu phố'],
+var ADDR_LEVELS = [['cuThe','Địa chỉ cụ thể'],['khuPho','Thôn/Tổ dân phố'],
   ['phuong','Xã/Phường'],['tinh','Tỉnh/Thành phố']];
 var TABS = [['overview','Tổng quan'],['features','Chức năng'],['search','Tìm kiếm'],
   ['manage','Quản lý'],['settings','Cài đặt']];
@@ -912,7 +921,7 @@ function renderOverview() {
     '</div>',
     gender: donutHtml('Giới tính', genderItems, total),
     age: donutHtml('Tuổi', ageItems, total),
-    khu: '<div class="card ov-card"><div class="ov-title">Số dân theo Khu phố</div>' +
+    khu: '<div class="card ov-card"><div class="ov-title">Số dân theo Thôn/Tổ dân phố</div>' +
       '<div class="ov-bar-legend"><span><i style="background:#007AFF"></i>Thường trú</span>' +
       '<span><i style="background:#FF9500"></i>Tạm trú</span></div>' +
       '<div class="ov-bars">' + cols + '</div>' +
@@ -1092,10 +1101,111 @@ function sortFilterIcons(ctx, filtering) {
   return '<button class="icon-btn' + (on && state.panel === 'sort' ? ' on' : '') +
     '" onclick="togglePanel(\'sort\',\'' + ctx + '\')" aria-label="Sắp xếp">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg></button>' +
+    '<button class="icon-btn' + ((on && state.panel === 'filter') || filtering ? ' on' : '') +
+    '" onclick="togglePanel(\'filter\',\'' + ctx + '\')" aria-label="Lọc">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5z"/></svg>' +
+    (filtering ? '<span class="icon-dot"></span>' : '') + '</button>';
+}
+function applySort(v) {
+  state.sort = v; localStorage.setItem('dc-sort', v);
+  state.page = 1; rerenderCtx(state.panelCtx);
+}
+function toggleSortName() { applySort(state.sort === 'nameAsc' ? 'nameDesc' : 'nameAsc'); }
+function toggleSortAge() { applySort(state.sort === 'ageAsc' ? 'ageDesc' : 'ageAsc'); }
+function applyFilter() {
+  state.filterGender = $('fGender').value;
+  state.filterKhuPho = $('fKhuPho').value;
+  localStorage.setItem('dc-filter-gender', state.filterGender);
+  localStorage.setItem('dc-filter-khupho', state.filterKhuPho);
+  state.page = 1; rerenderCtx(state.panelCtx);
+}
+function clearFilter() {
+  state.filterGender = ''; state.filterKhuPho = '';
+  localStorage.removeItem('dc-filter-gender');
+  localStorage.removeItem('dc-filter-khupho');
+  state.page = 1; rerenderCtx(state.panelCtx);
+}
+function setListSort(ctx, value) {
+  state.listSort[ctx] = value;
+  localStorage.setItem('dc-list-sort', JSON.stringify(state.listSort));
+  rerenderCtx(ctx);
+}
+function toggleListName(ctx) {
+  setListSort(ctx, state.listSort[ctx] === 'nameAsc' ? 'nameDesc' : 'nameAsc');
+}
+function setListFilter(ctx, value) {
+  state.listFilter[ctx] = value;
+  localStorage.setItem('dc-list-filter', JSON.stringify(state.listFilter));
+  rerenderCtx(ctx);
+}
+function panelRow(label, status, on, fn) {
+  return '<button class="ios-row" onclick="' + fn + '">' +
+    '<span class="row-title">' + label + '</span>' +
+    '<span class="row-status">' + status + '</span>' +
+    (on ? '<span class="panel-check">✓</span>' : '') + '</button>';
+}
+function panelHtml() {
+  var ctx = state.panelCtx || 'search';
+  if (!state.panel) return '';
+  var residentCtx = ['search','sos','vneid'].indexOf(ctx) !== -1;
+  if (state.panel === 'sort') {
+    if (residentCtx) {
+      var nameOn = state.sort === 'nameAsc' || state.sort === 'nameDesc';
+      var ageOn = state.sort === 'ageAsc' || state.sort === 'ageDesc';
+      return '<div class="card group-card panel-card">' +
+        panelRow('Tên', state.sort === 'nameDesc' ? 'Z→A' : 'A→Z', nameOn, 'toggleSortName()') +
+        panelRow('Tuổi', state.sort === 'ageDesc' ? 'Giảm dần' : 'Tăng dần', ageOn, 'toggleSortAge()') +
+        panelRow('Theo hộ', 'Chủ hộ đầu', state.sort === 'household', "applySort('household')") +
+        '</div>';
+    }
+    var cur = state.listSort[ctx] || '';
+    var rows = '';
+    if (ctx === 'info') {
+      rows += panelRow('Theo nhóm', '', cur !== 'nameAsc' && cur !== 'nameDesc',
+        "setListSort('info','group')");
+    }
+    rows += panelRow('Tên', cur === 'nameDesc' ? 'Z→A' : 'A→Z',
+      cur === 'nameAsc' || cur === 'nameDesc', "toggleListName('" + ctx + "')");
+    return '<div class="card group-card panel-card">' + rows + '</div>';
+  }
+  if (state.panel === 'filter') {
+    if (residentCtx) {
+      var genders = ['', 'Nam', 'Nữ', 'Khác'];
+      return '<div class="card form-card panel-card">' +
+        '<label class="field"><span>Giới tính</span><select id="fGender" onchange="applyFilter()">' +
+        genders.map(function (g) {
+          return '<option value="' + esc(g) + '" ' + (state.filterGender === g ? 'selected' : '') + '>' +
+            (g || 'Tất cả') + '</option>';
+        }).join('') + '</select></label>' +
+        '<label class="field"><span>Thôn/Tổ dân phố thường trú</span><select id="fKhuPho" onchange="applyFilter()">' +
+        '<option value="">Tất cả</option>' +
+        khuPhoOptions().map(function (k) {
+          return '<option ' + (state.filterKhuPho === k ? 'selected' : '') + '>' + esc(k) + '</option>';
+        }).join('') + '</select></label>' +
+        '<button class="btn btn-light clear-filter" onclick="clearFilter()">Xoá lọc</button></div>';
+    }
+    var opts = ctx === 'feature'
+      ? [['','Tất cả'],['doc','Giấy tờ'],['sos','Khẩn cấp']]
+      : ctx === 'settings'
+        ? [['','Tất cả'],['has','Có nội dung'],['empty','Chưa có nội dung']]
+        : [['','Tất cả'],['show','Hiện'],['hide','Ẩn'],['required','Bắt buộc'],['optional','Tuỳ chọn']];
+    var curF = state.listFilter[ctx] || '';
+    return '<div class="card group-card panel-card">' + opts.map(function (o) {
+      return panelRow(o[1], '', curF === o[0],
+        "setListFilter('" + ctx + "','" + o[0] + "')");
+    }).join('') + '</div>';
+  }
+  return '';
+}
+function renderSearch() {
+  header('Tìm kiếm');
+  var filtering = state.filterGender || state.filterKhuPho;
+  $('main').innerHTML = '<div class="search-row float-search">' +
+    '<input class="search" id="q" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
+    esc(state.query) + '" oninput="state.query=this.value;state.page=1;renderList()">' +
     sortFilterIcons('search', filtering) +
     '<button class="add-round" onclick="openForm(null)" aria-label="Thêm người">+</button></div>' +
     panelHtml() + '<div id="list"></div>';
-  $('main').innerHTML = html;
   renderList();
 }
 function pagerHtml(total) {
@@ -1459,7 +1569,7 @@ function formField(p, def) {
     return '<label class="field"><span>' + label + '</span>' +
       '<input value="' + esc(value) + '" disabled></label>';
   }
-  if (OPTION_KEYS.indexOf(key) !== -1) {
+  if (cfg.mode === 'choice' || (cfg.mode == null && OPTION_KEYS.indexOf(key) !== -1)) {
     var options = (cfg.options || []).slice();
     var warn = value && options.indexOf(value) === -1
       ? '<div class="warn">Giá trị cũ “' + esc(value) + '” ngoài mục chọn. Chọn lại.</div>' : '';
@@ -1655,10 +1765,10 @@ function renderSettingsSection() {
 }
 function infoRowHtml(def) {
   var cfg = state.settings[def[0]] || {};
+  var mode = cfg.mode || (OPTION_KEYS.indexOf(def[0]) !== -1 ? 'choice' : 'free');
   var sub = (cfg.show === false ? 'Ẩn' : 'Hiện') + ' · ' +
-    (cfg.required ? 'Bắt buộc' : 'Tuỳ chọn') +
-    (OPTION_KEYS.indexOf(def[0]) !== -1
-      ? ' · ' + ((cfg.options || []).length) + ' mục chọn' : '');
+    (cfg.required ? 'Bắt buộc' : 'Tuỳ chọn') + ' · ' +
+    (mode === 'choice' ? ((cfg.options || []).length) + ' mục chọn' : 'Tự nhập');
   return '<button class="ios-row" onclick="openField(\'' + def[0] + '\')">' +
     '<span class="row-title">' + esc(def[1]) + '</span>' +
     '<span class="row-status">' + sub + '</span>' +
@@ -1717,6 +1827,7 @@ function openField(key) {
   state.fieldKey = key;
   var cfg = state.settings[key] || {};
   fieldDraft = { show: cfg.show !== false, required: !!cfg.required,
+    mode: cfg.mode || (OPTION_KEYS.indexOf(key) !== -1 ? 'choice' : 'free'),
     options: (cfg.options || []).slice() };
   state.screen = 'field'; render(); window.scrollTo(0, 0);
 }
@@ -1727,28 +1838,31 @@ function renderFieldPage() {
   var def = fieldDef(state.fieldKey);
   if (!def) { state.screen = 'settingsSection'; return render(); }
   header(def[1], "state.screen='settingsSection';render()");
-  var isOption = OPTION_KEYS.indexOf(def[0]) !== -1;
-  var html = '<div class="card"><div class="switch-row"><span class="grow">Hiện</span>' +
+  var html = '<div class="card field-setting-card">' +
+    '<div class="switch-row"><span class="grow">Hiển thị</span>' +
     '<button class="switch' + (fieldDraft.show ? ' on' : '') +
-    '" onclick="fieldDraft.show=!fieldDraft.show;if(!fieldDraft.show)fieldDraft.required=false;renderFieldPage()" aria-label="Hiện"><i></i></button></div></div>' +
-    '<h2 class="group">Khi nhập</h2><div class="seg">' +
-    '<button class="' + (fieldDraft.required ? 'on' : '') +
-    '" onclick="fieldDraft.required=true;fieldDraft.show=true;renderFieldPage()">Bắt buộc</button>' +
-    '<button class="' + (!fieldDraft.required ? 'on' : '') +
-    '" onclick="fieldDraft.required=false;renderFieldPage()">Tuỳ chọn</button></div>';
-  if (RULES[def[0]]) {
-    html += '<h2 class="group">Quy tắc</h2><div class="card group-card"><div class="note-row">' + RULES[def[0]] + '</div></div>';
-  } else if (isOption) {
-    html += '<h2 class="group">Mục chọn</h2><div class="card group-card chip-grid">' +
+    '" onclick="fieldDraft.show=!fieldDraft.show;if(!fieldDraft.show)fieldDraft.required=false;renderFieldPage()" aria-label="Hiển thị"><i></i></button></div>' +
+    '<div class="switch-row"><span class="grow">Bắt buộc</span>' +
+    '<button class="switch' + (fieldDraft.required ? ' on' : '') +
+    '" onclick="fieldDraft.required=!fieldDraft.required;if(fieldDraft.required)fieldDraft.show=true;renderFieldPage()" aria-label="Bắt buộc"><i></i></button></div></div>' +
+    '<div class="card field-mode-card"><div class="mode-title">Mục chọn</div><div class="seg">' +
+    '<button class="' + (fieldDraft.mode !== 'choice' ? 'on' : '') +
+    '" onclick="fieldDraft.mode=\'free\';renderFieldPage()">Tự nhập</button>' +
+    '<button class="' + (fieldDraft.mode === 'choice' ? 'on' : '') +
+    '" onclick="fieldDraft.mode=\'choice\';renderFieldPage()">Chọn</button></div>';
+  if (fieldDraft.mode === 'choice') {
+    html += '<div class="card group-card chip-grid" style="margin-bottom:0">' +
       fieldDraft.options.map(function (o, i) {
         return '<div class="chip"><span>' + esc(o) + '</span>' +
           '<button onclick="editOption(' + i + ')" aria-label="Sửa">✎</button>' +
           '<button onclick="removeOption(' + i + ')" aria-label="Xoá">×</button></div>';
       }).join('') + '</div>' +
-      '<div id="addOptionBox" style="margin-top:12px">' +
+      '<div id="addOptionBox" class="add-option">' +
       '<button class="btn btn-light" style="width:100%" onclick="showAddOption()">+ Thêm mục</button></div>';
-  } else {
-    html += '<div class="card group-card" style="margin-top:16px"><div class="note-row">Nhập tự do</div></div>';
+  }
+  html += '</div>';
+  if (RULES[def[0]]) {
+    html += '<h2 class="group">Quy tắc</h2><div class="card group-card"><div class="note-row">' + RULES[def[0]] + '</div></div>';
   }
   html += '<div class="warn" id="fieldWarn"></div>' +
     '<div class="actions"><button class="btn" id="fieldSave" onclick="saveField()">Lưu</button></div>';
@@ -1814,13 +1928,14 @@ function saveField() {
   var next = {};
   FIELDS.forEach(function (def) {
     var cfg = state.settings[def[0]] || {};
-    next[def[0]] = { show: cfg.show !== false, required: !!cfg.required };
-    if (OPTION_KEYS.indexOf(def[0]) !== -1) next[def[0]].options = (cfg.options || []).slice();
+    next[def[0]] = { show: cfg.show !== false, required: !!cfg.required,
+      mode: cfg.mode || (OPTION_KEYS.indexOf(def[0]) !== -1 ? 'choice' : 'free'),
+      options: (cfg.options || []).slice() };
   });
   next[state.fieldKey] = { show: fieldDraft.show,
-    required: fieldDraft.show && fieldDraft.required };
-  if (OPTION_KEYS.indexOf(state.fieldKey) !== -1)
-    next[state.fieldKey].options = fieldDraft.options.slice();
+    required: fieldDraft.show && fieldDraft.required,
+    mode: fieldDraft.mode === 'choice' ? 'choice' : 'free',
+    options: fieldDraft.options.slice() };
   state.busy = true;
   $('fieldSave').disabled = true; $('fieldSave').textContent = 'Đang lưu…';
   run('saveFieldSettings', [next], function (res) {
