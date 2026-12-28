@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=176">
+<link rel="manifest" href="manifest.webmanifest?v=177">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -832,6 +832,14 @@
 .import-stat b{display:block;font-size:24px}
 .import-stat span{color:var(--muted);font-size:13px}
 .import-errors{max-height:240px;overflow:auto}
+.import-map-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid rgba(60,60,67,.12)}
+body.dark .import-map-row{border-bottom-color:rgba(255,255,255,.12)}
+.import-map-row:last-child{border-bottom:0}
+.import-map-src{flex:1;min-width:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.import-map-src small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.import-map-row select{flex:0 0 46%;max-width:46%;font-size:16px;padding:9px 8px;border-radius:10px;
+  border:1px solid rgba(60,60,67,.25);background:rgba(120,120,128,.10);color:inherit}
+.import-map-row select.unmapped{border-color:#FF9500}
 .sos-warn-note{color:#B25000;font-size:14px;font-weight:600;margin:10px 4px 6px}body.dark .sos-warn-note{color:#FFD60A}
 /* v169 — chi tiết: 3 địa chỉ ghi liền một dòng dấu phẩy như Nơi sinh/Quê quán */
 .addr-row{padding:10px 16px;position:relative}
@@ -848,7 +856,7 @@ body.dark .addr-label{color:#AEAEB2}
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=176"></script>
+<script src="qrcode.js?v=177"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
@@ -2481,7 +2489,8 @@ function renderImportPage() {
     '<input id="importFile" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="onImportFile(this)"></div>' +
     '<div class="warn" id="importWarn"></div><div id="importPreview">';
   if (d) {
-    html += '<h2 class="group">Xem trước · ' + esc(d.fileName) + '</h2>' +
+    html += importMappingHtml(d) +
+      '<h2 class="group">Xem trước · ' + esc(d.fileName) + '</h2>' +
       '<div class="import-stats">' +
       '<div class="card import-stat"><b>' + d.total + '</b><span>Dòng dữ liệu</span></div>' +
       '<div class="card import-stat"><b>' + d.valid.length + '</b><span>Sẽ nhập</span></div>' +
@@ -2508,11 +2517,11 @@ function mapImportHeader(h) {
   if (!Object.keys(IMPORT_MAP).length) {
     var defs = {
       hoTen:['Họ và tên','Họ tên','HoTen','Tên'], tenKhac:['Tên khác','TenKhac'],
-      cccd:['Số căn cước','Căn cước','CCCD','Số CCCD'], ngaySinhText:['Ngày sinh','NgaySinh'],
+      cccd:['Số căn cước','Căn cước','CCCD','Số CCCD','Số định danh','Định danh cá nhân','CMND','Số CMND'], ngaySinhText:['Ngày sinh','NgaySinh','Ngày tháng năm sinh','Sinh ngày','DOB'],
       gioiTinh:['Giới tính','GioiTinh'], danToc:['Dân tộc','DanToc'], tonGiao:['Tôn giáo','TonGiao'],
       ngheNghiep:['Nghề nghiệp','NgheNghiep'], noiLamViec:['Nơi làm việc','NoiLamViec'],
-      soDienThoai:['Số điện thoại','Điện thoại','SoDienThoai'],
-      soHoKhau:['Số hộ khẩu','SoHoKhau'], mqhChuHo:['Quan hệ với chủ hộ','MQHChuHo'],
+      soDienThoai:['Số điện thoại','Điện thoại','SoDienThoai','SĐT','SDT','Di động'],
+      soHoKhau:['Số hộ khẩu','SoHoKhau'], tenChuHo:['Tên chủ hộ','Chủ hộ','TenChuHo','Hộ gia đình'], mqhChuHo:['Quan hệ với chủ hộ','MQHChuHo'],
       hoTenCha:['Họ và tên cha','Họ tên cha','HoTenCha'], hoTenMe:['Họ và tên mẹ','Họ tên mẹ','HoTenMe'],
       hoTenVoChong:['Họ và tên vợ/chồng','Họ tên vợ/chồng','HoTenVoChong']
     };
@@ -2528,6 +2537,11 @@ function mapImportHeader(h) {
       IMPORT_MAP[importKey(t[1] + ' Vị trí')] = 'addr:' + t[0] + ':viTri';
       IMPORT_MAP[importKey(t[0] + '_ViTri')] = 'addr:' + t[0] + ':viTri';
     });
+    [['ThuongTru','Thường trú'],['TamTru','Tạm trú'],['NoiOHienNay','Nơi ở hiện nay'],
+     ['NoiSinh','Nơi sinh'],['QueQuan','Quê quán']].forEach(function (t) {
+      if (!IMPORT_MAP[importKey(t[1])]) IMPORT_MAP[importKey(t[1])] = 'addr:' + t[0] + ':cuThe';
+    });
+    IMPORT_MAP[importKey('Địa chỉ')] = 'addr:ThuongTru:cuThe';
     VNEID.forEach(function (v) { IMPORT_MAP[importKey('VNeID ' + v[1])] = 'vneid:' + v[0]; });
     IMPORT_MAP[importKey('SOS Đã cài')] = 'sosDaCai';
     IMPORT_MAP[importKey('Đã cài')] = 'sosDaCai';
@@ -2632,13 +2646,67 @@ function importDateParts(v) {
   if (m[1].length === 4) return { d: Number(m[3]), m: Number(m[2]), y: Number(m[1]) };
   return { d: Number(m[1]), m: Number(m[2]), y: Number(m[3]) };
 }
-function buildImportDraft(fileName, rows) {
+
+function importFieldOptions() {
+  var opts = [['', '— Bỏ qua cột này —'],
+    ['hoTen','Họ và tên'],['tenKhac','Tên khác'],['cccd','Số căn cước'],
+    ['ngaySinhText','Ngày sinh'],['gioiTinh','Giới tính'],['danToc','Dân tộc'],
+    ['tonGiao','Tôn giáo'],['ngheNghiep','Nghề nghiệp'],['noiLamViec','Nơi làm việc'],
+    ['soDienThoai','Số điện thoại'],['soHoKhau','Số hộ khẩu'],['tenChuHo','Tên chủ hộ'],
+    ['mqhChuHo','Quan hệ với chủ hộ'],['hoTenCha','Họ và tên cha'],
+    ['hoTenMe','Họ và tên mẹ'],['hoTenVoChong','Họ và tên vợ/chồng']];
+  [['NoiSinh','Nơi sinh'],['QueQuan','Quê quán'],['ThuongTru','Thường trú'],
+   ['TamTru','Tạm trú'],['NoiOHienNay','Nơi ở hiện nay']].forEach(function (t) {
+    ADDR_LEVELS.forEach(function (l) {
+      opts.push(['addr:' + t[0] + ':' + l[0], t[1] + ' — ' + l[1]]);
+    });
+    opts.push(['addr:' + t[0] + ':viTri', t[1] + ' — Vị trí']);
+  });
+  VNEID.forEach(function (v) { opts.push(['vneid:' + v[0], 'VNeID — ' + v[1]]); });
+  opts.push(['sosDaCai', 'SOS — Đã cài']);
+  return opts;
+}
+function setImportMapping(col, value) {
+  if (!importDraft) return;
+  var y = window.scrollY;
+  var mapping = importDraft.mapping.slice();
+  mapping[col] = value;
+  try {
+    importDraft = buildImportDraft(importDraft.fileName, importDraft.rows, mapping);
+  } catch (e) {
+    var w = $('importWarn'); if (w) w.textContent = e.message || 'Không ghép được cột.';
+    return;
+  }
+  renderImportPage();
+  window.scrollTo(0, y);
+}
+function importMappingHtml(d) {
+  var opts = importFieldOptions();
+  var sample = d.rows.length > 1 ? d.rows[1] : [];
+  return '<h2 class="group">Ghép cột · tự nhận, sửa trước khi nhập</h2>' +
+    '<div class="card group-card">' + d.headersRaw.map(function (h, col) {
+      var cur = d.mapping[col] || '';
+      return '<div class="import-map-row"><div class="import-map-src">' +
+        esc(text(h) || ('Cột ' + (col + 1))) +
+        (text(sample[col]) ? '<small>Ví dụ: ' + esc(text(sample[col])) + '</small>' : '') +
+        '</div><select aria-label="Ghép cột ' + esc(text(h)) + '"' +
+        (cur ? '' : ' class="unmapped"') +
+        ' onchange="setImportMapping(' + col + ',this.value)">' +
+        opts.map(function (o) {
+          return '<option value="' + esc(o[0]) + '"' +
+            (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+        }).join('') + '</select></div>';
+    }).join('') + '</div>' +
+    (d.mapping.indexOf('hoTen') === -1
+      ? '<div class="warn">Chưa ghép cột Họ và tên — chọn ở bảng trên mới nhập được.</div>' : '');
+}
+function buildImportDraft(fileName, rows, mappingOverride) {
   rows = rows.filter(function (r) {
     return r && r.some(function (c) { return text(c) !== ''; });
   });
   if (rows.length < 2) throw new Error('File không có dòng dữ liệu.');
-  var headers = rows[0].map(mapImportHeader);
-  if (headers.indexOf('hoTen') === -1) throw new Error('Thiếu cột Họ và tên ở dòng đầu.');
+  var headersRaw = rows[0].slice();
+  var headers = mappingOverride ? mappingOverride.slice() : rows[0].map(mapImportHeader);
   var existing = {};
   state.residents.forEach(function (p) {
     if (text(p.cccd)) existing[text(p.cccd).padStart(12, '0')] = true;
@@ -2681,8 +2749,8 @@ function buildImportDraft(fileName, rows) {
     if (p.cccd) seen[p.cccd] = true;
     valid.push(p);
   });
-  return { fileName: fileName, total: rows.length - 1, valid: valid,
-    duplicates: duplicates, errors: errors };
+  return { fileName: fileName, rows: rows, headersRaw: headersRaw, mapping: headers,
+    total: rows.length - 1, valid: valid, duplicates: duplicates, errors: errors };
 }
 function onImportFile(input) {
   var file = input.files && input.files[0];
