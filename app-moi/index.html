@@ -323,6 +323,11 @@
   header{padding:5px 16px 5px}
   header h1{line-height:1.02}
   main{padding-top:7px}
+
+  /* v123 — thanh trang: thông tin trái, nút số phải */
+  .pager{justify-content:space-between;padding:5px 6px 5px 14px}
+  .pager-info{font-size:12.5px;font-weight:600;margin-right:8px}
+  .pager-controls{display:flex;align-items:center;gap:2px;margin-left:auto;flex:none}
 </style>
 </head>
 <body>
@@ -334,7 +339,7 @@
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '122-top-space';
+var VERSION = '123-pager-layout';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -552,12 +557,24 @@ function pagerHtml(total) {
   if (state.page > pages) state.page = pages;
   var from = (state.page - 1) * state.perPage + 1;
   var to = Math.min(total, state.page * state.perPage);
-  var nums;
-  if (pages <= 5) { nums = []; for (var i = 1; i <= pages; i++) nums.push(i); }
-  else if (state.page <= 3) nums = [1, 2, 3, pages];
-  else if (state.page >= pages - 2) nums = [1, pages - 2, pages - 1, pages];
-  else nums = [1, state.page, pages];
-  var html = '<div class="pager"><span class="pager-info">' + from + '–' + to + '/' + total + '</span>' +
+  var maxNums = window.innerWidth >= 700 ? 9 : (window.innerWidth >= 390 ? 4 : 3);
+  var nums = [];
+  if (pages <= maxNums) { for (var i = 1; i <= pages; i++) nums.push(i); }
+  else {
+    var set = {};
+    [1, pages, state.page - 1, state.page, state.page + 1].forEach(function (n) {
+      if (n >= 1 && n <= pages) set[n] = true;
+    });
+    var d = 2;
+    while (Object.keys(set).length < maxNums && d <= pages) {
+      if (state.page - d >= 1) set[state.page - d] = true;
+      if (Object.keys(set).length < maxNums && state.page + d <= pages) set[state.page + d] = true;
+      d++;
+    }
+    nums = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
+  }
+  var html = '<div class="pager"><span class="pager-info">Trang ' + state.page + '/' + pages +
+    ' · ' + from + '–' + to + '/' + total + '</span><span class="pager-controls">' +
     '<button class="pg" ' + (state.page <= 1 ? 'disabled' : '') +
     ' onclick="goPage(' + (state.page - 1) + ')" aria-label="Trang trước">‹</button>';
   var last = 0;
@@ -568,7 +585,7 @@ function pagerHtml(total) {
     last = n;
   });
   html += '<button class="pg" ' + (state.page >= pages ? 'disabled' : '') +
-    ' onclick="goPage(' + (state.page + 1) + ')" aria-label="Trang sau">›</button></div>';
+    ' onclick="goPage(' + (state.page + 1) + ')" aria-label="Trang sau">›</button></span></div>';
   return html;
 }
 function goPage(n) {
