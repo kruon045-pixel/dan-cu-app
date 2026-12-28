@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=129">
+<link rel="manifest" href="manifest.webmanifest?v=130">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -406,6 +406,25 @@
   .detail-subhead:not(:first-child)::before{content:"";position:absolute;top:0;left:16px;right:0;
     height:1px;background:rgba(60,60,67,.16)}
   body.dark .detail-subhead:not(:first-child)::before{background:rgba(255,255,255,.14)}
+
+  /* v130 — ảnh hồ sơ 3x4 */
+  .detail-head{display:flex;gap:16px;align-items:center}
+  .detail-photo{width:96px;height:128px;flex:none;object-fit:cover;border-radius:10px;
+    border:1px solid rgba(60,60,67,.28);background:#fff}
+  body.dark .detail-photo{border-color:rgba(255,255,255,.32)}
+  .photo-empty{display:flex;align-items:center;justify-content:center;color:#8A8A8E;
+    background:rgba(120,120,128,.10)}
+  .photo-empty svg{width:44%;height:44%}
+  .detail-head-info{min-width:0}
+  .detail-head-name{font-size:22px;font-weight:700;letter-spacing:-.3px;line-height:1.25}
+  .detail-head-meta{font-size:15px;color:#6D6D72;margin-top:4px;word-break:break-word}
+  body.dark .detail-head-meta{color:#AEAEB2}
+  .photo-form{display:flex;gap:16px;align-items:center}
+  .form-photo{width:81px;height:108px;flex:none;object-fit:cover;border-radius:10px;
+    border:1px solid rgba(60,60,67,.28);background:#fff}
+  body.dark .form-photo{border-color:rgba(255,255,255,.32)}
+  .photo-actions{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+  .photo-pick{cursor:pointer}
 </style>
 </head>
 <body>
@@ -414,7 +433,7 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=129"></script>
+<script src="qrcode.js?v=130"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
@@ -720,22 +739,51 @@ function detailGroups(p) {
   add(g, 'hoTenCha', 'Họ tên cha', p.hoTenCha);
   add(g, 'hoTenMe', 'Họ tên mẹ', p.hoTenMe);
   add(g, 'hoTenVoChong', 'Họ tên vợ/chồng', p.hoTenVoChong);
-  g = group('VNeID');
-  VNEID.forEach(function (v) {
-    g.rows.push([v[1], p.vneid && p.vneid[v[0]] ? 'Có' : 'Chưa có']);
-  });
   return groups.filter(function (x) { return x.rows.length; });
 }
 function detailRowHtml(r) {
   return '<div class="detail-row"><div class="detail-label">' + esc(r[0]) +
     '</div><div class="detail-value">' + esc(text(r[1]) || '—') + '</div></div>';
 }
+
+function photoHtml(src, cls) {
+  if (text(src)) return '<img class="' + cls + '" src="' + esc(src) + '" alt="">';
+  return '<div class="' + cls + ' photo-empty" aria-label="Chưa có ảnh">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
+    '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></div>';
+}
+function pickPhoto(input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var img = new Image();
+  img.onload = function () {
+    var W = 270, H = 360, scale = Math.max(W / img.width, H / img.height);
+    var canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(img, (W - img.width * scale) / 2, (H - img.height * scale) / 2,
+      img.width * scale, img.height * scale);
+    state.formPhoto = canvas.toDataURL('image/jpeg', 0.72);
+    URL.revokeObjectURL(img.src);
+    var box = $('photoBox'); if (box) box.innerHTML = photoHtml(state.formPhoto, 'form-photo');
+    var del = $('photoDel'); if (del) del.style.display = '';
+  };
+  img.src = URL.createObjectURL(file);
+}
+function removePhoto() {
+  state.formPhoto = '';
+  var box = $('photoBox'); if (box) box.innerHTML = photoHtml('', 'form-photo');
+  var del = $('photoDel'); if (del) del.style.display = 'none';
+}
 function renderDetail() {
   var p = byId(state.detailId);
   if (!p) { state.screen = null; return render(); }
   header(p.hoTen, "state.screen=null;render()",
     '<button class="btn btn-light" onclick="openForm(\'' + esc(p.id) + '\')">Sửa</button>');
-  $('main').innerHTML = detailGroups(p).map(function (g) {
+  $('main').innerHTML = '<div class="card detail-head">' + photoHtml(p.anhChanDung, 'detail-photo') +
+    '<div class="detail-head-info"><div class="detail-head-name">' + esc(p.hoTen) + '</div>' +
+    '<div class="detail-head-meta">' + esc([birthText(p), p.gioiTinh, p.soDienThoai].filter(text).join(' · ')) + '</div>' +
+    (text(p.cccd) ? '<div class="detail-head-meta">' + esc(p.cccd) + '</div>' : '') + '</div></div>' +
+    detailGroups(p).map(function (g) {
     return '<h2 class="group">' + esc(g.title) + '</h2><div class="card group-card">' +
       g.rows.map(function (r) {
         return r.subhead
@@ -932,7 +980,14 @@ function renderForm() {
   FIELDS.forEach(function (def) {
     if (groups.indexOf(def[2]) === -1) groups.push(def[2]);
   });
-  var html = '<div class="card form-card"><label class="field"><span>Họ tên *</span>' +
+  state.formPhoto = p ? text(p.anhChanDung) : '';
+  var html = '<div class="card form-card photo-form"><div id="photoBox">' +
+    photoHtml(state.formPhoto, 'form-photo') + '</div>' +
+    '<div class="photo-actions"><label class="btn btn-light photo-pick">Chọn ảnh' +
+    '<input type="file" accept="image/*" hidden onchange="pickPhoto(this)"></label>' +
+    '<button type="button" class="btn btn-light" id="photoDel" onclick="removePhoto()" ' +
+    (state.formPhoto ? '' : 'style="display:none"') + '>Xoá ảnh</button></div></div>' +
+    '<div class="card form-card"><label class="field"><span>Họ tên *</span>' +
     '<input id="f_hoTen" value="' + esc(p ? p.hoTen : '') + '"></label></div>';
   groups.forEach(function (g) {
     var fields = FIELDS.filter(function (d) { return d[2] === g; })
@@ -970,7 +1025,7 @@ function collectForm() {
     data.cccd = text(p.cccd); data.soDienThoai = text(p.soDienThoai);
     data.ngaySinh = text(p.ngaySinh); data.thangSinh = text(p.thangSinh);
     data.namSinh = text(p.namSinh); data.tenChuHo = text(p.tenChuHo);
-    data.anhChanDung = text(p.anhChanDung);
+    data.anhChanDung = text(state.formPhoto);
     ADDR_TYPES.forEach(function (t) {
       data.diaChi[t[0]] = {};
       ADDR_LEVELS.forEach(function (l) {
@@ -984,6 +1039,7 @@ function collectForm() {
       ADDR_LEVELS.forEach(function (l) { data.diaChi[t[0]][l[0]] = ''; });
     });
   }
+  if (!p) data.anhChanDung = text(state.formPhoto);
   FIELDS.forEach(function (def) {
     var key = def[0];
     if (key === 'tenChuHo' || key === 'noiSinh' || key === 'queQuan') return;
