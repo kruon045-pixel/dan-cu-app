@@ -336,6 +336,41 @@
     padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 6px}
   body.dark header{background:#000000}
   header h1{line-height:1.28;padding-top:2px}
+
+  /* v126 — SOS: QR cố định trên, danh sách cuộn riêng dưới */
+  .sos-wrap{position:fixed;left:0;right:0;bottom:calc(102px + env(safe-area-inset-bottom));
+    max-width:760px;margin:0 auto;padding:12px 16px 0;display:flex;flex-direction:column;gap:12px;z-index:1}
+  .sos-qr-card{flex:none;text-align:center;padding:14px 16px 12px;margin:0}
+  .sos-qr{width:min(56vw,232px);height:min(56vw,232px);margin:0 auto;background:#ffffff;
+    border:1px solid rgba(60,60,67,.35);border-radius:16px;padding:10px;
+    box-shadow:inset 0 0 0 1px #ffffff,0 4px 14px rgba(0,0,0,.08)}
+  body.dark .sos-qr{border-color:rgba(255,255,255,.45)}
+  .sos-qr svg{display:block;width:100%;height:100%}
+  .sos-name{font-size:20px;font-weight:600;letter-spacing:-.3px;margin-top:10px;color:#000;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.dark .sos-name{color:#fff}
+  .sos-sub{font-size:15px;color:#6D6D72;margin-top:2px}
+  body.dark .sos-sub{color:#AEAEB2}
+  .sos-missing{font-size:14px;color:#B25000;margin-top:6px}
+  body.dark .sos-missing{color:#FF9F0A}
+  .sos-list-card{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:0;margin:0;overscroll-behavior:contain}
+  .sos-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;
+    padding:9px 16px;text-align:left;background:transparent;border:0;position:relative;color:#000}
+  body.dark .sos-row{color:#fff}
+  .sos-row+.sos-row::before{content:"";position:absolute;top:0;left:56px;right:0;height:1px;
+    background:rgba(60,60,67,.16)}
+  body.dark .sos-row+.sos-row::before{background:rgba(255,255,255,.14)}
+  .sos-row .grow{flex:1;min-width:0}
+  .sos-row .name{display:block}
+  .sos-row .meta{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sos-row.on{background:rgba(0,122,255,.12)}
+  body.dark .sos-row.on{background:rgba(0,122,255,.26)}
+  .sos-check{color:#007AFF;font-size:19px;font-weight:700;flex:none;width:22px;text-align:center}
+  .sos-more{width:100%;border:0;background:transparent;padding:14px;font-size:17px;color:#007AFF;position:relative}
+  .sos-more::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:rgba(60,60,67,.16)}
+  body.dark .sos-more::before{background:rgba(255,255,255,.14)}
+  @media (min-width:700px){.sos-qr{width:260px;height:260px}}
 </style>
 </head>
 <body>
@@ -344,10 +379,11 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
+<script src="qrcode.js"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '123-pager-layout';
+var VERSION = '126-sos-qr';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -399,6 +435,7 @@ var state = {
   tab: 'search', screen: null, residents: [], settings: {},
   query: '', vneidQuery: '', shown: 100, vneidShown: 100, page: 1, perPage: 100,
   detailId: null, formId: undefined, settingsSection: null, fieldKey: null,
+  sosId: null, sosShown: 100,
   theme: localStorage.getItem('dc-theme') || 'auto', busy: false
 };
 
@@ -681,9 +718,79 @@ function renderFeatures() {
     '<span class="row-title">SOS An ninh trật tự CATP HCM</span>' +
     '<span class="chev">›</span></button></div>';
 }
+function sosPayload(p) {
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var cccd = text(p.cccd).replace(/\s+/g, '');
+  var gender = (p.gioiTinh === 'Nam' || p.gioiTinh === 'Nữ') ? p.gioiTinh : '';
+  var dob = (p.ngaySinh && p.thangSinh && p.namSinh)
+    ? pad(p.ngaySinh) + pad(p.thangSinh) + String(p.namSinh).padStart(4, '0') : '';
+  var addr = joinedAddr(p, 'ThuongTru');
+  var missing = [];
+  if (!/^\d{12}$/.test(cccd)) missing.push('số căn cước');
+  if (!text(p.hoTen)) missing.push('họ và tên');
+  if (!gender) missing.push('giới tính');
+  if (!/^\d{8}$/.test(dob)) missing.push('ngày sinh');
+  if (!addr) missing.push('địa chỉ');
+  return { text: [cccd, text(p.hoTen), gender, dob, addr].join('|'), missing: missing };
+}
+function sosQrHtml(p) {
+  var data = sosPayload(p);
+  var svg = '';
+  try {
+    var qr = qrcode(0, 'M');
+    qr.addData(data.text);
+    qr.make();
+    svg = qr.createSvgTag({ cellSize: 8, margin: 16, scalable: true });
+  } catch (e) { svg = '<div class="empty">Không tạo được mã QR</div>'; }
+  var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
+  var sub = [text(p.cccd), text(p.gioiTinh),
+    (p.ngaySinh && p.thangSinh && p.namSinh)
+      ? [p.ngaySinh, p.thangSinh, p.namSinh].join('/') : text(p.namSinh)]
+    .filter(Boolean).join(' · ');
+  return '<div class="sos-qr" id="sosQr" data-payload="' + esc(data.text) + '">' + svg + '</div>' +
+    '<div class="sos-name' + cls + '">' + esc(p.hoTen) + '</div>' +
+    (sub ? '<div class="sos-sub">' + esc(sub) + '</div>' : '') +
+    (data.missing.length
+      ? '<div class="sos-missing">Thiếu: ' + esc(data.missing.join(', ')) + '</div>' : '');
+}
+function selectSos(id) {
+  var p = byId(id); if (!p) return;
+  state.sosId = id;
+  $('sosQrCard').innerHTML = sosQrHtml(p);
+  var rows = document.querySelectorAll('.sos-row');
+  rows.forEach(function (r) {
+    var on = r.getAttribute('data-id') === id;
+    r.classList.toggle('on', on);
+    r.querySelector('.sos-check').textContent = on ? '✓' : '';
+  });
+}
+function sosListHtml() {
+  var list = state.residents;
+  if (!list.length) return '<div class="empty">Không có người nào</div>';
+  return list.slice(0, state.sosShown).map(function (p, i) {
+    var meta = [text(p.cccd), text(p.namSinh), ageOf(p), text(p.gioiTinh)]
+      .filter(Boolean).join(' · ');
+    var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
+    var on = p.id === state.sosId;
+    return '<button class="sos-row' + (on ? ' on' : '') + '" data-id="' + esc(p.id) +
+      '" onclick="selectSos(\'' + esc(p.id) + '\')">' +
+      '<span class="stt">' + (i + 1) + '</span>' +
+      '<span class="grow"><span class="name' + cls + '">' + esc(p.hoTen) + '</span>' +
+      (meta ? '<span class="meta">' + esc(meta) + '</span>' : '') + '</span>' +
+      '<span class="sos-check">' + (on ? '✓' : '') + '</span></button>';
+  }).join('') + (list.length > state.sosShown
+    ? '<button class="sos-more" onclick="state.sosShown+=100;$(\'sosList\').innerHTML=sosListHtml()">Hiện thêm</button>'
+    : '');
+}
 function renderSos() {
   header('SOS An ninh trật tự CATP HCM', "state.screen=null;render()");
-  $('main').innerHTML = '<div class="empty">Chưa có nội dung</div>';
+  if (!byId(state.sosId)) state.sosId = state.residents.length ? state.residents[0].id : null;
+  var p = byId(state.sosId);
+  if (!p) { $('main').innerHTML = '<div class="empty">Không có người nào</div>'; return; }
+  $('main').innerHTML = '<div class="sos-wrap" id="sosWrap">' +
+    '<div class="card sos-qr-card" id="sosQrCard">' + sosQrHtml(p) + '</div>' +
+    '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div></div>';
+  $('sosWrap').style.top = $('header').offsetHeight + 'px';
 }
 function renderVneid() {
   header('VNeID', "state.screen=null;render()");
