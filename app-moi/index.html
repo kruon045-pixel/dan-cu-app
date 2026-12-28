@@ -328,6 +328,14 @@
   .pager{justify-content:space-between;padding:5px 6px 5px 14px}
   .pager-info{font-size:12.5px;font-weight:600;margin-right:8px}
   .pager-controls{display:flex;align-items:center;gap:2px;margin-left:auto;flex:none}
+
+  /* v125 — thanh tiêu đề không lẹm dấu, nền cùng nền app */
+  .edge-top{background:#F2F2F7}
+  body.dark .edge-top{background:#000000}
+  header{background:#F2F2F7;backdrop-filter:none;-webkit-backdrop-filter:none;
+    padding:calc(env(safe-area-inset-top,0px) + 6px) 16px 6px}
+  body.dark header{background:#000000}
+  header h1{line-height:1.28;padding-top:2px}
 </style>
 </head>
 <body>
