@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=137">
+<link rel="manifest" href="manifest.webmanifest?v=138">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -542,11 +542,11 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=137"></script>
+<script src="qrcode.js?v=138"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '137-overview';
+var VERSION = '138-delete-in-edit';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -1134,11 +1134,10 @@ function renderDetail() {
           ? '<div class="detail-subhead">' + esc(r.subhead) + '</div>' + r.rows.map(detailRowHtml).join('')
           : detailRowHtml(r);
       }).join('') + '</div>';
-  }).join('') +
-  '<div class="actions"><button class="btn btn-danger" id="delBtn" onclick="deletePerson()">Xoá người này</button></div>';
+  }).join('');
 }
 function deletePerson() {
-  var p = byId(state.detailId); if (!p || state.busy) return;
+  var p = byId(state.formId || state.detailId); if (!p || state.busy) return;
   if (!confirm('Xoá ' + p.hoTen + '?')) return;
   state.busy = true; $('delBtn').disabled = true; $('delBtn').textContent = 'Đang xoá…';
   run('deleteResident', [p.id], function (res) {
@@ -1370,7 +1369,8 @@ function renderForm() {
       (on ? 'checked' : '') + '><span class="grow">' + v[1] + '</span></label>';
   }).join('') + '</div>' +
   '<div class="warn" id="formWarn"></div>' +
-  '<div class="actions"><button class="btn" id="saveBtn" onclick="savePerson()">Lưu</button></div>';
+  '<div class="actions"><button class="btn" id="saveBtn" onclick="savePerson()">Lưu</button>' +
+  (p ? '<button class="btn btn-danger" id="delBtn" onclick="deletePerson()">Xoá</button>' : '') + '</div>';
   $('main').innerHTML = html;
 }
 function collectForm() {
