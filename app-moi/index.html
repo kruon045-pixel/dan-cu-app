@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=179">
+<link rel="manifest" href="manifest.webmanifest?v=180">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -868,7 +868,7 @@ body.dark .addr-label{color:#AEAEB2}
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=179"></script>
+<script src="qrcode.js?v=180"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
@@ -2148,8 +2148,8 @@ function renderSos() {
     '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div></div>';
 }
 function renderVneid() {
-  hideHeaderKeepBack("state.screen=null;render()");
-  $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.screen=null;render()") +
+  hideHeaderKeepBack("state.settingsSection='data';state.screen='settingsSection';render()");
+  $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.settingsSection='data';state.screen='settingsSection';render()") +
     '<input class="search" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
     esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidShown=100;renderVneidList()">' +
     sortFilterIcons('vneid', filteringActive('vneid')) + '</div>' + panelHtml() +
@@ -2480,12 +2480,13 @@ function savePerson() {
 
 /* ---------- Cài đặt ---------- */
 var SETTINGS_SECTIONS = [['general','Cài đặt chung',''],
-  ['info','Thông tin','32 trường'],
-  ['notify','Thông báo',''],['account','Tài khoản','Admin · Cộng tác viên'],['other','Khác','']];
+  ['account','Tài khoản','Admin · Cộng tác viên'],
+  ['data','Dữ liệu','Thông tin · Nhập dữ liệu'],
+  ['notify','Thông báo',''],['other','Khác','']];
 function settingsListHtml() {
   var q = noAccent(state.settingsQuery);
   var items = SETTINGS_SECTIONS.filter(function (s) {
-    var has = s[0] === 'general' || s[0] === 'info' || s[0] === 'account';
+    var has = s[0] === 'general' || s[0] === 'data' || s[0] === 'account';
     return (!q || noAccent(s[1]).indexOf(q) !== -1) &&
       (!state.listFilter.settings || (state.listFilter.settings === 'has') === has);
   });
@@ -2515,11 +2516,19 @@ function renderSettingsSection() {
   header(found ? found[1] : 'Cài đặt', "state.screen=null;render()");
   if (section === 'general') {
     var themeLabel = { light:'Sáng', dark:'Tối', auto:'Tự động' }[state.theme] || 'Tự động';
-    var pendingN = pendingResidents().length;
     $('main').innerHTML = '<div class="card group-card">' +
       '<button class="ios-row" onclick="state.screen=\'theme\';render();window.scrollTo(0,0)">' +
       '<span class="row-title">Giao diện</span>' +
       '<span class="row-status">' + themeLabel + '</span>' +
+      '<span class="chev">›</span></button></div>';
+    return;
+  }
+  if (section === 'data') {
+    var pendingN = pendingResidents().length;
+    $('main').innerHTML = '<div class="card group-card">' +
+      '<button class="ios-row" onclick="state.settingsSection=\'info\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
+      '<span class="row-title">Thông tin</span>' +
+      '<span class="row-status">32 trường</span>' +
       '<span class="chev">›</span></button>' +
       '<button class="ios-row" onclick="state.settingsSection=\'import\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
       '<span class="row-title">Nhập dữ liệu</span>' +
@@ -2527,14 +2536,17 @@ function renderSettingsSection() {
       '<span class="chev">›</span></button></div>';
     return;
   }
-  if (section === 'import') { renderImportPage(); return; }
+  if (section === 'import') {
+    header('Nhập dữ liệu', "state.settingsSection='data';state.screen='settingsSection';render()");
+    renderImportPage(); return;
+  }
   if (section === 'account') { renderAccountPage(); return; }
   if (section !== 'info') {
     $('main').innerHTML = '<div class="empty">Chưa có nội dung</div>';
     return;
   }
-  hideHeaderKeepBack("state.screen=null;render()");
-  $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.screen=null;render()") +
+  hideHeaderKeepBack("state.settingsSection='data';state.screen='settingsSection';render()");
+  $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.settingsSection='data';state.screen='settingsSection';render()") +
     '<input class="search" type="search" placeholder="Tìm trường thông tin…" value="' +
     esc(state.infoQuery) + '" oninput="state.infoQuery=this.value;document.getElementById(\'infoList\').innerHTML=infoListHtml()">' +
     sortFilterIcons('info', !!state.listFilter.info) + '</div>' + panelHtml() +
