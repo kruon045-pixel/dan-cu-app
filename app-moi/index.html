@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=158">
+<link rel="manifest" href="manifest.webmanifest?v=160">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -779,6 +779,45 @@
     text-decoration:none;-webkit-tap-highlight-color:transparent}
   .maps-btn svg{width:21px;height:21px;display:block}
   .maps-btn:active{transform:scale(.94)}
+
+  /* v159 — SOS: cảnh báo gom một nút, bấm mở chi tiết trùng/thiếu */
+  .sos-warn-btn{flex:none;width:100%;display:flex;align-items:center;gap:8px;min-height:46px;
+    padding:10px 14px;border-radius:999px;border:1px solid rgba(255,149,0,.45);
+    background:rgba(255,149,0,.14);color:#7A3E00;font-size:15px;font-weight:600;
+    -webkit-tap-highlight-color:transparent;text-align:left}
+  body.dark .sos-warn-btn{background:rgba(255,159,10,.16);border-color:rgba(255,159,10,.5);color:#FFD60A}
+  .sos-warn-btn .w-icon{font-size:18px;line-height:1}
+  .sos-warn-btn .w-sum{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sos-warn-btn .w-chev{font-size:20px;line-height:1;opacity:.75}
+  .sos-warn-btn:active{transform:scale(.99)}
+  .sos-warn-sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(0,0,0,.42)}
+  .sos-warn-box{width:100%;max-width:560px;max-height:84dvh;display:flex;flex-direction:column;
+    border-radius:24px 24px 0 0;background:#fff;color:#000;box-shadow:0 -12px 44px rgba(0,0,0,.28)}
+  body.dark .sos-warn-box{background:#1C1C1E;color:#fff}
+  .sos-warn-head{flex:none;display:flex;align-items:center;gap:10px;padding:16px 16px 10px}
+  .sos-warn-title{flex:1;font-size:19px;font-weight:700}
+  .sos-warn-close{flex:none;width:34px;height:34px;border:0;border-radius:999px;font-size:18px;
+    background:rgba(120,120,128,.16);color:inherit;-webkit-tap-highlight-color:transparent}
+  .sos-warn-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px calc(18px + env(safe-area-inset-bottom,0px))}
+  .sos-warn-sec{font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;
+    color:#6D6D72;margin:14px 0 6px}
+  body.dark .sos-warn-sec{color:#98989F}
+  .sos-warn-group{font-size:15px;font-weight:700;margin:12px 0 2px}
+  .sos-warn-row{display:flex;gap:10px;align-items:baseline;padding:9px 0;
+    border-bottom:1px solid rgba(60,60,67,.14)}
+  body.dark .sos-warn-row{border-bottom-color:rgba(255,255,255,.13)}
+  .sos-warn-row:last-child{border-bottom:0}
+  .sos-warn-name{flex:1;min-width:0;font-size:16px;font-weight:600;overflow-wrap:break-word}
+  .sos-warn-meta{flex:none;font-size:14px;color:#6D6D72;text-align:right;overflow-wrap:break-word}
+  body.dark .sos-warn-meta{color:#AEAEB2}
+  .sos-warn-none{font-size:16px;color:#6D6D72;padding:8px 0}
+
+  /* v160 — SOS: thu khoảng trống dòng năm tuổi → Hộ gia đình khi thẻ mở rộng */
+  .sos-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:0}
+  .sos-detail{grid-column:1/-1;margin-top:-16px}
+  .sos-detail-lines{padding-top:2px}
+  .sos-detail .line:first-of-type{padding-right:64px}
 </style>
 </head>
 <body>
@@ -787,11 +826,11 @@
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=158"></script>
+<script src="qrcode.js?v=160"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '158-nut-google-maps-dia-chi';
+var VERSION = '160-sos-thu-khoang-mo-rong';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -1847,25 +1886,63 @@ function selectSos(id) {
     if (main) main.setAttribute('aria-expanded', on ? 'true' : 'false');
   });
 }
+function sosMissingFields(p) {
+  var f = [];
+  if (!text(p.cccd).replace(/\s+/g, '')) f.push('số căn cước');
+  if (!text(p.hoTen)) f.push('họ và tên');
+  if (!text(p.gioiTinh)) f.push('giới tính');
+  if (!text(p.ngaySinh) || !text(p.thangSinh) || !text(p.namSinh)) f.push('ngày sinh');
+  return f;
+}
 function sosWarnings() {
-  var seen = {}, dup = 0, missing = 0;
+  var byCccd = {}, dup = 0, missing = [];
   state.residents.forEach(function (p) {
     var cccd = text(p.cccd).replace(/\s+/g, '');
-    if (cccd) seen[cccd] = (seen[cccd] || 0) + 1;
-    if (!cccd || !text(p.hoTen) || !text(p.gioiTinh) ||
-        !text(p.ngaySinh) || !text(p.thangSinh) || !text(p.namSinh)) missing++;
+    if (cccd) (byCccd[cccd] = byCccd[cccd] || []).push(p);
+    var f = sosMissingFields(p);
+    if (f.length) missing.push({ p: p, fields: f });
   });
-  Object.keys(seen).forEach(function (k) { if (seen[k] > 1) dup += seen[k]; });
-  return { dup: dup, missing: missing };
+  var dupGroups = Object.keys(byCccd).filter(function (k) { return byCccd[k].length > 1; })
+    .sort().map(function (k) { dup += byCccd[k].length; return { cccd: k, people: byCccd[k] }; });
+  return { dup: dup, missing: missing.length, dupGroups: dupGroups, missingList: missing };
 }
 function sosWarnHtml() {
   var w = sosWarnings();
-  return '<div class="sos-warn" role="status" aria-label="Cảnh báo SOS">' +
+  return '<button type="button" class="sos-warn-btn" onclick="openSosWarnings()" ' +
+    'aria-label="Cảnh báo SOS: ' + w.dup + ' bản ghi trùng số căn cước, ' +
+    w.missing + ' bản ghi thiếu thông tin. Bấm xem chi tiết">' +
     '<span class="w-icon" aria-hidden="true">⚠</span>' +
-    '<span class="w-item"><span class="w-num">' + w.dup + '</span>' +
-     '<span class="w-label">bản ghi trùng<br>số căn cước</span></span>' +
-    '<span class="w-item"><span class="w-num">' + w.missing + '</span>' +
-     '<span class="w-label">bản ghi thiếu<br>thông tin</span></span></div>';
+    '<span class="w-sum">Cảnh báo · ' + w.dup + ' trùng · ' + w.missing + ' thiếu</span>' +
+    '<span class="w-chev" aria-hidden="true">›</span></button>';
+}
+function closeSosWarnings() {
+  var el = $('sosWarnSheet'); if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+function openSosWarnings() {
+  closeSosWarnings();
+  var w = sosWarnings();
+  var dupHtml = w.dupGroups.length ? w.dupGroups.map(function (g) {
+    return '<div class="sos-warn-group">' + esc(g.cccd) + ' · ' + g.people.length + ' bản ghi</div>' +
+      g.people.map(function (p) {
+        return '<div class="sos-warn-row"><span class="sos-warn-name">' + esc(dash(p.hoTen)) +
+          '</span><span class="sos-warn-meta">' + esc(dash(p.gioiTinh)) + '</span></div>';
+      }).join('');
+  }).join('') : '<div class="sos-warn-none">Không có bản ghi trùng.</div>';
+  var missHtml = w.missingList.length ? w.missingList.map(function (m) {
+    return '<div class="sos-warn-row"><span class="sos-warn-name">' + esc(dash(m.p.hoTen)) +
+      '</span><span class="sos-warn-meta">Thiếu: ' + esc(m.fields.join(', ')) + '</span></div>';
+  }).join('') : '<div class="sos-warn-none">Không có bản ghi thiếu.</div>';
+  var wrap = document.createElement('div');
+  wrap.className = 'sos-warn-sheet'; wrap.id = 'sosWarnSheet';
+  wrap.innerHTML = '<div class="sos-warn-box" role="dialog" aria-modal="true" aria-label="Chi tiết cảnh báo SOS">' +
+    '<div class="sos-warn-head"><span class="sos-warn-title">⚠ Cảnh báo SOS</span>' +
+    '<button type="button" class="sos-warn-close" aria-label="Đóng" onclick="closeSosWarnings()">×</button></div>' +
+    '<div class="sos-warn-body">' +
+    '<div class="sos-warn-sec">Trùng số căn cước · ' + w.dup + ' bản ghi</div>' + dupHtml +
+    '<div class="sos-warn-sec">Thiếu thông tin · ' + w.missing + ' bản ghi</div>' + missHtml +
+    '</div></div>';
+  wrap.addEventListener('click', function (e) { if (e.target === wrap) closeSosWarnings(); });
+  document.body.appendChild(wrap);
 }
 function sosCounts() {
   var da = state.residents.filter(function (p) { return !!p.sosDaCai; }).length;
