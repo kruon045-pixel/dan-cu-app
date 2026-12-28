@@ -521,6 +521,7 @@ function render() {
   if (state.screen === 'vneid') return renderVneid();
   if (state.screen === 'sos') return renderSos();
   if (state.screen === 'settingsSection') return renderSettingsSection();
+  if (state.screen === 'theme') return renderThemePage();
   if (state.screen === 'field') return renderFieldPage();
   if (state.tab === 'search') return renderSearch();
   if (state.tab === 'features') return renderFeatures();
@@ -871,7 +872,8 @@ function savePerson() {
 }
 
 /* ---------- Cài đặt ---------- */
-var SETTINGS_SECTIONS = [['general','Cài đặt chung','Giao diện · Trường thông tin'],
+var SETTINGS_SECTIONS = [['general','Cài đặt chung',''],
+  ['info','Thông tin','29 trường'],
   ['notify','Thông báo',''],['account','Tài khoản',''],['other','Khác','']];
 function renderSettings() {
   header('Cài đặt');
@@ -887,17 +889,22 @@ function renderSettingsSection() {
   var section = state.settingsSection;
   var found = SETTINGS_SECTIONS.filter(function (s) { return s[0] === section; })[0];
   header(found ? found[1] : 'Cài đặt', "state.screen=null;render()");
-  if (section !== 'general') {
+  if (section === 'general') {
+    var themeLabel = { light:'Sáng', dark:'Tối', auto:'Tự động' }[state.theme] || 'Tự động';
+    $('main').innerHTML = '<div class="card group-card">' +
+      '<button class="ios-row" onclick="state.screen=\'theme\';render();window.scrollTo(0,0)">' +
+      '<span class="row-title">Giao diện</span>' +
+      '<span class="row-status">' + themeLabel + '</span>' +
+      '<span class="chev">›</span></button></div>';
+    return;
+  }
+  if (section !== 'info') {
     $('main').innerHTML = '<div class="empty">Chưa có nội dung</div>';
     return;
   }
   var groups = [];
   FIELDS.forEach(function (def) { if (groups.indexOf(def[2]) === -1) groups.push(def[2]); });
-  var html = '<h2 class="group">Giao diện</h2><div class="seg">' +
-    [['light','Sáng'],['dark','Tối'],['auto','Tự động']].map(function (t) {
-      return '<button class="' + (state.theme === t[0] ? 'on' : '') +
-        '" onclick="setTheme(\'' + t[0] + '\')">' + t[1] + '</button>';
-    }).join('') + '</div><h2 class="group">Trường thông tin</h2>';
+  var html = '';
   groups.forEach(function (g) {
     html += '<h2 class="group">' + esc(g) + '</h2><div class="card group-card">' + FIELDS
       .filter(function (d) { return d[2] === g; })
@@ -920,8 +927,19 @@ function setTheme(theme) {
   localStorage.setItem('dc-theme', theme);
   render();
 }
+function renderThemePage() {
+  header('Giao diện', "state.settingsSection='general';state.screen='settingsSection';render()");
+  $('main').innerHTML = '<div class="card group-card">' +
+    [['light','Sáng'],['dark','Tối'],['auto','Tự động']].map(function (t) {
+      return '<button class="ios-row" onclick="setTheme(\'' + t[0] + '\')">' +
+        '<span class="row-title">' + t[1] + '</span>' +
+        (state.theme === t[0] ? '<span class="row-status">✓</span>' : '') +
+        '</button>';
+    }).join('') + '</div>';
+}
 var fieldDraft = null;
 function openField(key) {
+  state.settingsSection = 'info';
   state.fieldKey = key;
   var cfg = state.settings[key] || {};
   fieldDraft = { show: cfg.show !== false, required: !!cfg.required,
