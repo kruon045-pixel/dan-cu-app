@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=185">
+<link rel="manifest" href="manifest.webmanifest?v=186">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -926,11 +926,11 @@ body.dark .addr-label{color:#AEAEB2}
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=185"></script>
+<script src="qrcode.js?v=186"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '185-canh-bao-icon-goc-the';
+var VERSION = '186-canh-bao-tu-thu-lai';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -2659,7 +2659,7 @@ function renderSettingsSection() {
 
 
 /* ---------- Thông báo → Cảnh báo thiếu thông tin ---------- */
-var warnSaving = false, warnTimer = null, warnPending = false, warnLastSaved = null, warnSaveError = '', warnStatusText = '';
+var warnSaving = false, warnTimer = null, warnPending = false, warnLastSaved = null, warnSaveError = '', warnStatusText = '', warnRetryTimer = null, warnRetryCount = 0;
 function renderWarnSettings() {
   header('Cảnh báo', "state.settingsSection='notify';state.screen='settingsSection';render()");
   var people = mainResidents();
@@ -2689,11 +2689,12 @@ function warnStatus(text) {
   if (typeof text === 'string') warnStatusText = text;
   var el = $('warnSaveStatus'); if (!el) return;
   if (warnSaveError) {
-    el.innerHTML = 'Chưa lưu · ' + esc(warnSaveError) +
-      ' <button type="button" class="warn-retry" onclick="retryWarnSave()">Thử lại</button>';
+    el.innerHTML = 'Chưa lưu · ' + esc(warnSaveError) + ' · đang tự thử lại' +
+      ' <button type="button" class="warn-retry" onclick="retryWarnSave()">Thử lại ngay</button>';
   } else el.textContent = warnStatusText || '';
 }
 function retryWarnSave() {
+  clearTimeout(warnRetryTimer); warnRetryTimer = null;
   warnSaveError = '';
   var w = $('warnWarn'); if (w) w.textContent = '';
   flushWarnSave();
@@ -2704,7 +2705,7 @@ function flushWarnSave() {
   warnSaving = true; warnPending = false; warnSaveError = '';
   warnStatus('Đang lưu…');
   run('saveWarningFields', [snapshot], function (res) {
-    warnSaving = false;
+    warnSaving = false; warnRetryCount = 0;
     warnLastSaved = (res.warningFields || snapshot).slice();
     if (warnPending || JSON.stringify(state.warningFields) !== JSON.stringify(snapshot)) {
       flushWarnSave(); return;
@@ -2716,6 +2717,13 @@ function flushWarnSave() {
     /* Giữ nguyên lựa chọn đang hiện; chỉ báo Chưa lưu + Thử lại. */
     warnSaveError = e.message || 'Không lưu được cài đặt cảnh báo.';
     warnStatus('');
+    clearTimeout(warnRetryTimer);
+    var delay = Math.min(2000 * Math.pow(2, warnRetryCount), 15000);
+    warnRetryCount++;
+    warnRetryTimer = setTimeout(function () {
+      warnRetryTimer = null;
+      if (!warnSaving) flushWarnSave();
+    }, delay);
   });
 }
 function toggleWarnField(key, btn) {
@@ -2725,6 +2733,7 @@ function toggleWarnField(key, btn) {
   if (btn) btn.classList.toggle('on', i === -1);
   var w = $('warnWarn'); if (w) w.textContent = '';
   warnSaveError = '';
+  clearTimeout(warnRetryTimer); warnRetryTimer = null; warnRetryCount = 0;
   warnStatus('Đang lưu…');
   clearTimeout(warnTimer);
   warnTimer = setTimeout(flushWarnSave, 600);
