@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=128">
+<link rel="manifest" href="manifest.webmanifest?v=129">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -389,6 +389,23 @@
   .sos-more::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:rgba(60,60,67,.16)}
   body.dark .sos-more::before{background:rgba(255,255,255,.14)}
   @media (min-width:700px){.sos-qr{width:260px;height:260px}}
+
+  /* v129 — trên không lẹm góc, menu hạ sát đáy */
+  :root{--nav-bottom:max(12px,calc(env(safe-area-inset-bottom,0px) - 12px))}
+  header{padding:calc(max(env(safe-area-inset-top,0px),11px) + 7px) 16px 6px}
+  header h1{line-height:1.3;padding-top:4px}
+  header h1.long-title{line-height:1.3;padding-top:4px}
+  nav{bottom:var(--nav-bottom)}
+  main{padding-bottom:calc(96px + var(--nav-bottom))}
+  .sos-wrap{bottom:calc(78px + var(--nav-bottom))}
+  .toast{bottom:calc(94px + var(--nav-bottom))}
+
+  .detail-subhead{font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;
+    color:#6D6D72;padding:14px 16px 2px;position:relative}
+  body.dark .detail-subhead{color:#98989F}
+  .detail-subhead:not(:first-child)::before{content:"";position:absolute;top:0;left:16px;right:0;
+    height:1px;background:rgba(60,60,67,.16)}
+  body.dark .detail-subhead:not(:first-child)::before{background:rgba(255,255,255,.14)}
 </style>
 </head>
 <body>
@@ -397,7 +414,7 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=128"></script>
+<script src="qrcode.js?v=129"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
@@ -669,47 +686,63 @@ function renderList() {
     }).join('') + pagerHtml(list.length);
 }
 function openDetail(id) { state.detailId = id; state.screen = 'detail'; render(); window.scrollTo(0, 0); }
-function detailRows(p) {
-  var rows = [];
-  function add(key, label, value) { if (shownField(key)) rows.push([label, value]); }
-  add('tenKhac', 'Tên khác', p.tenKhac);
-  add('cccd', 'Số căn cước', p.cccd);
-  add('ngaySinh', 'Ngày sinh', birthText(p));
-  add('gioiTinh', 'Giới tính', p.gioiTinh);
-  add('danToc', 'Dân tộc', p.danToc);
-  add('tonGiao', 'Tôn giáo', p.tonGiao);
-  add('ngheNghiep', 'Nghề nghiệp', p.ngheNghiep);
-  add('soDienThoai', 'Số điện thoại', p.soDienThoai);
-  add('noiLamViec', 'Nơi làm việc', p.noiLamViec);
-  add('noiSinh', 'Nơi sinh', joinedAddr(p, 'NoiSinh'));
-  add('queQuan', 'Quê quán', joinedAddr(p, 'QueQuan'));
+function detailGroups(p) {
+  var groups = [];
+  function group(title) { var g = { title: title, rows: [] }; groups.push(g); return g; }
+  function add(g, key, label, value) { if (shownField(key)) g.rows.push([label, value]); }
+  var g = group('Thông tin cá nhân');
+  add(g, 'tenKhac', 'Tên khác', p.tenKhac);
+  add(g, 'cccd', 'Số căn cước', p.cccd);
+  add(g, 'ngaySinh', 'Ngày sinh', birthText(p));
+  add(g, 'gioiTinh', 'Giới tính', p.gioiTinh);
+  add(g, 'danToc', 'Dân tộc', p.danToc);
+  add(g, 'tonGiao', 'Tôn giáo', p.tonGiao);
+  add(g, 'ngheNghiep', 'Nghề nghiệp', p.ngheNghiep);
+  add(g, 'soDienThoai', 'Số điện thoại', p.soDienThoai);
+  add(g, 'noiLamViec', 'Nơi làm việc', p.noiLamViec);
+  add(g, 'noiSinh', 'Nơi sinh', joinedAddr(p, 'NoiSinh'));
+  add(g, 'queQuan', 'Quê quán', joinedAddr(p, 'QueQuan'));
+  g = group('Địa chỉ');
   [['ThuongTru','thuongTru','Thường trú'],['TamTru','tamTru','Tạm trú'],
    ['NoiOHienNay','noiOHienNay','Nơi ở hiện nay']].forEach(function (t) {
+    var sub = [];
     ADDR_LEVELS.forEach(function (l) {
       var a = p.diaChi && p.diaChi[t[0]] ? p.diaChi[t[0]] : {};
-      add(t[1] + '_' + l[0], t[2] + ' · ' + l[1], a[l[0]]);
+      if (shownField(t[1] + '_' + l[0])) sub.push([l[1], a[l[0]]]);
     });
+    if (sub.length) g.rows.push({ subhead: t[2], rows: sub });
   });
-  add('soHoKhau', 'Số hộ khẩu', p.soHoKhau);
-  add('tenChuHo', 'Tên chủ hộ', p.tenChuHo);
-  add('mqhChuHo', 'Quan hệ với chủ hộ', p.mqhChuHo);
-  add('hoTenCha', 'Họ tên cha', p.hoTenCha);
-  add('hoTenMe', 'Họ tên mẹ', p.hoTenMe);
-  add('hoTenVoChong', 'Họ tên vợ/chồng', p.hoTenVoChong);
+  g = group('Hộ khẩu');
+  add(g, 'soHoKhau', 'Số hộ khẩu', p.soHoKhau);
+  add(g, 'tenChuHo', 'Tên chủ hộ', p.tenChuHo);
+  add(g, 'mqhChuHo', 'Quan hệ với chủ hộ', p.mqhChuHo);
+  g = group('Gia đình');
+  add(g, 'hoTenCha', 'Họ tên cha', p.hoTenCha);
+  add(g, 'hoTenMe', 'Họ tên mẹ', p.hoTenMe);
+  add(g, 'hoTenVoChong', 'Họ tên vợ/chồng', p.hoTenVoChong);
+  g = group('VNeID');
   VNEID.forEach(function (v) {
-    rows.push(['VNeID · ' + v[1], p.vneid && p.vneid[v[0]] ? 'Có' : 'Chưa có']);
+    g.rows.push([v[1], p.vneid && p.vneid[v[0]] ? 'Có' : 'Chưa có']);
   });
-  return rows;
+  return groups.filter(function (x) { return x.rows.length; });
+}
+function detailRowHtml(r) {
+  return '<div class="detail-row"><div class="detail-label">' + esc(r[0]) +
+    '</div><div class="detail-value">' + esc(text(r[1]) || '—') + '</div></div>';
 }
 function renderDetail() {
   var p = byId(state.detailId);
   if (!p) { state.screen = null; return render(); }
   header(p.hoTen, "state.screen=null;render()",
     '<button class="btn btn-light" onclick="openForm(\'' + esc(p.id) + '\')">Sửa</button>');
-  $('main').innerHTML = '<div class="card group-card">' + detailRows(p).map(function (r) {
-    return '<div class="detail-row"><div class="detail-label">' + esc(r[0]) +
-      '</div><div class="detail-value">' + esc(text(r[1]) || '—') + '</div></div>';
-  }).join('') + '</div>' +
+  $('main').innerHTML = detailGroups(p).map(function (g) {
+    return '<h2 class="group">' + esc(g.title) + '</h2><div class="card group-card">' +
+      g.rows.map(function (r) {
+        return r.subhead
+          ? '<div class="detail-subhead">' + esc(r.subhead) + '</div>' + r.rows.map(detailRowHtml).join('')
+          : detailRowHtml(r);
+      }).join('') + '</div>';
+  }).join('') +
   '<div class="actions"><button class="btn btn-danger" id="delBtn" onclick="deletePerson()">Xoá người này</button></div>';
 }
 function deletePerson() {
