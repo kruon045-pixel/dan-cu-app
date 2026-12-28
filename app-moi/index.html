@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=138">
+<link rel="manifest" href="manifest.webmanifest?v=140">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -534,6 +534,17 @@
   .ov-bar-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
   @media (max-width:380px){.ov-donut{width:116px;height:116px}.ov-donut::after{inset:21px}
     .ov-kpi .num{font-size:22px}.ov-leg{font-size:14px}}
+
+  /* v140 — chi tiết: ảnh + Thông tin cá nhân một thẻ */
+  .detail-merged{display:flex;gap:16px;align-items:flex-start}
+  .detail-merged .detail-photo{position:sticky;top:calc(max(env(safe-area-inset-top,0px),11px) + 8px)}
+  .detail-personal{flex:1;min-width:0}
+  .detail-personal .detail-head-name{margin-bottom:4px}
+  .pi-row{padding:8px 0;border-top:1px solid rgba(60,60,67,.14)}
+  body.dark .pi-row{border-top-color:rgba(255,255,255,.12)}
+  .pi-label{font-size:13px;color:#6D6D72;line-height:1.3}
+  body.dark .pi-label{color:#AEAEB2}
+  .pi-value{font-size:16px;line-height:1.4;word-break:break-word}
 </style>
 </head>
 <body>
@@ -542,11 +553,11 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=138"></script>
+<script src="qrcode.js?v=140"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '138-delete-in-edit';
+var VERSION = '140-detail-merged';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -570,10 +581,13 @@ var FIELDS = [
   ['queQuan','Quê quán','Thông tin cá nhân'],
   ['thuongTru_cuThe','Địa chỉ cụ thể','Thường trú'],['thuongTru_khuPho','Khu phố','Thường trú'],
   ['thuongTru_phuong','Xã/Phường','Thường trú'],['thuongTru_tinh','Tỉnh/Thành phố','Thường trú'],
+  ['thuongTru_viTri','Vị trí','Thường trú'],
   ['tamTru_cuThe','Địa chỉ cụ thể','Tạm trú'],['tamTru_khuPho','Khu phố','Tạm trú'],
   ['tamTru_phuong','Xã/Phường','Tạm trú'],['tamTru_tinh','Tỉnh/Thành phố','Tạm trú'],
+  ['tamTru_viTri','Vị trí','Tạm trú'],
   ['noiOHienNay_cuThe','Địa chỉ cụ thể','Nơi ở hiện nay'],['noiOHienNay_khuPho','Khu phố','Nơi ở hiện nay'],
   ['noiOHienNay_phuong','Xã/Phường','Nơi ở hiện nay'],['noiOHienNay_tinh','Tỉnh/Thành phố','Nơi ở hiện nay'],
+  ['noiOHienNay_viTri','Vị trí','Nơi ở hiện nay'],
   ['soHoKhau','Số hộ khẩu','Hộ khẩu'],['tenChuHo','Tên chủ hộ','Hộ khẩu'],
   ['mqhChuHo','Quan hệ với chủ hộ','Hộ khẩu'],
   ['hoTenCha','Họ tên cha','Gia đình'],['hoTenMe','Họ tên mẹ','Gia đình'],
@@ -584,7 +598,8 @@ var OPTION_KEYS = ['gioiTinh','danToc','tonGiao','mqhChuHo',
   'tamTru_khuPho','tamTru_phuong','tamTru_tinh',
   'noiOHienNay_khuPho','noiOHienNay_phuong','noiOHienNay_tinh'];
 var RULES = { cccd:'12 số · không trùng', ngaySinh:'Ngày thật · không tương lai',
-  soDienThoai:'10 số hoặc +84' };
+  soDienThoai:'10 số hoặc +84', thuongTru_viTri:'Link Maps hoặc toạ độ',
+  tamTru_viTri:'Link Maps hoặc toạ độ', noiOHienNay_viTri:'Link Maps hoặc toạ độ' };
 var VNEID = [['giayKhaiSinh','Giấy khai sinh'],['giayPhepLaiXe','Giấy phép lái xe'],
   ['dangKyXe','Đăng kí xe'],['theBHYT','Thẻ bảo hiểm y tế'],['anSinhXaHoi','An sinh xã hội']];
 var ADDR_TYPES = [['NoiSinh','Nơi sinh'],['QueQuan','Quê quán'],['ThuongTru','Thường trú'],
@@ -1069,10 +1084,11 @@ function detailGroups(p) {
   [['ThuongTru','thuongTru','Thường trú'],['TamTru','tamTru','Tạm trú'],
    ['NoiOHienNay','noiOHienNay','Nơi ở hiện nay']].forEach(function (t) {
     var sub = [];
+    var a = p.diaChi && p.diaChi[t[0]] ? p.diaChi[t[0]] : {};
     ADDR_LEVELS.forEach(function (l) {
-      var a = p.diaChi && p.diaChi[t[0]] ? p.diaChi[t[0]] : {};
       if (shownField(t[1] + '_' + l[0])) sub.push([l[1], a[l[0]]]);
     });
+    if (shownField(t[1] + '_viTri')) sub.push(['Vị trí', a.viTri, mapsHref(a.viTri)]);
     if (sub.length) g.rows.push({ subhead: t[2], rows: sub });
   });
   g = group('Hộ khẩu');
@@ -1085,9 +1101,19 @@ function detailGroups(p) {
   add(g, 'hoTenVoChong', 'Họ tên vợ/chồng', p.hoTenVoChong);
   return groups.filter(function (x) { return x.rows.length; });
 }
+function mapsHref(v) {
+  var s = text(v); if (!s) return '';
+  if (/^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/.test(s))
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s);
+  if (/^https:\/\//.test(s)) return s;
+  return '';
+}
 function detailRowHtml(r) {
+  var value = r[2]
+    ? '<a href="' + esc(r[2]) + '" target="_blank" rel="noopener" style="color:#007AFF;text-decoration:none">Mở Google Maps ›</a>'
+    : esc(text(r[1]) || '—');
   return '<div class="detail-row"><div class="detail-label">' + esc(r[0]) +
-    '</div><div class="detail-value">' + esc(text(r[1]) || '—') + '</div></div>';
+    '</div><div class="detail-value">' + value + '</div></div>';
 }
 
 function photoHtml(src, cls) {
@@ -1123,11 +1149,17 @@ function renderDetail() {
   if (!p) { state.screen = null; return render(); }
   header(p.hoTen, "state.screen=null;render()",
     '<button class="btn btn-light" onclick="openForm(\'' + esc(p.id) + '\')">Sửa</button>');
-  $('main').innerHTML = '<div class="card detail-head">' + photoHtml(p.anhChanDung, 'detail-photo') +
-    '<div class="detail-head-info"><div class="detail-head-name">' + esc(p.hoTen) + '</div>' +
-    '<div class="detail-head-meta">' + esc([birthText(p), p.gioiTinh, p.soDienThoai].filter(text).join(' · ')) + '</div>' +
-    (text(p.cccd) ? '<div class="detail-head-meta">' + esc(p.cccd) + '</div>' : '') + '</div></div>' +
-    detailGroups(p).map(function (g) {
+  var groups = detailGroups(p);
+  var personal = groups.filter(function (g) { return g.title === 'Thông tin cá nhân'; })[0];
+  var rest = groups.filter(function (g) { return g.title !== 'Thông tin cá nhân'; });
+  $('main').innerHTML = '<h2 class="group">Thông tin cá nhân</h2>' +
+    '<div class="card detail-merged">' + photoHtml(p.anhChanDung, 'detail-photo') +
+    '<div class="detail-personal"><div class="detail-head-name">' + esc(p.hoTen) + '</div>' +
+    (personal ? personal.rows.map(function (r) {
+      return '<div class="pi-row"><div class="pi-label">' + esc(r[0]) + '</div>' +
+        '<div class="pi-value">' + esc(text(r[1]) || '—') + '</div></div>';
+    }).join('') : '') + '</div></div>' +
+    rest.map(function (g) {
     return '<h2 class="group">' + esc(g.title) + '</h2><div class="card group-card">' +
       g.rows.map(function (r) {
         return r.subhead
@@ -1293,7 +1325,7 @@ function fieldValue(p, key) {
     var pad = function (n) { return String(n).padStart(2, '0'); };
     return p.namSinh + '-' + pad(p.thangSinh || 1) + '-' + pad(p.ngaySinh || 1);
   }
-  var m = /^(thuongTru|tamTru|noiOHienNay)_(cuThe|khuPho|phuong|tinh)$/.exec(key);
+  var m = /^(thuongTru|tamTru|noiOHienNay)_(cuThe|khuPho|phuong|tinh|viTri)$/.exec(key);
   if (m) {
     var type = { thuongTru:'ThuongTru', tamTru:'TamTru', noiOHienNay:'NoiOHienNay' }[m[1]];
     var a = p.diaChi && p.diaChi[type] ? p.diaChi[type] : {};
@@ -1326,6 +1358,7 @@ function formField(p, def) {
   if (key === 'ngaySinh') type = 'date';
   if (key === 'cccd') { extra = ' inputmode="numeric" maxlength="12"'; }
   if (key === 'soDienThoai') { type = 'tel'; extra = ' inputmode="tel"'; }
+  if (/_viTri$/.test(key)) extra = ' placeholder="Link Maps hoặc toạ độ" autocapitalize="off" autocorrect="off"';
   return '<label class="field"><span>' + label + req + '</span>' +
     '<input id="f_' + key + '" type="' + type + '"' + extra + ' value="' + esc(value) + '"></label>';
 }
@@ -1386,15 +1419,14 @@ function collectForm() {
     data.anhChanDung = text(state.formPhoto);
     ADDR_TYPES.forEach(function (t) {
       data.diaChi[t[0]] = {};
-      ADDR_LEVELS.forEach(function (l) {
-        var a = p.diaChi && p.diaChi[t[0]] ? p.diaChi[t[0]] : {};
-        data.diaChi[t[0]][l[0]] = text(a[l[0]]);
-      });
+      var a = p.diaChi && p.diaChi[t[0]] ? p.diaChi[t[0]] : {};
+      ADDR_LEVELS.forEach(function (l) { data.diaChi[t[0]][l[0]] = text(a[l[0]]); });
+      data.diaChi[t[0]].viTri = text(a.viTri);
     });
   } else {
     ADDR_TYPES.forEach(function (t) {
       data.diaChi[t[0]] = {};
-      ADDR_LEVELS.forEach(function (l) { data.diaChi[t[0]][l[0]] = ''; });
+      ADDR_LEVELS.forEach(function (l) { data.diaChi[t[0]][l[0]] = ''; }); data.diaChi[t[0]].viTri = '';
     });
   }
   if (!p) data.anhChanDung = text(state.formPhoto);
@@ -1412,7 +1444,7 @@ function collectForm() {
       } else { data.ngaySinh = ''; data.thangSinh = ''; data.namSinh = ''; }
       return;
     }
-    var m = /^(thuongTru|tamTru|noiOHienNay)_(cuThe|khuPho|phuong|tinh)$/.exec(key);
+    var m = /^(thuongTru|tamTru|noiOHienNay)_(cuThe|khuPho|phuong|tinh|viTri)$/.exec(key);
     if (m) {
       var type = { thuongTru:'ThuongTru', tamTru:'TamTru', noiOHienNay:'NoiOHienNay' }[m[1]];
       data.diaChi[type][m[2]] = text(el.value);
@@ -1453,7 +1485,7 @@ function savePerson() {
 
 /* ---------- Cài đặt ---------- */
 var SETTINGS_SECTIONS = [['general','Cài đặt chung',''],
-  ['info','Thông tin','29 trường'],
+  ['info','Thông tin','32 trường'],
   ['notify','Thông báo',''],['account','Tài khoản',''],['other','Khác','']];
 function settingsListHtml() {
   var q = noAccent(state.settingsQuery);
