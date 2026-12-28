@@ -13,13 +13,13 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=154">
+<link rel="manifest" href="manifest.webmanifest?v=155">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
   button,input,select,a,[tabindex]{outline:none}
   button:focus:not(:focus-visible),input:focus:not(:focus-visible),select:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none;box-shadow:none}
-  :focus-visible{outline:2px solid #007AFF;outline-offset:2px}
+  :focus-visible{outline:2px solid rgba(120,120,128,.55);outline-offset:2px}
   html, body { margin: 0; padding: 0; background: #ffffff; color: #111111;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
   .edge-top { position: fixed; top: 0; left: 0; right: 0; z-index: 30;
@@ -704,6 +704,42 @@
   body.dark .sos-confirm-no{background:rgba(120,120,128,.30);color:#0A84FF}
   .sos-confirm-yes{background:#34C759;color:#fff}
   .sos-confirm-btns button:disabled{opacity:.5}
+
+  /* v155 — Lọc: danh sách chọn đẹp, bỏ native select/khung xanh; địa chỉ 3 loại x 4 cấp */
+  .filter-panel{max-height:calc(100dvh - 196px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:4px 0 10px}
+  .filter-group{font-size:13px;font-weight:700;letter-spacing:.2px;color:#8A8A8E;
+    padding:14px 16px 4px;text-transform:uppercase}
+  body.dark .filter-group{color:#98989F}
+  .filter-row .row-status{max-width:52%;overflow:hidden;text-overflow:ellipsis}
+  .filter-row .row-status.set{color:#007AFF;font-weight:600}
+  body.dark .filter-row .row-status.set{color:#0A84FF}
+  .filter-clear{margin:14px 16px 4px;width:calc(100% - 32px)}
+  .choice-btn{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;
+    border:0;background:transparent;padding:8px 0;font-size:17px;color:#3A3A3C;text-align:right}
+  body.dark .choice-btn{color:#D1D1D6}
+  .choice-btn .cv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .choice-btn .chev{font-size:17px;color:#C7C7CC}
+  body.dark .choice-btn .chev{color:#636366}
+  .picker{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(0,0,0,.42)}
+  .picker-box{width:100%;max-width:560px;max-height:82dvh;display:flex;flex-direction:column;
+    border-radius:24px 24px 0 0;padding:14px 0 calc(10px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.97);color:#000;box-shadow:0 -12px 40px rgba(0,0,0,.28)}
+  body.dark .picker-box{background:rgba(28,28,30,.98);color:#fff}
+  .picker-title{font-size:18px;font-weight:700;text-align:center;padding:2px 20px 10px}
+  .picker-search{margin:0 16px 8px;padding:11px 14px;border:1px solid rgba(60,60,67,.18);
+    border-radius:14px;background:rgba(120,120,128,.12);font-size:16px;color:inherit;width:calc(100% - 32px)}
+  body.dark .picker-search{border-color:rgba(255,255,255,.16)}
+  .picker-list{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
+  .picker-row .row-status{font-size:15px}
+  .picker-check{color:#007AFF;font-weight:800;flex:none;width:22px;text-align:center}
+  body.dark .picker-check{color:#0A84FF}
+  .form-card .field+.field::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:rgba(60,60,67,.16)}
+  body.dark .form-card .field+.field::before{background:rgba(255,255,255,.14)}
+  .picker-cancel{margin:10px 16px 0;width:calc(100% - 32px);border:0;border-radius:999px;
+    padding:13px;font-size:17px;font-weight:700;background:rgba(120,120,128,.18);color:#007AFF}
+  body.dark .picker-cancel{background:rgba(120,120,128,.30);color:#0A84FF}
 </style>
 </head>
 <body>
@@ -712,11 +748,11 @@
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=154"></script>
+<script src="qrcode.js?v=155"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '154-tuoi-gia-tre-sos-thu-mo';
+var VERSION = '155-loc-dia-chi-4-cap';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -777,7 +813,7 @@ var state = {
   listFilter: JSON.parse(localStorage.getItem('dc-list-filter') || '{}'),
   sort: localStorage.getItem('dc-sort') || 'nameAsc',
   filterGender: localStorage.getItem('dc-filter-gender') || '',
-  filterKhuPho: localStorage.getItem('dc-filter-khupho') || '',
+  filterAddr: JSON.parse(localStorage.getItem('dc-filter-addr') || '{}'),
   theme: localStorage.getItem('dc-theme') || 'auto', busy: false
 };
 
@@ -1160,9 +1196,13 @@ function filteredResidents(query) {
   var list = state.residents.filter(function (p) {
     if (!matches(p, query == null ? state.query : query)) return false;
     if (state.filterGender && text(p.gioiTinh) !== state.filterGender) return false;
-    if (state.filterKhuPho) {
-      var a = p.diaChi && p.diaChi.ThuongTru ? p.diaChi.ThuongTru : {};
-      if (text(a.khuPho) !== state.filterKhuPho) return false;
+    var addrTypes = ['ThuongTru','TamTru','NoiOHienNay'];
+    for (var ti = 0; ti < addrTypes.length; ti++) {
+      var f = state.filterAddr[addrTypes[ti]] || {};
+      var a = p.diaChi && p.diaChi[addrTypes[ti]] ? p.diaChi[addrTypes[ti]] : {};
+      var levels = ['cuThe','khuPho','phuong','tinh'];
+      for (var li = 0; li < levels.length; li++)
+        if (f[levels[li]] && text(a[levels[li]]) !== f[levels[li]]) return false;
     }
     return true;
   });
@@ -1213,15 +1253,25 @@ function filteredResidents(query) {
   else list.sort(byName);
   return list;
 }
-function khuPhoOptions() {
-  var set = {};
+function addrOptions(type, level) {
+  var counts = {};
   state.residents.forEach(function (p) {
-    var a = p.diaChi && p.diaChi.ThuongTru ? p.diaChi.ThuongTru : {};
-    if (text(a.khuPho)) set[text(a.khuPho)] = true;
+    var a = p.diaChi && p.diaChi[type] ? p.diaChi[type] : {};
+    var v = text(a[level]);
+    if (v) counts[v] = (counts[v] || 0) + 1;
   });
-  return Object.keys(set).sort(function (a, b) {
+  return Object.keys(counts).sort(function (a, b) {
     return a.localeCompare(b, 'vi', { numeric: true });
-  });
+  }).map(function (v) { return { value: v, label: v, count: counts[v] }; });
+}
+function filteringActive() {
+  if (state.filterGender) return true;
+  var types = ['ThuongTru','TamTru','NoiOHienNay'];
+  for (var i = 0; i < types.length; i++) {
+    var f = state.filterAddr[types[i]] || {};
+    if (f.cuThe || f.khuPho || f.phuong || f.tinh) return true;
+  }
+  return false;
 }
 function rerenderCtx(ctx) {
   if (ctx === 'sos') return renderSos();
@@ -1257,18 +1307,83 @@ function toggleSortHousehold() {
   applySort(state.sort === 'householdAgeDesc' || state.sort === 'household'
     ? 'householdAgeAsc' : 'householdAgeDesc');
 }
-function applyFilter() {
-  state.filterGender = $('fGender').value;
-  state.filterKhuPho = $('fKhuPho').value;
+function saveFilter() {
   localStorage.setItem('dc-filter-gender', state.filterGender);
-  localStorage.setItem('dc-filter-khupho', state.filterKhuPho);
+  localStorage.setItem('dc-filter-addr', JSON.stringify(state.filterAddr));
   state.page = 1; rerenderCtx(state.panelCtx);
 }
 function clearFilter() {
-  state.filterGender = ''; state.filterKhuPho = '';
+  state.filterGender = ''; state.filterAddr = {};
   localStorage.removeItem('dc-filter-gender');
-  localStorage.removeItem('dc-filter-khupho');
+  localStorage.removeItem('dc-filter-addr');
   state.page = 1; rerenderCtx(state.panelCtx);
+}
+var pickerPick = null, pickerOptions = [], pickerCurrent = '';
+function openPicker(title, options, current, onPick) {
+  closePicker();
+  pickerOptions = options; pickerCurrent = current || ''; pickerPick = onPick;
+  var wrap = document.createElement('div');
+  wrap.className = 'picker'; wrap.id = 'picker';
+  wrap.innerHTML = '<div class="picker-box" role="dialog" aria-modal="true">' +
+    '<div class="picker-title">' + esc(title) + '</div>' +
+    (options.length > 8
+      ? '<input class="picker-search" type="search" placeholder="Tìm…" ' +
+        'oninput="renderPickerList(this.value)">' : '') +
+    '<div class="picker-list" id="pickerList"></div>' +
+    '<button type="button" class="picker-cancel" onclick="closePicker()">Huỷ</button></div>';
+  wrap.addEventListener('click', function (e) { if (e.target === wrap) closePicker(); });
+  document.body.appendChild(wrap);
+  renderPickerList('');
+}
+function renderPickerList(q) {
+  var el = $('pickerList'); if (!el) return;
+  var needle = noAccent(q || '');
+  var list = pickerOptions.filter(function (o) {
+    return !needle || noAccent(o.label).indexOf(needle) !== -1;
+  });
+  el.innerHTML = list.length ? list.map(function (o) {
+    var on = o.value === pickerCurrent;
+    return '<button type="button" class="ios-row picker-row" onclick="pickOption(\'' +
+      esc(o.value).replace(/'/g, "\\'") + '\')">' +
+      '<span class="row-title">' + esc(o.label) + '</span>' +
+      (o.count != null ? '<span class="row-status">' + o.count + '</span>' : '') +
+      '<span class="picker-check">' + (on ? '✓' : '') + '</span></button>';
+  }).join('') : '<div class="empty">Không tìm thấy</div>';
+}
+function pickOption(value) {
+  var fn = pickerPick;
+  closePicker();
+  if (fn) fn(value);
+}
+function closePicker() {
+  var el = $('picker'); if (el && el.parentNode) el.parentNode.removeChild(el);
+  pickerPick = null;
+}
+function openGenderFilter() {
+  var counts = {};
+  state.residents.forEach(function (p) {
+    var g = text(p.gioiTinh); if (g) counts[g] = (counts[g] || 0) + 1;
+  });
+  openPicker('Giới tính',
+    [{ value: '', label: 'Tất cả', count: state.residents.length }].concat(
+      ['Nam','Nữ','Khác'].map(function (g) {
+        return { value: g, label: g, count: counts[g] || 0 };
+      })),
+    state.filterGender,
+    function (v) { state.filterGender = v; saveFilter(); });
+}
+function openAddrFilter(type, typeLabel, level, levelLabel) {
+  var cur = (state.filterAddr[type] || {})[level] || '';
+  openPicker(typeLabel + ' · ' + levelLabel,
+    [{ value: '', label: 'Tất cả', count: state.residents.length }]
+      .concat(addrOptions(type, level)),
+    cur,
+    function (v) {
+      state.filterAddr[type] = state.filterAddr[type] || {};
+      if (v) state.filterAddr[type][level] = v;
+      else delete state.filterAddr[type][level];
+      saveFilter();
+    });
 }
 function setListSort(ctx, value) {
   state.listSort[ctx] = value;
@@ -1315,19 +1430,26 @@ function panelHtml() {
   }
   if (state.panel === 'filter') {
     if (residentCtx) {
-      var genders = ['', 'Nam', 'Nữ', 'Khác'];
-      return '<div class="card form-card panel-card">' +
-        '<label class="field"><span>Giới tính</span><select id="fGender" onchange="applyFilter()">' +
-        genders.map(function (g) {
-          return '<option value="' + esc(g) + '" ' + (state.filterGender === g ? 'selected' : '') + '>' +
-            (g || 'Tất cả') + '</option>';
-        }).join('') + '</select></label>' +
-        '<label class="field"><span>Thôn/Tổ dân phố thường trú</span><select id="fKhuPho" onchange="applyFilter()">' +
-        '<option value="">Tất cả</option>' +
-        khuPhoOptions().map(function (k) {
-          return '<option ' + (state.filterKhuPho === k ? 'selected' : '') + '>' + esc(k) + '</option>';
-        }).join('') + '</select></label>' +
-        '<button class="btn btn-light clear-filter" onclick="clearFilter()">Xoá lọc</button></div>';
+      var fRow = function (label, value, fn) {
+        return '<button type="button" class="ios-row filter-row" onclick="' + fn + '">' +
+          '<span class="row-title">' + esc(label) + '</span>' +
+          '<span class="row-status' + (value ? ' set' : '') + '">' +
+          esc(value || 'Tất cả') + '</span><span class="chev">›</span></button>';
+      };
+      var html = '<div class="card group-card panel-card filter-panel">' +
+        '<div class="filter-group">Giới tính</div>' +
+        fRow('Giới tính', state.filterGender, 'openGenderFilter()');
+      [['ThuongTru','Thường trú'],['TamTru','Tạm trú'],['NoiOHienNay','Nơi ở hiện nay']]
+        .forEach(function (t) {
+          html += '<div class="filter-group">' + t[1] + '</div>';
+          ADDR_LEVELS.forEach(function (l) {
+            var v = (state.filterAddr[t[0]] || {})[l[0]] || '';
+            html += fRow(l[1], v, "openAddrFilter('" + t[0] + "','" + t[1] +
+              "','" + l[0] + "','" + l[1] + "')");
+          });
+        });
+      return html +
+        '<button class="btn btn-light filter-clear" onclick="clearFilter()">Xoá lọc</button></div>';
     }
     var opts = ctx === 'feature'
       ? [['','Tất cả'],['doc','Giấy tờ'],['sos','Khẩn cấp']]
@@ -1344,7 +1466,7 @@ function panelHtml() {
 }
 function renderSearch() {
   header('Tìm kiếm');
-  var filtering = state.filterGender || state.filterKhuPho;
+  var filtering = filteringActive();
   $('main').innerHTML = '<div class="search-row float-search">' +
     '<input class="search" id="q" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
     esc(state.query) + '" oninput="state.query=this.value;state.page=1;renderList()">' +
@@ -1723,7 +1845,7 @@ function renderSos() {
     '<div class="float-search">' + backInSearchHtml("state.screen=null;render()") +
     '<input class="search" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
     esc(state.sosQuery) + '" oninput="state.sosQuery=this.value;state.sosShown=100;document.getElementById(\'sosList\').innerHTML=sosListHtml()">' +
-    sortFilterIcons('sos', !!(state.filterGender || state.filterKhuPho)) + '</div>' + panelHtml() +
+    sortFilterIcons('sos', filteringActive()) + '</div>' + panelHtml() +
     '<div class="card sos-qr-card" id="sosQrCard">' + sosQrHtml(p) + '</div>' +
     sosWarnHtml() +
     '<div id="sosTabs">' + sosTabsHtml() + '</div>' +
@@ -1734,7 +1856,7 @@ function renderVneid() {
   $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.screen=null;render()") +
     '<input class="search" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
     esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidShown=100;renderVneidList()">' +
-    sortFilterIcons('vneid', !!(state.filterGender || state.filterKhuPho)) + '</div>' + panelHtml() +
+    sortFilterIcons('vneid', filteringActive()) + '</div>' + panelHtml() +
     '<div id="vlist"></div>';
   renderVneidList();
 }
@@ -1818,11 +1940,15 @@ function formField(p, def) {
     var options = (cfg.options || []).slice();
     var warn = value && options.indexOf(value) === -1
       ? '<div class="warn">Giá trị cũ “' + esc(value) + '” ngoài mục chọn. Chọn lại.</div>' : '';
-    return '<label class="field"><span>' + label + req + '</span>' +
-      '<select id="f_' + key + '"><option value=""></option>' +
-      options.map(function (o) {
-        return '<option ' + (o === value ? 'selected' : '') + '>' + esc(o) + '</option>';
-      }).join('') + '</select>' + warn + '</label>';
+    window._choiceOptions = window._choiceOptions || {};
+    window._choiceOptions[key] = options;
+    return '<div class="field" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
+      '<span style="flex:0 1 42%;font-size:17px">' + label + req + '</span>' +
+      '<input type="hidden" id="f_' + key + '" value="' + esc(value) + '">' +
+      '<button type="button" class="choice-btn" id="fbtn_' + key + '" ' +
+      'onclick="openFormChoice(\'' + key + '\',\'' + esc(label) + '\')">' +
+      '<span class="cv">' + esc(value || '—') + '</span><span class="chev">›</span></button>' +
+      warn + '</div>';
   }
   var type = 'text', extra = '';
   if (key === 'ngaySinh') type = 'date';
@@ -1831,6 +1957,20 @@ function formField(p, def) {
   if (/_viTri$/.test(key)) extra = ' placeholder="Link Maps hoặc toạ độ" autocapitalize="off" autocorrect="off"';
   return '<label class="field"><span>' + label + req + '</span>' +
     '<input id="f_' + key + '" type="' + type + '"' + extra + ' value="' + esc(value) + '"></label>';
+}
+function openFormChoice(key, label) {
+  var options = (window._choiceOptions || {})[key] || [];
+  var input = $('f_' + key);
+  openPicker(label,
+    [{ value: '', label: '—' }].concat(options.map(function (o) {
+      return { value: o, label: o };
+    })),
+    input ? input.value : '',
+    function (v) {
+      if (input) input.value = v;
+      var btn = $('fbtn_' + key);
+      if (btn) btn.querySelector('.cv').textContent = v || '—';
+    });
 }
 function renderForm() {
   var p = state.formId ? byId(state.formId) : null;
