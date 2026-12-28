@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=155">
+<link rel="manifest" href="manifest.webmanifest?v=156">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -740,6 +740,16 @@
   .picker-cancel{margin:10px 16px 0;width:calc(100% - 32px);border:0;border-radius:999px;
     padding:13px;font-size:17px;font-weight:700;background:rgba(120,120,128,.18);color:#007AFF}
   body.dark .picker-cancel{background:rgba(120,120,128,.30);color:#0A84FF}
+
+  /* v156 — vuốt ẩn bảng phụ sắp xếp/lọc */
+  .panel-card{transition:opacity 180ms ease,transform 180ms ease}
+  .panel-card.panel-hiding{opacity:0;transform:translateY(-10px);pointer-events:none}
+
+  /* v156 — bỏ khung ô nhập khi chọn/nhập toàn app */
+  input:focus,input:focus-visible,input:active,
+  textarea:focus,textarea:focus-visible,textarea:active,
+  select:focus,select:focus-visible,select:active{
+    outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
@@ -748,11 +758,11 @@
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=155"></script>
+<script src="qrcode.js?v=156"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '155-loc-dia-chi-4-cap';
+var VERSION = '156-vuot-an-bang-phu';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -785,8 +795,8 @@ var FIELDS = [
   ['noiOHienNay_viTri','Vị trí','Nơi ở hiện nay'],
   ['soHoKhau','Số hộ khẩu','Hộ khẩu'],['tenChuHo','Tên chủ hộ','Hộ khẩu'],
   ['mqhChuHo','Quan hệ với chủ hộ','Hộ khẩu'],
-  ['hoTenCha','Họ tên cha','Gia đình'],['hoTenMe','Họ tên mẹ','Gia đình'],
-  ['hoTenVoChong','Họ tên vợ/chồng','Gia đình']
+  ['hoTenCha','Họ và tên cha','Gia đình'],['hoTenMe','Họ và tên mẹ','Gia đình'],
+  ['hoTenVoChong','Họ và tên vợ/chồng','Gia đình']
 ];
 var OPTION_KEYS = ['gioiTinh','danToc','tonGiao','mqhChuHo',
   'thuongTru_khuPho','thuongTru_phuong','thuongTru_tinh',
@@ -1287,6 +1297,78 @@ function togglePanel(name, ctx) {
   state.panelCtx = ctx;
   rerenderCtx(ctx);
 }
+/* Bảng phụ sắp xếp/lọc đang hiện: vuốt danh sách/nội dung thì ẩn đi (toàn app).
+   Vuốt trong bảng Lọc dài vẫn cuộn bảng; chỉ ẩn khi vuốt quá đầu/cuối bảng. */
+var panelSwipe = null, panelSwipeAt = 0, panelSwipeHidden = false, panelSwipeEnd = null;
+function hidePanelBySwipe() {
+  if (!state.panel) return;
+  var was = state.panel, ctx = state.panelCtx;
+  state.panel = null;
+  panelSwipe = null;
+  panelSwipeHidden = true;
+  panelSwipeAt = Date.now();
+  if (typeof edgeSwipe !== 'undefined') edgeSwipe = null;
+  var el = document.querySelector('.panel-card');
+  if (el) {
+    el.classList.add('panel-hiding');
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 190);
+  }
+  document.querySelectorAll('.icon-btn').forEach(function (btn) {
+    var label = btn.getAttribute('aria-label');
+    if (was === 'sort' && label === 'Sắp xếp') btn.classList.remove('on');
+    if (was === 'filter' && label === 'Lọc') {
+      var keep = ['search','sos','vneid'].indexOf(ctx) !== -1
+        ? filteringActive() : !!state.listFilter[ctx];
+      if (!keep) btn.classList.remove('on');
+    }
+  });
+}
+document.addEventListener('touchstart', function (e) {
+  panelSwipe = null;
+  if (!state.panel || document.querySelector('.picker')) return;
+  var t = e.touches && e.touches[0]; if (!t) return;
+  var target = e.target;
+  if (target.closest && target.closest('.float-search')) return;
+  var panel = target.closest ? target.closest('.panel-card') : null;
+  panelSwipe = { x: t.clientX, y: t.clientY, panel: panel,
+    top: panel ? panel.scrollTop : 0 };
+}, { passive: true });
+document.addEventListener('touchmove', function (e) {
+  if (!panelSwipe || !state.panel) return;
+  var t = e.touches && e.touches[0]; if (!t) return;
+  var dx = t.clientX - panelSwipe.x, dy = t.clientY - panelSwipe.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
+  var panel = panelSwipe.panel;
+  if (panel && panel.classList.contains('filter-panel')) {
+    var atTop = panelSwipe.top <= 0;
+    var atBottom = panelSwipe.top + panel.clientHeight >= panel.scrollHeight - 1;
+    var sideways = Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5;
+    if (!sideways && !((dy > 28 && atTop) || (dy < -28 && atBottom))) return;
+  }
+  hidePanelBySwipe();
+}, { passive: true });
+document.addEventListener('touchend', function (e) {
+  panelSwipe = null;
+  if (panelSwipeHidden) {
+    panelSwipeHidden = false; panelSwipeAt = Date.now();
+    var t = e.changedTouches && e.changedTouches[0];
+    panelSwipeEnd = t ? { x: t.clientX, y: t.clientY } : null;
+  }
+}, { passive: true });
+document.addEventListener('touchcancel', function () { panelSwipe = null; }, { passive: true });
+document.addEventListener('wheel', function (e) {
+  if (!state.panel || document.querySelector('.picker')) return;
+  if (e.target.closest && e.target.closest('.panel-card,.float-search')) return;
+  if (Math.abs(e.deltaY) + Math.abs(e.deltaX) > 4) hidePanelBySwipe();
+}, { passive: true });
+document.addEventListener('click', function (e) {
+  if (!panelSwipeAt || Date.now() - panelSwipeAt >= 400) return;
+  var near = panelSwipeEnd &&
+    Math.abs(e.clientX - panelSwipeEnd.x) < 48 &&
+    Math.abs(e.clientY - panelSwipeEnd.y) < 48;
+  panelSwipeAt = 0; panelSwipeEnd = null;
+  if (near) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 function sortFilterIcons(ctx, filtering) {
   var on = state.panelCtx === ctx;
   return '<button class="icon-btn' + (on && state.panel === 'sort' ? ' on' : '') +
@@ -1560,9 +1642,9 @@ function detailGroups(p) {
   add(g, 'tenChuHo', 'Tên chủ hộ', p.tenChuHo);
   add(g, 'mqhChuHo', 'Quan hệ với chủ hộ', p.mqhChuHo);
   g = group('Gia đình');
-  add(g, 'hoTenCha', 'Họ tên cha', p.hoTenCha);
-  add(g, 'hoTenMe', 'Họ tên mẹ', p.hoTenMe);
-  add(g, 'hoTenVoChong', 'Họ tên vợ/chồng', p.hoTenVoChong);
+  add(g, 'hoTenCha', 'Họ và tên cha', p.hoTenCha);
+  add(g, 'hoTenMe', 'Họ và tên mẹ', p.hoTenMe);
+  add(g, 'hoTenVoChong', 'Họ và tên vợ/chồng', p.hoTenVoChong);
   return groups.filter(function (x) { return x.rows.length; });
 }
 function mapsHref(v) {
@@ -1987,7 +2069,7 @@ function renderForm() {
     '<input type="file" accept="image/*" hidden onchange="pickPhoto(this)"></label>' +
     '<button type="button" class="btn btn-light" id="photoDel" onclick="removePhoto()" ' +
     (state.formPhoto ? '' : 'style="display:none"') + '>Xoá ảnh</button></div></div>' +
-    '<div class="card form-card"><label class="field"><span>Họ tên *</span>' +
+    '<div class="card form-card"><label class="field"><span>Họ và tên *</span>' +
     '<input id="f_hoTen" value="' + esc(p ? p.hoTen : '') + '"></label></div>';
   groups.forEach(function (g) {
     var fields = FIELDS.filter(function (d) { return d[2] === g; })
@@ -2077,7 +2159,7 @@ function collectForm() {
 function savePerson() {
   if (state.busy) return;
   var data = collectForm();
-  if (!data.hoTen) { $('formWarn').textContent = 'Chưa nhập họ tên.'; return; }
+  if (!data.hoTen) { $('formWarn').textContent = 'Chưa nhập họ và tên.'; return; }
   state.busy = true;
   $('saveBtn').disabled = true; $('saveBtn').textContent = 'Đang lưu…';
   $('formWarn').textContent = '';
