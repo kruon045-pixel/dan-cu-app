@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=153">
+<link rel="manifest" href="manifest.webmanifest?v=154">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -712,11 +712,11 @@
 <main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=153"></script>
+<script src="qrcode.js?v=154"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '153-theo-ho-gia-tre';
+var VERSION = '154-tuoi-gia-tre-sos-thu-mo';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -772,7 +772,7 @@ var state = {
   tab: 'search', screen: null, residents: [], settings: {},
   query: '', vneidQuery: '', shown: 100, vneidShown: 100, page: 1, perPage: 100,
   detailId: null, formId: undefined, settingsSection: null, fieldKey: null,
-  sosId: null, sosShown: 100, sosQuery: '', sosTab: 'chua', sosSaving: {}, featureQuery: '', settingsQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
+  sosId: null, sosOpen: true, sosShown: 100, sosQuery: '', sosTab: 'chua', sosSaving: {}, featureQuery: '', settingsQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
   listSort: JSON.parse(localStorage.getItem('dc-list-sort') || '{}'),
   listFilter: JSON.parse(localStorage.getItem('dc-list-filter') || '{}'),
   sort: localStorage.getItem('dc-sort') || 'nameAsc',
@@ -1299,7 +1299,7 @@ function panelHtml() {
       var ageOn = state.sort === 'ageAsc' || state.sort === 'ageDesc';
       return '<div class="card group-card panel-card">' +
         panelRow('Tên', state.sort === 'nameDesc' ? 'Z→A' : 'A→Z', nameOn, 'toggleSortName()') +
-        panelRow('Tuổi', state.sort === 'ageDesc' ? 'Giảm dần' : 'Tăng dần', ageOn, 'toggleSortAge()') +
+        panelRow('Tuổi', state.sort === 'ageDesc' ? 'Già → trẻ' : 'Trẻ → già', ageOn, 'toggleSortAge()') +
         panelRow('Theo hộ', state.sort === 'householdAgeAsc' ? 'Chủ hộ đầu · Trẻ → già' : 'Chủ hộ đầu · Già → trẻ', state.sort.indexOf('household') === 0, 'toggleSortHousehold()') +
         '</div>';
     }
@@ -1589,11 +1589,12 @@ function sosQrHtml(p) {
 }
 function selectSos(id) {
   var p = byId(id); if (!p) return;
-  state.sosId = id;
+  if (state.sosId === id) state.sosOpen = !state.sosOpen;
+  else { state.sosId = id; state.sosOpen = true; }
   $('sosQrCard').innerHTML = sosQrHtml(p);
   var rows = document.querySelectorAll('.sos-row');
   rows.forEach(function (r) {
-    var on = r.getAttribute('data-id') === id;
+    var on = r.getAttribute('data-id') === id && state.sosOpen;
     r.classList.toggle('on', on);
     var main = r.querySelector('.sos-row-main');
     if (main) main.setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -1690,7 +1691,7 @@ function sosListHtml() {
   return list.slice(0, state.sosShown).map(function (p, i) {
     var meta = personMeta(p);
     var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
-    var on = p.id === state.sosId;
+    var on = p.id === state.sosId && state.sosOpen;
     var addr = joinedAddr(p, 'ThuongTru');
     var detail = '<span class="line">Hộ gia đình: <b>' +
         esc(dash(p.tenChuHo)) + '</b></span>' +
