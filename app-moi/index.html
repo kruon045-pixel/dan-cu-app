@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=145">
+<link rel="manifest" href="manifest.webmanifest?v=146">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -530,7 +530,9 @@
   .ov-col-bars{height:168px;display:flex;align-items:flex-end;justify-content:center;gap:4px;
     border-bottom:1px solid rgba(60,60,67,.25)}
   body.dark .ov-col-bars{border-bottom-color:rgba(255,255,255,.25)}
-  .ov-bar{width:20px;border-radius:6px 6px 0 0;position:relative;min-height:0}
+  .ov-bar{width:34px;border-radius:7px 7px 0 0;position:relative;min-height:0;overflow:visible;display:flex;flex-direction:column;justify-content:flex-end}
+  .ov-seg{width:100%;flex:none}
+  .ov-seg.top{border-radius:7px 7px 0 0}
   .ov-bar span{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);
     font-size:11px;font-weight:700;color:#3A3A3C;white-space:nowrap}
   body.dark .ov-bar span{color:#D1D1D6}
@@ -594,11 +596,11 @@
 <main id="main"><div class="empty">Đang tải…</div></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
-<script src="qrcode.js?v=145"></script>
+<script src="qrcode.js?v=146"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '145-overview-drag-sort-name';
+var VERSION = '146-stacked-bar-drag-sort-name';
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -887,16 +889,18 @@ function renderOverview() {
     return a.localeCompare(b, 'vi', { numeric:true });
   });
   var maxKhu = khuNames.reduce(function (mx, k) {
-    return Math.max(mx, byKhu[k].thuong, byKhu[k].tam);
+    return Math.max(mx, byKhu[k].thuong + byKhu[k].tam);
   }, 0) || 1;
   var cols = khuNames.map(function (k) {
-    var v = byKhu[k];
-    var h1 = Math.round(v.thuong * 132 / maxKhu);
-    var h2 = Math.round(v.tam * 132 / maxKhu);
+    var v = byKhu[k], tot = v.thuong + v.tam;
+    var hTot = Math.round(tot * 132 / maxKhu);
+    var hTam = tot ? Math.round(hTot * v.tam / tot) : 0;
+    var hThuong = hTot - hTam;
     return '<div class="ov-col"><div class="ov-col-bars">' +
-      '<div class="ov-bar" style="height:' + h1 + 'px;background:#007AFF"><span>' + fmtNum(v.thuong) + '</span></div>' +
-      '<div class="ov-bar" style="height:' + h2 + 'px;background:#FF9500"><span>' + fmtNum(v.tam) + '</span></div>' +
-      '</div><div class="ov-col-lab">' + esc(k) + '</div></div>';
+      '<div class="ov-bar" style="height:' + hTot + 'px"><span>' + fmtNum(tot) + '</span>' +
+        (hTam ? '<div class="ov-seg top" style="height:' + hTam + 'px;background:#FF9500"></div>' : '') +
+        (hThuong ? '<div class="ov-seg' + (hTam ? '' : ' top') + '" style="height:' + hThuong + 'px;background:#007AFF"></div>' : '') +
+      '</div></div><div class="ov-col-lab">' + esc(k) + '</div></div>';
   }).join('');
   var blocks = {
     kpi: '<div class="ov-kpis">' +
