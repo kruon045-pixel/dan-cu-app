@@ -3011,6 +3011,37 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
     white-space:normal;overflow:visible;text-overflow:clip;
     overflow-wrap:anywhere;text-wrap:balance}
   .my-account-chip .chev{flex:none;margin-left:0;font-size:20px;line-height:1}
+  /* v270 — VNeID sửa dứt điểm theo ảnh máy thật: cột tên dính trái
+     bề rộng cố định 186, cột giấy tờ 58, ô tích 44 trọn vẹn cả Gọn
+     lẫn Đầy đủ; nội dung cột tên không tràn sang ô tích; cuộn ngang
+     bắt khớp từng cột giấy tờ nên khi dừng cuộn không ô nào bị cột
+     tên cắt nửa. */
+  .vneid-matrix{min-width:0;width:133.334%}
+  .vm-row{grid-template-columns:3fr repeat(5,1fr)}
+  .vneid-matrix-wrap{scroll-snap-type:x mandatory;scroll-padding-left:50%;
+    scrollbar-width:none}
+  .vneid-matrix-wrap::-webkit-scrollbar{display:none}
+  .vm-cell,.vm-col-head{scroll-snap-align:start;scroll-snap-stop:always}
+  .vm-name-cell{width:auto;max-width:none;overflow:hidden;
+    padding:10px 10px 10px 14px;
+    box-shadow:inset -1px 0 0 rgba(60,60,67,.18),6px 0 10px -8px rgba(0,0,0,.35)}
+  body.dark .vm-name-cell{
+    box-shadow:inset -1px 0 0 rgba(255,255,255,.18),6px 0 10px -8px rgba(0,0,0,.8)}
+  .vm-name-cell{align-self:stretch;display:flex;align-items:flex-start}
+  .vm-head .vm-name-cell{align-items:center}
+  .vm-person{gap:7px}
+  .vm-person .stt{width:26px;flex:none;text-align:right;
+    font-variant-numeric:tabular-nums}
+  .vm-person-main{overflow:hidden}
+  .vm-person-name{overflow-wrap:break-word;text-wrap:balance}
+  .vm-meta-line{white-space:normal;overflow-wrap:break-word;
+    text-wrap:balance}
+  .vm-person-extra,.vm-extra-line{overflow-wrap:break-word;
+    text-wrap:balance}
+  .vm-doc,[data-list-view-mode="compact"] .vm-doc{width:44px;height:44px;flex:none}
+  @media (min-width:700px){.vneid-matrix{min-width:0;width:auto}
+    .vm-row{grid-template-columns:minmax(260px,1fr) repeat(5,76px)}
+    .vneid-matrix-wrap{scroll-snap-type:none;scroll-padding-left:0}}
 </style>
 </head>
 <body>
@@ -3024,7 +3055,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '269-tai-ngam-sau-dang-nhap';
+var VERSION = '270-vneid-ma-tran-khong-de-o-tich';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3992,8 +4023,7 @@ var PAGE_INFO = {
   import:['Nhập dữ liệu',['Chọn file Excel/CSV, dòng đầu là tiêu đề cột (Họ và tên, Số căn cước…).','Người nhập vào Cần xác minh, chưa vào dữ liệu chính — bấm thẻ xem/chỉnh, đúng rồi xác nhận.','Chỉ thêm mới — xác nhận đúng mới vào dữ liệu chính.']],
   maps:['Bản đồ Geoapify',['Geoapify gói miễn phí, không cần thẻ.','Chưa có khóa, app dùng bản đồ mở như hiện tại.']],
   household:['Hộ gia đình',['Chỉ chọn được nhân khẩu chưa thuộc hộ làm chủ hộ mới.','Tên Hộ gia đình lấy Họ và tên của chủ hộ.','Đổi chủ hộ: chủ hộ cũ để trống Quan hệ với chủ hộ và hiện cảnh báo.','Đổi số hộ cập nhật mọi nhân khẩu.','Chưa thuộc hộ: Quan hệ để trống và hiện cảnh báo.','Phần hộ chỉ admin hoặc cộng tác viên được cấp quyền Sửa hộ gia đình mới sửa được.']],
-  account:['Tài khoản',['Dữ liệu Cần xác minh mới nhập: cộng tác viên có quyền xác minh luôn xem/chỉnh để đưa về địa bàn.']],
-  vneid:['VNeID',['Bấm ô để tích/bỏ tích giấy tờ đã tích hợp.','Cột tên dính trái khi cuộn ngang trên máy hẹp.']]
+  account:['Tài khoản',['Dữ liệu Cần xác minh mới nhập: cộng tác viên có quyền xác minh luôn xem/chỉnh để đưa về địa bàn.']]
 };
 function infoBtnHtml(key) {
   return '<button type="button" class="warn-info-btn page-info-btn" data-info="' + key +
@@ -7493,8 +7523,7 @@ function renderVneidList() {
     }).join('') + '</div>';
   var rows = list.slice(start, start + state.perPage).map(function (p, i) {
     var meta = [text(p.cccd) ? cccdText(p.cccd) : '',
-      [dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) || text(p.namSinh),
-       ageOf(p)].filter(Boolean).join(' · ')].filter(Boolean)
+      dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) || text(p.namSinh)].filter(Boolean)
       .map(function (x) { return '<span class="vm-meta-line">' + esc(x) + '</span>'; }).join('');
     var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
     return '<div class="vm-row"><div class="vm-name-cell">' +
