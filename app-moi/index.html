@@ -14,6 +14,10 @@
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- v199: tải trước icon Chức năng (120x120, ~5-6KB/icon) song song lúc mở app,
+     service worker giữ cache nên các lần sau hiện ngay, không chớp/pop-in -->
+<link rel="preload" as="image" href="vneid-icon.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="sos-icon.jpg" fetchpriority="high">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -316,9 +320,9 @@
   /* v121 — Chức năng: icon logo App Store */
   .feature-row{gap:12px;min-height:64px;padding:10px 16px}
   .feature-row+.feature-row::before{left:68px}
-  .app-icon{width:40px;height:40px;border-radius:10px;flex:none;display:block;
-    border:1px solid rgba(60,60,67,.22);box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.5)}
-  body.dark .app-icon{border-color:rgba(255,255,255,.28)}
+  .app-icon{width:40px;height:40px;border-radius:10px;flex:none;display:block;object-fit:cover;
+    background:#ffffff;border:1px solid rgba(60,60,67,.22);box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.5)}
+  body.dark .app-icon{background:#1c1c1c;border-color:rgba(255,255,255,.28)}
   .feature-row .row-title{line-height:1.3}
 
   /* v122 — thu khoảng trắng trên tối đa an toàn, mọi tab */
@@ -1040,7 +1044,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '198-ho-gia-dinh';
+var VERSION = '199-icon-vneid-sos';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1073,6 +1077,16 @@ var VERSION = '198-ho-gia-dinh';
       .catch(function () {});
   } catch (e) {}
 })();
+/* v199: giải mã sẵn icon VNeID/SOS ngay lúc mở app (file local 120x120,
+   preload trong head + service worker cache-first) để vào Chức năng là
+   icon đã sẵn trong bộ nhớ, không chớp trắng/pop-in khi chuyển tab. */
+['vneid-icon.jpg', 'sos-icon.jpg'].forEach(function (src) {
+  try {
+    var im = new Image();
+    im.src = src;
+    if (im.decode) im.decode().catch(function () {});
+  } catch (e) {}
+});
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
@@ -2422,7 +2436,7 @@ function featureListHtml() {
   if (!items.length) return '<div class="empty">Không tìm thấy chức năng nào</div>';
   return '<div class="card group-card">' + items.map(function (it) {
     return '<button class="ios-row feature-row" onclick="state.screen=\'' + it[0] + '\';render();window.scrollTo(0,0)">' +
-      '<img class="app-icon" src="' + it[1] + '" alt="">' +
+      '<img class="app-icon" src="' + it[1] + '" alt="" width="40" height="40" decoding="sync" fetchpriority="high">' +
       '<span class="row-title">' + it[2] + '</span>' +
       (it[3] ? '<span class="row-status">' + it[3] + '</span>' : '') +
       '<span class="chev">›</span></button>';
