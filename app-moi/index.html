@@ -1543,8 +1543,8 @@ body.dark .addr-label{color:#AEAEB2}
     box-shadow:0 4px 16px rgba(15,23,42,.12)}
   body.dark .pager-dock .pager{background:#1C1C1E;
     border-color:rgba(255,255,255,.26);box-shadow:0 4px 16px rgba(0,0,0,.5)}
-  body.has-pager-dock main{padding-bottom:calc(152px + var(--nav-bottom))}
-  body.has-pager-dock .sos-wrap{bottom:calc(140px + var(--nav-bottom))}
+  body.has-pager-dock main{padding-bottom:calc(128px + var(--nav-bottom))}
+  body.has-pager-dock .sos-wrap{bottom:calc(128px + var(--nav-bottom))}
   body.has-pager-dock .to-top{bottom:calc(142px + var(--nav-bottom))}
   body.has-pager-dock .toast{bottom:calc(142px + var(--nav-bottom))}
   /* v215b — mẫu B: bỏ vòng số thứ tự, số trần xám trung tính căn phải
@@ -1571,6 +1571,14 @@ body.dark .addr-label{color:#AEAEB2}
   }
   .float-search .back-in svg{width:21px;height:21px}
   .pager-dock .pager{height:40px;border-radius:999px;padding:5px 6px 5px 14px}
+  /* v218 — thanh trang trong danh sách Tìm kiếm/Quản lý cùng dáng */
+  #main .pager{height:40px;box-sizing:border-box;border-radius:999px;padding:5px 6px 5px 14px;background:#FFFFFF;backdrop-filter:none;-webkit-backdrop-filter:none}
+  body.dark #main .pager{background:#1C1C1E}
+  #main .pager .pg{min-width:28px;height:28px;font-size:14px}
+  /* v218b — khoảng khối đều 10px: danh sách SOS→thanh trang 22→10,
+     cuối danh sách VNeID/Cảnh báo→thanh trang và Tìm kiếm/Quản lý
+     thanh trang→menu dưới cùng 10 như các khối phía trên */
+  body.has-inline-pager main{padding-bottom:calc(68px + var(--nav-bottom))}
   .pager-dock .pg{min-width:28px;height:28px;font-size:14px}
   .actions .btn{white-space:nowrap}
   /* v216 — giao diện Kiểm tra bỏ icon Kiểm tra QR thừa trên thanh trên:
@@ -1590,7 +1598,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '217-load-chi-chu-icon-qr';
+var VERSION = '218-thanh-trang-tim-kiem-quan-ly-nhu-cu';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2482,7 +2490,7 @@ function goTab(tab) {
   }
 }
 function render() {
-  applyTheme(); renderNav(); setPagerDock('');
+  applyTheme(); renderNav(); setPagerDock(''); document.body.classList.remove('has-inline-pager');
   if (state.screen === 'detail') return renderDetail();
   if (state.screen === 'form') return renderForm();
   if (state.screen === 'vneid') return renderVneid();
@@ -3150,14 +3158,17 @@ function goPage(n) {
 function renderList() {
   var list = filteredResidents();
   var el = $('list'); if (!el) return;
-  setPagerDock(pagerHtml(list.length));
-  if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; return; }
+  setPagerDock('');
+  document.body.classList.toggle('has-inline-pager', !!list.length);
+  if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; toTopPagerCheck(); return; }
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.page > pages) state.page = pages;
   var start = (state.page - 1) * state.perPage;
-  el.innerHTML = list.slice(start, start + state.perPage).map(function (p, i) {
+  el.innerHTML = (state.page > 1 ? pagerHtml(list.length, 'top') : '') +
+    list.slice(start, start + state.perPage).map(function (p, i) {
       return personCard(p, start + i, null, true);
-    }).join('');
+    }).join('') + pagerHtml(list.length, 'bottom');
+  toTopPagerCheck();
 }
 function openDetail(id) { state.detailId = id; state.screen = 'detail'; render(); window.scrollTo(0, 0); }
 function detailGroups(p) {
@@ -4538,14 +4549,17 @@ function hhPagerHtml(total, pos) {
 function renderHouseholdList() {
   var el = $('hhList'); if (!el) return;
   var list = filteredHouseholds();
-  setPagerDock(hhPagerHtml(list.length, 'bottom'));
-  if (!list.length) { el.innerHTML = '<div class="empty">Không có hộ nào</div>'; return; }
+  setPagerDock('');
+  document.body.classList.toggle('has-inline-pager', !!list.length);
+  if (!list.length) { el.innerHTML = '<div class="empty">Không có hộ nào</div>'; toTopPagerCheck(); return; }
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.hhPage > pages) state.hhPage = pages;
   var start = (state.hhPage - 1) * state.perPage;
-  el.innerHTML = list.slice(start, start + state.perPage).map(function (h, i) {
+  el.innerHTML = (state.hhPage > 1 ? hhPagerHtml(list.length, 'top') : '') +
+    list.slice(start, start + state.perPage).map(function (h, i) {
       return householdCard(h, start + i);
-    }).join('');
+    }).join('') + hhPagerHtml(list.length, 'bottom');
+  toTopPagerCheck();
 }
 function goHouseholdPage(n) {
   state.hhPage = n; renderHouseholdList();
@@ -6727,9 +6741,16 @@ document.addEventListener('touchend', function (e) {
    hiện trọn bấm được; cuộn lên khỏi vùng nút thì hiện lại như cũ. */
 var toTopLastY = 0, toTopTarget = null;
 function pagerTouchesToTop() {
-  /* v215: thanh trang cố định riêng, nút về đầu trang nâng nằm trên
-     thanh trang nên không còn che nhau. */
-  return false;
+  /* v218: Tìm kiếm/Quản lý thanh trang cuối danh sách như cũ — thanh
+     trang dưới chạm vùng nút về đầu trang thì nút tự ẩn (mẫu C @209).
+     SOS/VNeID/Cảnh báo thanh trang cố định riêng, nút nâng trên thanh. */
+  var pager = document.querySelector('#main .pager-bottom');
+  var btn = $('toTop');
+  if (!pager || !btn) return false;
+  var pr = pager.getBoundingClientRect();
+  var br = btn.getBoundingClientRect();
+  return pr.top < br.bottom + 8 && pr.bottom > br.top - 8 &&
+    pr.left < br.right + 8 && pr.right > br.left - 8;
 }
 function toTopPagerCheck() {
   requestAnimationFrame(function () {
