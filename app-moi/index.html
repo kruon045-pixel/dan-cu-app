@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=188">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -985,29 +985,39 @@ body.dark .addr-label{color:#AEAEB2}
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
 <button type="button" class="to-top" id="toTop" aria-label="Về đầu trang" onclick="goTop()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-<script src="qrcode.js?v=188"></script>
+<script src="qrcode.js"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '188-bo-canh-bao-chuc-nang';
-/* Tự nhận bản mới: máy còn giữ HTML cũ trong bộ nhớ đệm thì tải lại
-   đúng bản mới nhất một lần, không kẹt ở bản cũ. */
+var VERSION = '189-tu-len-ban-moi';
+/* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
+   - đường mở app trong manifest là "./" trơn, không ghim số bản;
+   - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
+   - mỗi lần mở đều đối chiếu VERSION trên máy chủ, có bản mới thì tự
+     tải lại một lần rồi trả địa chỉ về link gốc sạch. */
 (function () {
   try {
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    if (location.search) {
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        if (reg && reg.update) reg.update().catch(function () {});
+      }).catch(function () {});
+    }
     var cur = parseInt(VERSION, 10);
-    var key = 'dc-ver-check-' + VERSION;
-    if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, '1');
     fetch('index.html?check=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); })
       .then(function (t) {
         var m = t.match(/var VERSION = '([^']+)'/);
         if (!m) return;
         var next = parseInt(m[1], 10);
-        if (!isNaN(next) && !isNaN(cur) && next > cur) {
-          location.replace(location.pathname + '?v=' + next);
-        }
+        if (isNaN(next) || isNaN(cur) || next <= cur) return;
+        var key = 'dc-updated-to-' + next;
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+        location.replace(location.pathname + '?fresh=' + Date.now());
       })
       .catch(function () {});
   } catch (e) {}
