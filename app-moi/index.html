@@ -1789,7 +1789,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '233-lam-sach-3-chip';
+var VERSION = '234-tai-khoan-phan-quyen-2-nhom';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1918,7 +1918,9 @@ var state = {
   ticketOpenId: null, ticketBusy: {}, notifQuery: '',
   areas: [], noArea: false, approvalModes: null, approvalFeatures: [],
   approvalBusy: false, areaEditUser: null, areaEditSel: {}, areaQuery: '',
-  cleanTab: 'missing', cleanQuery: '', cleanPage: 1, cleanSort: 'nameAsc',
+  acctAddOpen: false, acctEditUser: null, acctListScroll: 0,
+  cleanTab: 'missing', cleanGroup: null, cleanHomeScroll: 0,
+  cleanQuery: '', cleanPage: 1, cleanSort: 'nameAsc',
   acctMineOnly: false, passFormOpen: false,
   cleanPreview: null, cleanBusy: false,
   pendingLocks: { residents: {}, households: {} }
@@ -2748,7 +2750,7 @@ var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'hhEditChuHoId','hhAddMode','hhAddResidentId','hhMemberId','hhMoveTargetId','hhMoveMqh',
   'hhListScroll','hhDetailScroll','detailReturn','journalQuery','journalPage',
   'journalFilter','journalSort','journalOpenId','journalMode','ticketOpenId',
-  'notifQuery','cleanTab','cleanQuery','cleanPage','cleanSort'];
+  'notifQuery','cleanTab','cleanGroup','cleanHomeScroll','cleanQuery','cleanPage','cleanSort'];
 var tabRestoreToken = 0;
 function cloneTabValue(v) {
   return (v === null || typeof v !== 'object') ? v : JSON.parse(JSON.stringify(v));
@@ -4096,7 +4098,9 @@ function featureListHtml() {
   }
   if (!items.length) return '<div class="empty">Không tìm thấy chức năng nào</div>';
   return '<div class="card group-card">' + items.map(function (it) {
-    return '<button class="ios-row feature-row" onclick="state.screen=\'' + it[0] + '\';render();window.scrollTo(0,0)">' +
+    return '<button class="ios-row feature-row" onclick="' +
+      (it[0] === 'cleaning' ? 'state.cleanGroup=null;' : '') +
+      'state.screen=\'' + it[0] + '\';render();window.scrollTo(0,0)">' +
       (it[1]
         ? '<img class="app-icon" src="' + it[1] + '" alt="" width="40" height="40" decoding="sync" fetchpriority="high">'
         : '<span class="app-icon" style="display:flex;align-items:center;justify-content:center;background:rgba(120,120,128,.14)">' +
@@ -4232,25 +4236,46 @@ function openCleanPerson(id) {
   state.detailId = id; state.screen = 'detail';
   render(); window.scrollTo(0, 0);
 }
-function setCleanTab(tab) {
-  state.cleanTab = tab; state.cleanPage = 1; state.cleanPreview = null;
+function openCleanGroup(tab) {
+  state.cleanHomeScroll = window.scrollY || 0;
+  state.cleanTab = tab; state.cleanGroup = tab;
+  state.cleanPage = 1; state.cleanPreview = null;
+  renderCleaning(); window.scrollTo(0, 0);
+}
+function closeCleanGroup() {
+  state.cleanGroup = null; state.cleanPreview = null;
   renderCleaning();
+  window.scrollTo(0, state.cleanHomeScroll || 0);
 }
 function renderCleaning() {
-  header('Làm sạch dữ liệu', "state.screen=null;render()");
   var lists = cleanLists();
-  if (['missing', 'dup', 'fresh'].indexOf(state.cleanTab) === -1)
-    state.cleanTab = 'missing';
-  var chips = [['missing', 'Thiếu thông tin', lists.missing.length],
-    ['dup', 'Trùng thông tin', lists.dupCount],
-    ['fresh', 'Nhân khẩu mới', lists.fresh.length]];
+  var groups = [['missing', 'Thiếu thông tin', lists.missing.length,
+      'Cư dân thiếu thông tin bắt buộc theo Cài đặt'],
+    ['dup', 'Trùng thông tin', lists.dupCount,
+      'Cư dân bị trùng, gom theo tiêu chí'],
+    ['fresh', 'Nhân khẩu mới', lists.fresh.length,
+      'Cư dân nhập từ file, chưa vào dữ liệu chính']];
+  if (!state.cleanGroup) {
+    /* v234 — 3 nhóm xếp dọc, bấm mở trang riêng từng nhóm. */
+    header('Làm sạch dữ liệu', "state.screen=null;render()");
+    $('main').innerHTML = '<div class="card group-card">' +
+      groups.map(function (g) {
+        return '<button class="ios-row" onclick="openCleanGroup(\'' + g[0] + '\')">' +
+          '<span style="flex:1;min-width:0;text-align:left">' +
+          '<span class="row-title" style="display:block">' + g[1] + '</span>' +
+          '<span class="row-sub" style="display:block">' + g[3] + '</span></span>' +
+          '<span class="row-status">' + g[2] + ' người</span>' +
+          '<span class="chev">›</span></button>';
+      }).join('') + '</div>';
+    return;
+  }
+  state.cleanTab = state.cleanGroup;
+  var cur = groups.filter(function (g) { return g[0] === state.cleanGroup; })[0];
+  header(cur ? cur[1] : 'Làm sạch dữ liệu', 'closeCleanGroup()');
   var notes = {
-    missing: 'Cư dân thiếu thông tin bắt buộc theo Cài đặt. ' +
-      'Nhấn để sửa, sửa xong tự mất khỏi danh sách.',
-    dup: 'Cư dân bị trùng, gom theo tiêu chí. ' +
-      'Nhấn từng người để so sánh, không tự xoá/gộp.',
-    fresh: 'Cư dân nhập từ file, chưa vào dữ liệu chính. ' +
-      'Nhấn để chỉnh hoá rồi xác minh.'
+    missing: 'Nhấn để sửa, sửa xong tự mất khỏi danh sách.',
+    dup: 'Nhấn từng người để so sánh, không tự xoá/gộp.',
+    fresh: 'Nhấn để chỉnh hoá rồi xác minh.'
   };
   var html = '<div class="float-search"><input class="search" type="search" ' +
     'placeholder="Tìm kiếm..." value="' + esc(state.cleanQuery) +
@@ -4258,13 +4283,6 @@ function renderCleaning() {
     '<button class="icon-btn" aria-label="Sắp xếp" onclick="state.cleanSort=' +
     '(state.cleanSort===\'nameAsc\'?\'nameDesc\':\'nameAsc\');renderCleaningList()">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l-3 3M17 7l3 3"/></svg></button></div>' +
-    '<div class="seg3 clean-seg" role="tablist">' +
-    chips.map(function (ch) {
-      return '<button type="button" role="tab" class="' +
-        (state.cleanTab === ch[0] ? 'on' : '') + '" aria-selected="' +
-        (state.cleanTab === ch[0]) + '" onclick="setCleanTab(\'' + ch[0] +
-        '\')">' + ch[1] + ' <span class="cnt">' + ch[2] + '</span></button>';
-    }).join('') + '</div>' +
     '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)">' +
     notes[state.cleanTab] + '</div>' +
     '<div id="cleanList"></div>';
@@ -6675,6 +6693,7 @@ function renderSettingsSection() {
     renderAccountPage(true); return;
   }
   if (section === 'account' || section === 'permissions') {
+    if (state.acctEditUser) { renderAcctEditPage(); return; }
     renderAccountPage(false); return;
   }
   if (section === 'approval') { renderApprovalSettings(); return; }
@@ -6853,37 +6872,55 @@ function renderApprovalSettings() {
     }, function (e) { toast(e.message || 'Không tải được cài đặt phê duyệt.'); });
     return;
   }
+  var names = {
+    residentAdd: ['Thêm người', 'Thêm cư dân mới'],
+    residentEdit: ['Sửa người', 'Đổi thông tin cư dân'],
+    householdCreate: ['Tạo hộ', 'Lập hộ gia đình mới'],
+    householdEdit: ['Sửa hộ', 'Đổi số hộ, đổi chủ hộ'],
+    householdMember: ['Nhân khẩu trong hộ', 'Thêm, chuyển hoặc rời hộ'],
+    vneid: ['VNeID', 'Tích giấy tờ đã có'],
+    sos: ['SOS Đã cài', 'Đánh dấu đã cài SOS'],
+    import: ['Nhập file', 'Nhập Excel hoặc CSV'],
+    verify: ['Xác minh người mới nhập', 'Đưa vào dữ liệu chính hoặc đề xuất loại bỏ'],
+    cleaning: ['Làm sạch dữ liệu', 'Sửa lỗi, chuẩn hoá thông tin']
+  };
+  /* v234 — mục phê duyệt phân loại theo tab. */
+  var tabGroups = [
+    ['Quản lý', ['residentAdd', 'residentEdit', 'householdCreate',
+      'householdEdit', 'householdMember']],
+    ['Chức năng', ['vneid', 'sos', 'cleaning', 'verify']],
+    ['Cài đặt', ['import']]
+  ];
+  var byKey = {};
+  state.approvalFeatures.forEach(function (f) { byKey[f.key] = f; });
+  var groupedKeys = {};
+  tabGroups.forEach(function (g) { g[1].forEach(function (k) { groupedKeys[k] = true; }); });
+  var rest = state.approvalFeatures.filter(function (f) { return !groupedKeys[f.key]; });
+  if (rest.length) tabGroups.push(['Khác', rest.map(function (f) { return f.key; })]);
+  var rowHtml = function (f) {
+    var mode = state.approvalModes[f.key] || 'pending';
+    var nm = names[f.key] || [f.label, ''];
+    return '<div class="ios-row"><span style="flex:1;min-width:0">' +
+      '<span class="row-title" style="display:block">' + esc(nm[0]) + '</span>' +
+      (nm[1] ? '<span class="row-sub" style="display:block">' + esc(nm[1]) + '</span>' : '') +
+      '</span>' +
+      '<select class="scope-sel" id="approval-' + f.key + '" ' +
+      (state.approvalBusy ? 'disabled' : '') + '>' +
+      '<option value="pending"' + (mode === 'pending' ? ' selected' : '') + '>Chờ duyệt</option>' +
+      '<option value="immediate"' + (mode === 'immediate' ? ' selected' : '') + '>Ghi ngay</option>' +
+      '</select></div>';
+  };
   $('main').innerHTML =
     '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)">' +
     'Chờ duyệt: cộng tác viên gửi phiếu, admin duyệt mới ghi. ' +
     'Ghi ngay: ghi trước, admin duyệt hoặc hoàn tác.</div>' +
     '<div class="warn" id="approvalWarn"></div>' +
-    '<div class="card group-card">' +
-    state.approvalFeatures.map(function (f) {
-      var mode = state.approvalModes[f.key] || 'pending';
-      var names = {
-        residentAdd: ['Thêm người', 'Thêm cư dân mới'],
-        residentEdit: ['Sửa người', 'Đổi thông tin cư dân'],
-        householdCreate: ['Tạo hộ', 'Lập hộ gia đình mới'],
-        householdEdit: ['Sửa hộ', 'Đổi số hộ, đổi chủ hộ'],
-        householdMember: ['Nhân khẩu trong hộ', 'Thêm, chuyển hoặc rời hộ'],
-        vneid: ['VNeID', 'Tích giấy tờ đã có'],
-        sos: ['SOS Đã cài', 'Đánh dấu đã cài SOS'],
-        import: ['Nhập file', 'Nhập Excel hoặc CSV'],
-        verify: ['Xác minh người mới nhập', 'Đưa vào dữ liệu chính hoặc đề xuất loại bỏ'],
-        cleaning: ['Làm sạch dữ liệu', 'Sửa lỗi, chuẩn hoá thông tin']
-      };
-      var nm = names[f.key] || [f.label, ''];
-      return '<div class="ios-row"><span style="flex:1;min-width:0">' +
-        '<span class="row-title" style="display:block">' + esc(nm[0]) + '</span>' +
-        (nm[1] ? '<span class="row-sub" style="display:block">' + esc(nm[1]) + '</span>' : '') +
-        '</span>' +
-        '<select class="scope-sel" id="approval-' + f.key + '" ' +
-        (state.approvalBusy ? 'disabled' : '') + '>' +
-        '<option value="pending"' + (mode === 'pending' ? ' selected' : '') + '>Chờ duyệt</option>' +
-        '<option value="immediate"' + (mode === 'immediate' ? ' selected' : '') + '>Ghi ngay</option>' +
-        '</select></div>';
-    }).join('') + '</div>' +
+    tabGroups.map(function (g) {
+      var rows = g[1].filter(function (k) { return byKey[k]; })
+        .map(function (k) { return rowHtml(byKey[k]); }).join('');
+      return rows ? '<h2 class="group">' + esc(g[0]) + '</h2>' +
+        '<div class="card group-card">' + rows + '</div>' : '';
+    }).join('') +
     '<div class="actions"><button class="btn" id="approvalSave" ' +
     (state.approvalBusy ? 'disabled' : '') +
     ' onclick="doSaveApproval()">' +
@@ -6942,18 +6979,25 @@ function renderAccountPage(mineOnly) {
           'onclick="state.passFormOpen=true;renderAccountPage()">Đổi mật khẩu</button></div>');
     }
     if (a.role === 'admin' && !mineOnly) {
-      html += '<h2 class="group">Phân quyền</h2><div class="card group-card">' +
+      /* v234 — đúng 2 nhóm: Tài khoản trên, Phân quyền dưới. */
+      html += '<h2 class="group">Tài khoản</h2>' +
+        '<div class="card group-card" id="acctList">' +
+        (accountDraft ? accountListHtml(accountDraft)
+          : '<div class="note-row">Đang tải…</div>') + '</div>' +
+        (state.acctAddOpen
+          ? '<div class="card form-card acct-form" style="margin-top:10px">' +
+            '<label class="field"><span>Tên đăng nhập</span><input id="newUser" autocomplete="off"></label>' +
+            '<label class="field"><span>Mật khẩu</span><input id="newPass" type="password" autocomplete="new-password"></label>' +
+            '<label class="check-row"><input type="checkbox" id="newCanVerify"><span class="grow">Quyền xác minh nhập liệu</span></label>' +
+            '<label class="check-row"><input type="checkbox" id="newCanHousehold"><span class="grow">Quyền sửa hộ gia đình</span></label></div>' +
+            '<div class="tk-actions"><button class="btn btn-light" onclick="state.acctAddOpen=false;renderAccountPage()">Huỷ</button>' +
+            '<button class="btn" id="acctCreate" onclick="doCreateAccount()">Thêm cộng tác viên</button></div>'
+          : '<div class="actions"><button class="btn btn-light" id="acctAddOpen" ' +
+            'onclick="state.acctAddOpen=true;renderAccountPage()">+ Thêm cộng tác viên</button></div>') +
+        '<h2 class="group">Phân quyền</h2><div class="card group-card">' +
         '<button class="ios-row" onclick="state.settingsSection=\'approval\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
         '<span class="row-title">Phê duyệt phiếu thay đổi</span>' +
-        '<span class="chev">›</span></button></div>' +
-        '<h2 class="group">Thêm cộng tác viên</h2><div class="card form-card acct-form">' +
-        '<label class="field"><span>Tên đăng nhập</span><input id="newUser" autocomplete="off"></label>' +
-        '<label class="field"><span>Mật khẩu</span><input id="newPass" type="password" autocomplete="new-password"></label>' +
-        '<label class="check-row"><input type="checkbox" id="newCanVerify"><span class="grow">Quyền xác minh nhập liệu</span></label>' +
-        '<label class="check-row"><input type="checkbox" id="newCanHousehold"><span class="grow">Quyền sửa hộ gia đình</span></label></div>' +
-        '<div class="actions"><button class="btn" id="acctCreate" onclick="doCreateAccount()">Thêm cộng tác viên</button></div>' +
-        '<h2 class="group">Cộng tác viên</h2><div class="card group-card" id="acctList">' +
-        (accountDraft ? accountListHtml(accountDraft) : '<div class="note-row">Đang tải…</div>') + '</div>';
+        '<span class="chev">›</span></button></div>';
     }
   }
   $('main').innerHTML = html;
@@ -6971,103 +7015,162 @@ function accountListHtml(list) {
   if (!ctv.length)
     return '<div class="note-row">Chưa có cộng tác viên nào.</div>';
   return ctv.map(function (a) {
-    var isAdmin = a.role === 'admin';
-    var html = '<div class="acct-row"><div class="grow"><b>' + esc(a.username) +
-      '</b><small>' + (isAdmin ? 'Admin · xem tất cả'
-        : 'Cộng tác viên · Địa bàn: ' +
-          ((a.areas && a.areas.length) ? esc(a.areas.join(', ')) : 'chưa gán') +
-          '<br>Xem: ' + (a.viewScope === 'all' ? 'toàn bộ' : 'chỉ địa bàn') +
-          ' · Thao tác: ' + (a.actionScope === 'all' ? 'toàn bộ' : 'chỉ địa bàn') +
-          ' · Nhật ký: ' + (a.journalScope === 'all' ? 'toàn bộ' : 'liên quan')) +
-      '</small></div>' +
-      (isAdmin ? '<span class="row-status">Toàn quyền</span>'
-        : '<button class="btn btn-light" onclick="toggleAreaEdit(\'' +
-          esc(a.username) + '\')">' +
-          (state.areaEditUser === a.username ? 'Đóng' : 'Địa bàn') + '</button>' +
-          '<button class="btn btn-danger" onclick="doDeleteAccount(this,\'' +
-          esc(a.username) + '\')">Xoá</button>') +
-      '</div>';
-    if (!isAdmin && state.areaEditUser === a.username) {
-      var q = noAccent(state.areaQuery);
-      var areaRows = (state.areas || []).filter(function (x) {
-        return !q || noAccent(x.name).indexOf(q) !== -1;
-      }).map(function (x) {
-        return '<label class="check-row"><input type="checkbox" ' +
-          (state.areaEditSel[x.name] ? 'checked' : '') +
-          ' onchange="state.areaEditSel[\'' + esc(x.name) + '\']=this.checked">' +
-          '<span class="grow">' + esc(x.name) + '</span>' +
-          '<span class="row-status">' + x.count + ' người</span></label>';
-      }).join('');
-      var scopeRow = function (label, id, val, opts) {
-        return '<div class="ios-row"><span class="row-title">' + label + '</span>' +
-          '<select class="scope-sel" id="' + id + '">' +
-          opts.map(function (o) {
-            return '<option value="' + o[0] + '"' +
-              (val === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
-          }).join('') + '</select></div>';
-      };
-      html += '<div style="padding:4px 16px 14px">' +
-        '<label class="check-row" style="border:0"><input type="checkbox" ' +
-        (a.canVerify ? 'checked' : '') + ' onchange="doSetPermission(this,\'' +
-        esc(a.username) + '\',\'verify\')"><span class="grow">Quyền xác minh nhập liệu</span></label>' +
-        '<label class="check-row" style="border:0"><input type="checkbox" ' +
-        (a.canEditHousehold ? 'checked' : '') + ' onchange="doSetPermission(this,\'' +
-        esc(a.username) + '\',\'household\')"><span class="grow">Quyền sửa hộ gia đình</span></label>' +
-        '<h2 class="group">Địa bàn Thôn/Tổ dân phố thường trú</h2>' +
-        '<input class="search" type="search" placeholder="Tìm Thôn/Tổ..." value="' +
-        esc(state.areaQuery) + '" oninput="state.areaQuery=this.value;renderAccountPage()">' +
-        (areaRows || '<div class="note-row">Không có Thôn/Tổ nào khớp.</div>') +
-        '<h2 class="group">Phạm vi theo giai đoạn</h2>' +
-        scopeRow('Xem dữ liệu', 'scopeView', a.viewScope || 'area',
-          [['area', 'Chỉ địa bàn'], ['all', 'Toàn bộ']]) +
-        scopeRow('Thao tác', 'scopeAction', a.actionScope || 'area',
-          [['area', 'Chỉ địa bàn'], ['all', 'Toàn bộ']]) +
-        scopeRow('Nhật ký / phiếu', 'scopeJournal', a.journalScope || 'related',
-          [['related', 'Liên quan địa bàn'], ['all', 'Toàn bộ']]) +
-        '<div class="note-row" style="color:var(--muted);padding:8px 0">' +
-        'Dữ liệu Cần xác minh mới nhập: cộng tác viên có quyền xác minh luôn xem/chỉnh để đưa về địa bàn.</div>' +
-        '<div class="tk-actions"><button class="btn btn-light" onclick="state.areaEditUser=null;renderAccountPage()">Huỷ</button>' +
-        '<button class="btn" id="areaSave" onclick="doSaveAreas(\'' +
-        esc(a.username) + '\')">Lưu địa bàn + phạm vi</button></div></div>';
-    }
-    return html;
+    return '<button class="ios-row" onclick="openAcctEdit(\'' +
+      esc(a.username) + '\')">' +
+      '<span style="flex:1;min-width:0;text-align:left">' +
+      '<span class="row-title" style="display:block">' + esc(a.username) + '</span>' +
+      '<span class="row-sub" style="display:block">Địa bàn: ' +
+      ((a.areas && a.areas.length) ? esc(a.areas.join(', ')) : 'chưa gán') +
+      '</span></span><span class="chev">›</span></button>';
   }).join('');
 }
-function toggleAreaEdit(username) {
-  if (state.areaEditUser === username) {
-    state.areaEditUser = null;
-  } else {
-    state.areaEditUser = username;
-    state.areaQuery = '';
-    state.areaEditSel = {};
-    var a = (accountDraft || []).filter(function (x) {
-      return x.username === username; })[0] || {};
-    (a.areas || []).forEach(function (x) { state.areaEditSel[x] = true; });
-  }
-  renderAccountPage();
+function acctOf(username) {
+  return (accountDraft || []).filter(function (x) {
+    return x.username === username; })[0] || null;
 }
-function doSaveAreas(username) {
-  var b = acctBusy('areaSave', 'Đang lưu…');
+function openAcctEdit(username) {
+  state.acctListScroll = window.scrollY || 0;
+  state.acctEditUser = username;
+  state.areaQuery = '';
+  state.areaEditSel = {};
+  var a = acctOf(username) || {};
+  (a.areas || []).forEach(function (x) { state.areaEditSel[x] = true; });
+  renderAcctEditPage();
+  window.scrollTo(0, 0);
+}
+function closeAcctEdit() {
+  state.acctEditUser = null;
+  renderAccountPage(false);
+  window.scrollTo(0, state.acctListScroll || 0);
+}
+/* Tự lưu trang sửa cộng tác viên: gạt/chọn là lưu, lỗi giữ lựa chọn,
+   báo Chưa lưu + tự thử lại (như Cảnh báo). */
+var acctSavePending = null, acctSaveTimer = null, acctSaveCount = 0;
+function acctSaveStatus(text, isError) {
+  var el = $('acctSaveStatus'); if (!el) return;
+  el.innerHTML = isError
+    ? 'Chưa lưu · ' + esc(text) + ' · đang tự thử lại ' +
+      '<button type="button" class="warn-retry" onclick="retryAcctSave()">Thử lại ngay</button>'
+    : esc(text || '');
+}
+function retryAcctSave() {
+  clearTimeout(acctSaveTimer); acctSaveTimer = null;
+  if (acctSavePending) { var fn = acctSavePending; acctSavePending = null; fn(); }
+}
+function acctAutoSave(runFn) {
+  acctSaveStatus('Đang lưu…');
+  runFn(function () {
+    acctSavePending = null; acctSaveCount = 0;
+    clearTimeout(acctSaveTimer); acctSaveTimer = null;
+    acctSaveStatus('Đã lưu');
+  }, function (e) {
+    acctSavePending = function () { acctAutoSave(runFn); };
+    acctSaveStatus(e.message || 'Không lưu được.', true);
+    clearTimeout(acctSaveTimer);
+    var delay = Math.min(2000 * Math.pow(2, acctSaveCount), 15000);
+    acctSaveCount++;
+    acctSaveTimer = setTimeout(function () {
+      acctSaveTimer = null; retryAcctSave();
+    }, delay);
+  });
+}
+function acctAreaRowsHtml() {
+  var q = noAccent(state.areaQuery);
+  var rows = (state.areas || []).filter(function (x) {
+    return !q || noAccent(x.name).indexOf(q) !== -1;
+  }).map(function (x) {
+    return '<label class="check-row"><input type="checkbox" ' +
+      (state.areaEditSel[x.name] ? 'checked' : '') +
+      ' onchange="doToggleArea(this,\'' + esc(x.name) + '\')">' +
+      '<span class="grow">' + esc(x.name) + '</span>' +
+      '<span class="row-status" style="order:1">' + x.count + ' người</span></label>';
+  }).join('');
+  return rows || '<div class="note-row">Không có Thôn/Tổ nào khớp.</div>';
+}
+function renderAcctEditPage() {
+  var username = state.acctEditUser;
+  var a = acctOf(username);
+  header(username || 'Cộng tác viên', 'closeAcctEdit()');
+  if (!isAdminUser() || !a) {
+    $('main').innerHTML = '<div class="empty">' +
+      (!isAdminUser() ? 'Chỉ admin cài được mục này.'
+        : 'Đang tải…') + '</div>';
+    if (isAdminUser() && !accountDraft) {
+      run('listAccounts', [auth.token], function (res) {
+        accountDraft = res.accounts || [];
+        var cur = acctOf(username);
+        if (cur) {
+          state.areaEditSel = {};
+          (cur.areas || []).forEach(function (x) { state.areaEditSel[x] = true; });
+        }
+        if (state.acctEditUser === username) renderAcctEditPage();
+      }, function (e) { toast(e.message || 'Không tải được tài khoản.'); });
+    }
+    return;
+  }
+  var scopeRow = function (label, id, val, opts) {
+    return '<div class="ios-row"><span class="row-title">' + label + '</span>' +
+      '<select class="scope-sel" id="' + id + '" onchange="doSaveScope()">' +
+      opts.map(function (o) {
+        return '<option value="' + o[0] + '"' +
+          (val === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select></div>';
+  };
+  var permRow = function (checked, kind, label) {
+    return '<label class="check-row"><input type="checkbox" ' +
+      (checked ? 'checked' : '') + ' onchange="doSetPermission(this,\'' +
+      esc(username) + '\',\'' + kind + '\')">' +
+      '<span class="grow">' + label + '</span></label>';
+  };
+  $('main').innerHTML =
+    '<div class="warn" id="acctWarn"></div>' +
+    '<div class="note-row" id="acctSaveStatus" style="padding:0 4px 8px;color:var(--muted)"></div>' +
+    '<h2 class="group">Địa bàn</h2>' +
+    '<div class="card group-card">' +
+    '<div style="padding:12px 16px 4px"><input class="search" type="search" ' +
+    'placeholder="Tìm Thôn/Tổ..." value="' + esc(state.areaQuery) + '" ' +
+    'oninput="state.areaQuery=this.value;document.getElementById(\'acctAreaRows\').innerHTML=acctAreaRowsHtml()"></div>' +
+    '<div id="acctAreaRows">' + acctAreaRowsHtml() + '</div>' +
+    scopeRow('Phạm vi Xem', 'scopeView', a.viewScope || 'area',
+      [['area', 'Chỉ địa bàn'], ['all', 'Toàn bộ']]) +
+    scopeRow('Phạm vi Thao tác', 'scopeAction', a.actionScope || 'area',
+      [['area', 'Chỉ địa bàn'], ['all', 'Toàn bộ']]) +
+    '</div>' +
+    '<div class="note-row" style="padding:8px 4px 0;color:var(--muted)">' +
+    'Dữ liệu Cần xác minh mới nhập: cộng tác viên có quyền xác minh luôn xem/chỉnh để đưa về địa bàn.</div>' +
+    '<h2 class="group">Quản lý</h2><div class="card group-card">' +
+    permRow(a.canEditHousehold, 'household', 'Quyền sửa hộ gia đình') + '</div>' +
+    '<h2 class="group">Chức năng</h2><div class="card group-card">' +
+    permRow(a.canVerify, 'verify', 'Quyền xác minh nhập liệu') + '</div>' +
+    '<h2 class="group">Nhật ký</h2><div class="card group-card">' +
+    scopeRow('Phạm vi Nhật ký / phiếu', 'scopeJournal', a.journalScope || 'related',
+      [['related', 'Liên quan'], ['all', 'Toàn bộ']]) + '</div>' +
+    '<h2 class="group">Tài khoản</h2><div class="card group-card">' +
+    '<button class="ios-row" id="acctDelete" onclick="doDeleteAccount(this,\'' +
+    esc(username) + '\')"><span class="row-title" style="color:var(--danger,#d70015)">' +
+    'Xoá tài khoản</span></button></div>';
+}
+function doToggleArea(el, name) {
+  state.areaEditSel[name] = el.checked;
+  var username = state.acctEditUser;
   var areas = Object.keys(state.areaEditSel).filter(function (k) {
     return state.areaEditSel[k]; });
-  run('setAccountAreas', [auth.token, username, areas], function (res) {
-    accountDraft = res.accounts || [];
-    run('setAccountScopes', [auth.token, username,
-      $('scopeView') ? $('scopeView').value : 'area',
-      $('scopeAction') ? $('scopeAction').value : 'area',
-      $('scopeJournal') ? $('scopeJournal').value : 'related'],
-      function (res2) {
-        accountDraft = res2.accounts || accountDraft;
-        state.areaEditUser = null;
-        renderAccountPage();
-        toast('Đã lưu địa bàn + phạm vi của ' + username + '.');
-      }, function (e) {
-        if (b) { b.disabled = false; b.textContent = 'Lưu địa bàn + phạm vi'; }
-        $('acctWarn').textContent = e.message || 'Không lưu được phạm vi.';
-      });
-  }, function (e) {
-    if (b) { b.disabled = false; b.textContent = 'Lưu địa bàn + phạm vi'; }
-    $('acctWarn').textContent = e.message || 'Không lưu được địa bàn.';
+  acctAutoSave(function (ok, fail) {
+    run('setAccountAreas', [auth.token, username, areas], function (res) {
+      accountDraft = res.accounts || accountDraft; ok();
+    }, fail);
+  });
+}
+function doSaveScope() {
+  var username = state.acctEditUser;
+  var view = $('scopeView') ? $('scopeView').value : 'area';
+  var action = $('scopeAction') ? $('scopeAction').value : 'area';
+  var journal = $('scopeJournal') ? $('scopeJournal').value : 'related';
+  acctAutoSave(function (ok, fail) {
+    run('setAccountScopes', [auth.token, username, view, action, journal],
+      function (res) {
+        accountDraft = res.accounts || accountDraft; ok();
+      }, fail);
   });
 }
 function acctBusy(id, label) {
@@ -7182,6 +7285,7 @@ function doCreateAccount() {
     $('newCanVerify').checked,
     !!($('newCanHousehold') && $('newCanHousehold').checked)], function (res) {
     accountDraft = res.accounts || [];
+    state.acctAddOpen = false;
     renderAccountPage(); toast(res.message || 'Đã thêm cộng tác viên.');
   }, function (e) {
     if (b) { b.disabled = false; b.textContent = 'Thêm cộng tác viên'; }
@@ -7189,29 +7293,32 @@ function doCreateAccount() {
   });
 }
 function doSetPermission(el, username, kind) {
-  el.disabled = true;
-  var cur = (accountDraft || []).filter(function (x) { return x.username === username; })[0] || {};
+  var cur = acctOf(username) || {};
   var canVerify = kind === 'verify' ? el.checked : !!cur.canVerify;
   var canHousehold = kind === 'household' ? el.checked : !!cur.canEditHousehold;
-  run('setAccountPermission', [auth.token, username, canVerify, canHousehold], function (res) {
-    accountDraft = res.accounts || [];
-    var list = $('acctList'); if (list) list.innerHTML = accountListHtml(accountDraft);
-    toast(res.message || 'Đã cập nhật quyền.');
-  }, function (e) {
-    el.disabled = false; el.checked = !el.checked;
-    $('acctWarn').textContent = e.message || 'Không cập nhật được quyền.';
+  acctAutoSave(function (ok, fail) {
+    run('setAccountPermission', [auth.token, username, canVerify, canHousehold],
+      function (res) {
+        accountDraft = res.accounts || accountDraft; ok();
+      }, fail);
   });
 }
 function doDeleteAccount(btn, username) {
   if (!confirm('Xoá tài khoản ' + username + '?')) return;
-  btn.disabled = true; btn.textContent = 'Đang xoá…';
+  btn.disabled = true;
+  var title = btn.querySelector('.row-title');
+  if (title) title.textContent = 'Đang xoá…';
   run('deleteAccount', [auth.token, username], function (res) {
     accountDraft = res.accounts || [];
-    var list = $('acctList'); if (list) list.innerHTML = accountListHtml(accountDraft);
+    state.acctEditUser = null;
+    renderAccountPage(false);
+    window.scrollTo(0, state.acctListScroll || 0);
     toast(res.message || 'Đã xoá tài khoản.');
   }, function (e) {
-    btn.disabled = false; btn.textContent = 'Xoá';
-    $('acctWarn').textContent = e.message || 'Không xoá được.';
+    btn.disabled = false;
+    if (title) title.textContent = 'Xoá tài khoản';
+    var w = $('acctWarn');
+    if (w) w.textContent = e.message || 'Không xoá được.';
   });
 }
 
