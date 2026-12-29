@@ -1,1 +1,1 @@
-{"background_color":"#ffffff","display":"standalone","icons":[{"sizes":"192x192","src":"../icon-192.png","type":"image/png"},{"sizes":"512x512","src":"../icon-512.png","type":"image/png"}],"name":"Dân cư","scope":"./","short_name":"Dân cư","start_url":"./","theme_color":"#ffffff"}
+{"background_color":"#F6FBF8","display":"standalone","icons":[{"sizes":"192x192","src":"../icon-192.png","type":"image/png"},{"sizes":"512x512","src":"../icon-512.png","type":"image/png"}],"name":"Dân cư","scope":"./","short_name":"Dân cư","start_url":"./","theme_color":"#3EC6A7"}

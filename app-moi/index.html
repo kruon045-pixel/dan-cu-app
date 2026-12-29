@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dân cư</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#3EC6A7">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1139,11 +1139,18 @@ body.dark .addr-label{color:#AEAEB2}
   .field .choice-btn{min-width:0}
   .field .choice-btn .cv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* Bộ chọn cấp cảnh báo Tắt/Vàng/Đỏ */
-  .warn-level-row{gap:8px}
-  .warn-level-row .grow{font-size:15.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .warn-level-row .warn-count{font-size:12.5px}
-  .warn-seg{position:relative;flex:none;display:flex;padding:2px;border-radius:999px;
-    background:rgba(120,120,128,.16)}
+  .warn-level-row{display:grid;grid-template-columns:minmax(0,1fr) 56px 132px;
+    align-items:center;gap:6px;padding-left:12px;padding-right:12px}
+  .warn-level-row .grow{font-size:15px;min-width:0;white-space:nowrap}
+  .warn-level-row .warn-count{font-size:12.5px;text-align:right;justify-self:end}
+  .warn-seg{position:relative;width:132px;display:grid;grid-template-columns:repeat(3,1fr);
+    padding:2px;border-radius:999px;background:rgba(120,120,128,.16);box-sizing:border-box}
+  @media (max-width:380px){
+    .warn-level-row{grid-template-columns:minmax(0,1fr) 48px 114px;gap:5px}
+    .warn-level-row .grow{font-size:13.5px;letter-spacing:-.1px}
+    .warn-seg{width:114px}
+    .warn-seg button{font-size:13px}
+  }
   body.dark .warn-seg{background:rgba(120,120,128,.28)}
   .warn-seg-pill{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);
     border-radius:999px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.16);
@@ -1151,9 +1158,9 @@ body.dark .addr-label{color:#AEAEB2}
   body.dark .warn-seg-pill{background:#636366}
   .warn-seg[data-level="yellow"] .warn-seg-pill{transform:translateX(100%);background:#FF9F0A}
   .warn-seg[data-level="red"] .warn-seg-pill{transform:translateX(200%);background:#FF3B30}
-  .warn-seg button{position:relative;z-index:1;flex:1;border:0;background:transparent;
-    font:inherit;font-size:13.5px;font-weight:600;color:inherit;padding:6px 10px;
-    border-radius:999px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  .warn-seg button{position:relative;z-index:1;border:0;background:transparent;
+    font:inherit;font-size:13.5px;font-weight:600;color:inherit;padding:6px 0;
+    text-align:center;border-radius:999px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
   .warn-seg[data-level="yellow"] button[data-lv="yellow"],
   .warn-seg[data-level="red"] button[data-lv="red"]{color:#fff}
 
@@ -1204,6 +1211,100 @@ body.dark .addr-label{color:#AEAEB2}
   body.dark .vneid-doc.on .vlab{color:#111111}
   body.dark .vneid-doc.on .vcheck{background:#111111;color:#fff}
   .picker-row .row-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* v202 — Bảng màu B Pastel tươi, linh hoạt theo nhóm/mục.
+     Xanh dương/hồng chỉ còn cho giới tính. */
+  :root{--mint:#3EC6A7;--lav:#A78BFA;--amber:#FFB454;--coral:#FF8A75;--green:#7ED957;
+    --mint-ink:#087A63;--lav-ink:#6547C9;--amber-ink:#9A5A00;--coral-ink:#B23A24;--green-ink:#3E7D1E;
+    --pastel-grad:linear-gradient(135deg,#3EC6A7,#A78BFA)}
+  body{background:#F6FBF8}body.dark{background:#0B100E}
+  .edge-top{background:#F6FBF8}body.dark .edge-top{background:#0B100E}
+  :focus-visible{outline-color:rgba(167,139,250,.75)}
+  a{color:var(--lav-ink)}body.dark a{color:#C4B5FD}
+  .btn,body.dark .btn{background:var(--pastel-grad);color:#17352E;border-color:rgba(255,255,255,.65);
+    box-shadow:0 10px 24px rgba(62,198,167,.30),inset 0 1px 0 rgba(255,255,255,.65);font-weight:700}
+  .btn-light{background:rgba(62,198,167,.16);color:var(--mint-ink);box-shadow:none}
+  body.dark .btn-light{background:rgba(62,198,167,.22);color:#7FE3CB}
+  .btn-light.hh-cancel{color:#D70015}body.dark .btn-light.hh-cancel{color:#FF6961}
+  .back,.float-search .back-in{background:rgba(167,139,250,.18);color:var(--lav-ink);border-color:rgba(167,139,250,.35)}
+  body.dark .back,body.dark .float-search .back-in{background:rgba(167,139,250,.26);color:#C4B5FD}
+  .search{background:rgba(62,198,167,.13)}
+  body.dark .search{background:rgba(62,198,167,.18)}
+  .stt{background:rgba(62,198,167,.20);color:var(--mint-ink)}
+  body.dark .stt{background:rgba(62,198,167,.26);color:#7FE3CB}
+  /* Mỗi tab một tint pastel riêng */
+  nav button:nth-child(1).on{background:rgba(62,198,167,.24);color:var(--mint-ink)}
+  nav button:nth-child(2).on{background:rgba(167,139,250,.26);color:var(--lav-ink)}
+  nav button:nth-child(3).on{background:rgba(255,180,84,.30);color:var(--amber-ink)}
+  nav button:nth-child(4).on{background:rgba(255,138,117,.28);color:var(--coral-ink)}
+  nav button:nth-child(5).on{background:rgba(126,217,87,.28);color:var(--green-ink)}
+  body.dark nav button:nth-child(1).on{background:rgba(62,198,167,.30);color:#7FE3CB}
+  body.dark nav button:nth-child(2).on{background:rgba(167,139,250,.34);color:#C4B5FD}
+  body.dark nav button:nth-child(3).on{background:rgba(255,180,84,.32);color:#FFCE8A}
+  body.dark nav button:nth-child(4).on{background:rgba(255,138,117,.32);color:#FFB3A3}
+  body.dark nav button:nth-child(5).on{background:rgba(126,217,87,.30);color:#B6F09A}
+  nav button.on .ic,body.dark nav button.on .ic{background:transparent;color:inherit;box-shadow:none}
+  .skl-nav-item.on{background:rgba(62,198,167,.24)}
+  body.dark .skl-nav-item.on{background:rgba(62,198,167,.30)}
+  /* Segmented/chip chọn: màu theo vị trí */
+  .seg button.on{background:rgba(167,139,250,.30);color:var(--lav-ink);box-shadow:0 3px 10px rgba(167,139,250,.28)}
+  body.dark .seg button.on{background:rgba(167,139,250,.38);color:#E4DBFF}
+  .seg button:nth-child(1).on{background:rgba(62,198,167,.28);color:var(--mint-ink)}
+  .seg button:nth-child(2).on{background:rgba(167,139,250,.30);color:var(--lav-ink)}
+  .seg button:nth-child(3).on{background:rgba(255,180,84,.34);color:var(--amber-ink)}
+  .seg button:nth-child(4).on{background:rgba(255,138,117,.32);color:var(--coral-ink)}
+  body.dark .seg button:nth-child(1).on{background:rgba(62,198,167,.34);color:#A9F0DD}
+  body.dark .seg button:nth-child(2).on{background:rgba(167,139,250,.40);color:#E4DBFF}
+  body.dark .seg button:nth-child(3).on{background:rgba(255,180,84,.36);color:#FFE1B3}
+  body.dark .seg button:nth-child(4).on{background:rgba(255,138,117,.36);color:#FFCFC4}
+  .switch.on,body.dark .switch.on{background:var(--pastel-grad);border-color:transparent}
+  .switch.on i,body.dark .switch.on i{background:#fff}
+  .check-row input{accent-color:#12A37F}
+  .icon-btn.on{background:rgba(167,139,250,.26);color:var(--lav-ink);border-color:rgba(167,139,250,.45)}
+  body.dark .icon-btn.on{background:rgba(167,139,250,.36);color:#E4DBFF}
+  .icon-dot{background:var(--coral)}
+  .panel-check,.sos-check{color:var(--mint-ink)}body.dark .panel-check,body.dark .sos-check{color:#7FE3CB}
+  .picker-check{color:var(--lav-ink)}body.dark .picker-check{color:#C4B5FD}
+  .filter-row .row-status.set{color:var(--lav-ink)}body.dark .filter-row .row-status.set{color:#C4B5FD}
+  .pg.on{background:var(--pastel-grad);border-color:transparent;color:#17352E}
+  .toast,body.dark .toast{background:var(--pastel-grad);color:#17352E;font-weight:700}
+  .to-top{background:rgba(62,198,167,.92);color:#17352E;border-color:rgba(255,255,255,.6)}
+  body.dark .to-top{background:rgba(62,198,167,.92);color:#17352E}
+  .dob-cal{background:rgba(255,180,84,.30);color:var(--amber-ink)}
+  body.dark .dob-cal{background:rgba(255,180,84,.34);color:#FFE1B3}
+  /* SOS / Đã cài / Kiểm tra mã QR */
+  .sos-row.on{background:rgba(62,198,167,.14)}body.dark .sos-row.on{background:rgba(62,198,167,.20)}
+  .sos-tab.on{background:rgba(62,198,167,.30);color:var(--mint-ink)}
+  .sos-tab:nth-child(2).on{background:rgba(167,139,250,.32);color:var(--lav-ink)}
+  body.dark .sos-tab.on{background:rgba(62,198,167,.36);color:#A9F0DD}
+  body.dark .sos-tab:nth-child(2).on{background:rgba(167,139,250,.42);color:#E4DBFF}
+  .sos-cai.on{color:var(--mint-ink)}body.dark .sos-cai.on{color:#7FE3CB}
+  .sos-cai.on .box,body.dark .sos-cai.on .box{background:var(--mint);border-color:var(--mint);color:#17352E}
+  .sos-confirm-yes,body.dark .sos-confirm-yes{background:var(--pastel-grad);color:#17352E;font-weight:700}
+  .sos-confirm-no{background:rgba(255,180,84,.22);color:#6B4A12}
+  body.dark .sos-confirm-no{background:rgba(255,180,84,.26);color:#FFE1B3}
+  .sos-test-icon{background:rgba(167,139,250,.20);color:var(--lav-ink);border-color:rgba(167,139,250,.45)}
+  body.dark .sos-test-icon{background:rgba(167,139,250,.30);color:#E4DBFF}
+  .sos-test-icon.on,body.dark .sos-test-icon.on{background:var(--pastel-grad);color:#17352E;border-color:transparent;
+    box-shadow:0 6px 16px rgba(167,139,250,.35)}
+  .test-reset-btn{background:rgba(255,138,117,.20);color:var(--coral-ink);border-color:rgba(255,138,117,.45)}
+  body.dark .test-reset-btn{background:rgba(255,138,117,.28);color:#FFCFC4}
+  .sos-more{color:var(--lav-ink)}body.dark .sos-more{color:#C4B5FD}
+  /* VNeID: mỗi giấy tờ một màu pastel */
+  .vneid-doc.on,body.dark .vneid-doc.on{color:#17352E}
+  .vneid-doc.on .vlab,body.dark .vneid-doc.on .vlab{color:#17352E;font-weight:700}
+  .vneid-doc.c0.on,body.dark .vneid-doc.c0.on{background:var(--mint)}.vneid-doc.c1.on,body.dark .vneid-doc.c1.on{background:var(--lav)}
+  .vneid-doc.c2.on,body.dark .vneid-doc.c2.on{background:var(--amber)}.vneid-doc.c3.on,body.dark .vneid-doc.c3.on{background:var(--coral)}
+  .vneid-doc.c4.on,body.dark .vneid-doc.c4.on{background:var(--green)}
+  .vneid-doc.on .vcheck,body.dark .vneid-doc.on .vcheck{background:#fff;color:#17352E}
+  /* Hộ gia đình */
+  .hh-swipe-action,body.dark .hh-swipe-action{background:linear-gradient(135deg,#FFB454,#FF8A75);color:#4A2A10;font-weight:700}
+  .hh-rel-pill{background:rgba(167,139,250,.24);color:var(--lav-ink)}
+  body.dark .hh-rel-pill{background:rgba(167,139,250,.34);color:#E4DBFF}
+  .hh-rel-pill.head{background:rgba(255,180,84,.32);color:var(--amber-ink)}
+  body.dark .hh-rel-pill.head{background:rgba(255,180,84,.34);color:#FFE1B3}
+  .verify-badge{background:rgba(255,180,84,.28);color:var(--amber-ink)}
+  body.dark .verify-badge{background:rgba(255,180,84,.30);color:#FFE1B3}
 </style>
 </head>
 <body>
@@ -1217,7 +1318,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '201-nhan-khau-canh-bao-cap';
+var VERSION = '202-pastel-tuoi-canh-bao-ho';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1544,6 +1645,169 @@ function fieldValueOf(p, key) {
   return text(p[key]);
 }
 var HH_WARN_KEYS = ['soHoKhau', 'tenChuHo', 'mqhChuHo'];
+/* Cảnh báo hộ C: từng lỗi một hàng cài cấp riêng trong nhóm HỘ KHẨU.
+   [khoá, nhãn hàng, trường hiện ⚠ ở chi tiết/chỉnh sửa] */
+var HH_ERROR_DEFS = [
+  ['hhNoHousehold', 'Chưa thuộc hộ', 'soHoKhau'],
+  ['hhNumberMismatch', 'Số hộ khẩu lệch sổ', 'soHoKhau'],
+  ['hhNumberDuplicate', 'Số hộ khẩu trùng', 'soHoKhau'],
+  ['hhNumberFormat', 'Số hộ sai định dạng', 'soHoKhau'],
+  ['hhMissingHead', 'Hộ thiếu chủ hộ', 'tenChuHo'],
+  ['hhHeadNotMember', 'Chủ hộ ngoài hộ', 'tenChuHo'],
+  ['hhMultipleHeads', 'Nhiều chủ hộ', 'mqhChuHo'],
+  ['hhHeadRelationMismatch', 'Quan hệ chủ hộ lệch', 'mqhChuHo'],
+  ['hhHeadNameMismatch', 'Tên chủ hộ lệch sổ', 'tenChuHo']
+];
+var HH_ERROR_KEYS = HH_ERROR_DEFS.map(function (d) { return d[0]; });
+var HH_NUMBER_RE = /^\d{5}-\d{6}$/;
+function hhErrorDef(key) {
+  for (var i = 0; i < HH_ERROR_DEFS.length; i++)
+    if (HH_ERROR_DEFS[i][0] === key) return HH_ERROR_DEFS[i];
+  return null;
+}
+function normPersonName(v) {
+  return noAccent(text(v).replace(/\s+/g, ' '));
+}
+var hhErrCache = null;
+function householdErrors() {
+  if (hhErrCache && hhErrCache.residents === state.residents &&
+      hhErrCache.households === state.households) return hhErrCache;
+  var byPerson = {}, byHousehold = {}, counts = {};
+  HH_ERROR_KEYS.forEach(function (k) { counts[k] = {}; });
+  var mainIds = {};
+  mainResidents().forEach(function (p) { mainIds[p.id] = true; });
+  var residentById = {};
+  state.residents.forEach(function (p) { residentById[p.id] = p; });
+  var householdByIdMap = {}, householdsByNumber = {};
+  state.households.forEach(function (h) {
+    householdByIdMap[h.hoId] = h;
+    if (text(h.soHoKhau)) {
+      householdsByNumber[h.soHoKhau] = householdsByNumber[h.soHoKhau] || [];
+      householdsByNumber[h.soHoKhau].push(h);
+    }
+  });
+  function addPerson(id, key, reason) {
+    if (!id) return;
+    byPerson[id] = byPerson[id] || {};
+    if (!byPerson[id][key]) byPerson[id][key] = reason;
+    else if (byPerson[id][key].indexOf(reason) === -1)
+      byPerson[id][key] += '; ' + reason;
+    if (mainIds[id]) counts[key][id] = true;
+  }
+  function addHousehold(h, key, reason, affectedIds) {
+    byHousehold[h.hoId] = byHousehold[h.hoId] || {};
+    if (!byHousehold[h.hoId][key]) byHousehold[h.hoId][key] = reason;
+    (affectedIds || h.memberIds || []).forEach(function (id) {
+      addPerson(id, key, reason);
+    });
+  }
+  Object.keys(householdsByNumber).forEach(function (so) {
+    var list = householdsByNumber[so];
+    if (list.length > 1) list.forEach(function (h) {
+      addHousehold(h, 'hhNumberDuplicate',
+        'Số hộ khẩu ' + so + ' thuộc ' + list.length + ' hộ trong sổ');
+    });
+  });
+  state.households.forEach(function (h) {
+    var members = (h.memberIds || []).map(function (id) {
+      return residentById[id];
+    }).filter(Boolean);
+    var heads = members.filter(function (p) {
+      return text(p.mqhChuHo) === 'Chủ hộ';
+    });
+    if (text(h.soHoKhau) && !HH_NUMBER_RE.test(text(h.soHoKhau)))
+      addHousehold(h, 'hhNumberFormat',
+        'Số hộ khẩu ' + h.soHoKhau + ' sai định dạng #####-######');
+    if (!h.chuHoId) {
+      addHousehold(h, 'hhMissingHead', 'Hộ chưa có chủ hộ');
+    } else {
+      var head = residentById[h.chuHoId];
+      if (!head || (h.memberIds || []).indexOf(h.chuHoId) === -1) {
+        var affected = (h.memberIds || []).slice();
+        if (head && affected.indexOf(head.id) === -1) affected.push(head.id);
+        addHousehold(h, 'hhHeadNotMember',
+          'Chủ hộ không phải nhân khẩu của hộ', affected);
+      } else if (text(h.tenChuHo) &&
+          normPersonName(h.tenChuHo) !== normPersonName(head.hoTen)) {
+        addHousehold(h, 'hhHeadNameMismatch',
+          'Tên chủ hộ trong sổ “' + h.tenChuHo + '” lệch Họ và tên chủ hộ “' +
+          head.hoTen + '”');
+      }
+      if (head && (h.memberIds || []).indexOf(h.chuHoId) !== -1 &&
+          text(head.mqhChuHo) !== 'Chủ hộ')
+        addPerson(head.id, 'hhHeadRelationMismatch',
+          'Chủ hộ chưa có Quan hệ Chủ hộ');
+      heads.forEach(function (p) {
+        if (p.id !== h.chuHoId)
+          addPerson(p.id, 'hhHeadRelationMismatch',
+            'Quan hệ Chủ hộ nhưng không phải chủ hộ trong sổ');
+      });
+      if (byHousehold[h.hoId] &&
+          (byHousehold[h.hoId].hhHeadRelationMismatch ||
+           heads.some(function (p) { return p.id !== h.chuHoId; }) ||
+           (head && text(head.mqhChuHo) !== 'Chủ hộ')))
+        addHousehold(h, 'hhHeadRelationMismatch', 'Quan hệ chủ hộ lệch sổ', []);
+    }
+    if (heads.length > 1)
+      addHousehold(h, 'hhMultipleHeads',
+        'Có ' + heads.length + ' người Quan hệ Chủ hộ');
+  });
+  state.residents.forEach(function (p) {
+    var so = text(p.soHoKhau);
+    var tenNhap = text(p.tenChuHoNhap);
+    if (so && !HH_NUMBER_RE.test(so))
+      addPerson(p.id, 'hhNumberFormat',
+        'Số hộ khẩu ' + so + ' sai định dạng #####-######');
+    if (p.canXacMinh) {
+      var ph = so && householdsByNumber[so] ? householdsByNumber[so][0] : null;
+      var ten = tenNhap || text(p.tenChuHo);
+      if (ph && ph.chuHoId && ten &&
+          normPersonName(ten) !== normPersonName(ph.tenChuHo))
+        addPerson(p.id, 'hhHeadNameMismatch',
+          'Tên chủ hộ nhập “' + ten + '” lệch sổ “' + ph.tenChuHo + '”');
+      return;
+    }
+    var h = p.hoId ? householdByIdMap[p.hoId] : null;
+    if (!p.hoId) {
+      addPerson(p.id, 'hhNoHousehold', 'Chưa thuộc hộ gia đình');
+      if (so || tenNhap || text(p.tenChuHo))
+        addPerson(p.id, 'hhNumberMismatch',
+          'Có thông tin hộ khẩu nhưng chưa gắn hộ trong sổ');
+    } else if (!h) {
+      addPerson(p.id, 'hhNumberMismatch', 'Hộ không có trong sổ Hộ gia đình');
+    } else if (so !== text(h.soHoKhau)) {
+      addPerson(p.id, 'hhNumberMismatch',
+        'Số hộ khẩu trên thẻ lệch sổ ' + h.soHoKhau);
+    }
+    if (h && tenNhap && normPersonName(tenNhap) !== normPersonName(h.tenChuHo))
+      addPerson(p.id, 'hhHeadNameMismatch',
+        'Tên chủ hộ lưu “' + tenNhap + '” lệch sổ “' + h.tenChuHo + '”');
+  });
+  var countNums = {};
+  HH_ERROR_KEYS.forEach(function (k) {
+    countNums[k] = Object.keys(counts[k]).length;
+  });
+  hhErrCache = { residents: state.residents, households: state.households,
+    byPerson: byPerson, byHousehold: byHousehold, counts: countNums };
+  return hhErrCache;
+}
+function householdErrorList(h) {
+  var errs = householdErrors().byHousehold[h.hoId] || {};
+  return HH_ERROR_DEFS.filter(function (d) { return errs[d[0]]; })
+    .map(function (d) {
+      return { key: d[0], label: d[1], field: d[2],
+        reason: errs[d[0]], level: warningLevelOf(d[0]) };
+    }).filter(function (e) { return !!e.level; });
+}
+function householdWarningTexts(h) {
+  var out = householdErrorList(h).map(function (e) { return e.reason; });
+  var blank = (h.memberIds || []).map(byId).filter(function (p) {
+    return p && !text(p.mqhChuHo);
+  }).length;
+  if (blank && warningLevelOf('mqhChuHo'))
+    out.push(blank + ' nhân khẩu chưa có Quan hệ với chủ hộ');
+  return out;
+}
 function loadedWarningLevels(data) {
   var lv = (data && data.warningLevels) || {};
   var out = {};
@@ -1558,8 +1822,9 @@ function warningLevelOf(key) {
   var lv = state.warningLevels ? state.warningLevels[key] : '';
   if (lv === 'yellow' || lv === 'red') return lv;
   if (lv === 'off') return '';
-  /* Cảnh báo hộ mặc định Vàng để giữ cảnh báo hiện hành. */
-  if (HH_WARN_KEYS.indexOf(key) !== -1) return 'yellow';
+  /* Cảnh báo hộ + từng lỗi hộ mặc định Vàng để giữ cảnh báo hiện hành. */
+  if (HH_WARN_KEYS.indexOf(key) !== -1 ||
+      HH_ERROR_KEYS.indexOf(key) !== -1) return 'yellow';
   if (state.warningFields.indexOf(key) !== -1) return 'yellow';
   return '';
 }
@@ -1576,6 +1841,34 @@ function fieldWarnIconHtml(level, reason, key) {
     ' role="img" aria-label="Cảnh báo: ' + esc(reason || '') + '" title="' +
     esc(reason || '') + '">' + warnSvg() + '</span>';
 }
+/* Trường trống có cảnh báo: chỉ báo ⚠ thay dấu “—”, không hiện cả hai. */
+function valueOrDash(value, warn) {
+  return text(value) || (warn ? '' : '—');
+}
+function importWarnKey(part) {
+  if (/nhiều tên chủ hộ|đã có chủ hộ.*file ghi|khớp tên/.test(part))
+    return 'hhHeadNameMismatch';
+  if (/người Quan hệ Chủ hộ trong file|cũng ghi Quan hệ Chủ hộ/.test(part))
+    return 'hhMultipleHeads';
+  if (/chưa có chủ hộ|Thiếu chủ hộ/.test(part)) return 'hhMissingHead';
+  if (/sai định dạng/.test(part)) return 'hhNumberFormat';
+  if (/trùng/.test(part)) return 'hhNumberDuplicate';
+  if (/Chưa thuộc hộ/.test(part)) return 'hhNoHousehold';
+  if (/thiếu Tên chủ hộ/.test(part)) return 'tenChuHo';
+  if (/thiếu Số hộ khẩu|Quan hệ Chủ hộ nhưng chưa có Số hộ khẩu/.test(part))
+    return 'soHoKhau';
+  if (/Quan hệ/.test(part)) return 'hhHeadRelationMismatch';
+  return 'hhNumberMismatch';
+}
+function importWarnLevel(textValue) {
+  var lv = '';
+  text(textValue).split(';').forEach(function (part) {
+    var l = warningLevelOf(importWarnKey(part.trim()));
+    if (l === 'red') lv = 'red';
+    else if (l && !lv) lv = 'yellow';
+  });
+  return lv;
+}
 /* Map key -> {level, reason} cho một người: thiếu trường đã cài cấp +
    cảnh báo hộ đặt đúng trường Số hộ khẩu/Tên chủ hộ/Quan hệ. */
 function personFieldWarnings(p) {
@@ -1591,14 +1884,29 @@ function personFieldWarnings(p) {
     if (!fieldValueOf(p, def[0]))
       add(def[0], 'Thiếu ' + warnFieldLabel(def));
   });
-  var cb = text(p.canhBaoHo);
-  if (cb) {
-    cb.split(';').map(function (x) { return x.trim(); }).filter(Boolean)
-      .forEach(function (part) {
-        if (/Chưa thuộc hộ/.test(part)) add('soHoKhau', part);
-        else if (/chưa có chủ hộ|Thiếu chủ hộ/.test(part)) add('tenChuHo', part);
-        else if (/Quan hệ/.test(part)) add('mqhChuHo', part);
-        else add('soHoKhau', part);
+  var errs = householdErrors().byPerson[p.id] || {};
+  HH_ERROR_DEFS.forEach(function (d) {
+    if (!errs[d[0]]) return;
+    var lv = warningLevelOf(d[0]);
+    if (!lv) return;
+    var key = d[2];
+    if (!out[key] || (lv === 'red' && out[key].level !== 'red'))
+      out[key] = { level: lv, reason: errs[d[0]] };
+    else if (out[key].reason.indexOf(errs[d[0]]) === -1)
+      out[key].reason += '; ' + errs[d[0]];
+  });
+  if (p.canXacMinh && text(p.canhBaoHo)) {
+    text(p.canhBaoHo).split(';').map(function (x) { return x.trim(); })
+      .filter(Boolean).forEach(function (part) {
+        var key = importWarnKey(part);
+        var lv = warningLevelOf(key);
+        if (!lv) return;
+        var field = hhErrorDef(key) ? hhErrorDef(key)[2]
+          : (HH_WARN_KEYS.indexOf(key) !== -1 ? key : 'soHoKhau');
+        if (!out[field] || (lv === 'red' && out[field].level !== 'red'))
+          out[field] = { level: lv, reason: part };
+        else if (out[field].reason.indexOf(part) === -1)
+          out[field].reason += '; ' + part;
       });
   }
   return out;
@@ -1627,12 +1935,18 @@ function warnBadgeHtml(p) {
 }
 function householdWarnLevel(h) {
   var lv = '';
-  (h.warnings || []).forEach(function (part) {
-    var key = /Quan hệ/.test(part) ? 'mqhChuHo' : 'tenChuHo';
-    var l = warningLevelOf(key);
+  householdErrorList(h).forEach(function (e) {
+    if (e.level === 'red') lv = 'red';
+    else if (!lv) lv = 'yellow';
+  });
+  var blank = (h.memberIds || []).map(byId).some(function (p) {
+    return p && !text(p.mqhChuHo);
+  });
+  if (blank) {
+    var l = warningLevelOf('mqhChuHo');
     if (l === 'red') lv = 'red';
     else if (l && !lv) lv = 'yellow';
-  });
+  }
   return lv;
 }
 function joinedAddr(p, type) {
@@ -1794,6 +2108,7 @@ function restoreTabDom(dom) {
     growTestAddr($('t_diaChi'));
     updateTestQr();
   }
+  if (typeof refreshFormWarn === 'function') refreshFormWarn();
 }
 function applyTabScrolls(dom) {
   if (!dom) return;
@@ -1966,9 +2281,9 @@ function renderOverview() {
     { label:'Chưa rõ', value:gender['Chưa rõ'], color:'#AEAEB2' }
   ].filter(function (it) { return it.value > 0; });
   var ageItems = [
-    { label:'Đủ 18 tuổi trở lên', value:age.adult, color:'#48484A' },
-    { label:'Đủ 16 đến dưới 18 tuổi', value:age.teen, color:'#8E8E93' },
-    { label:'Dưới 16 tuổi', value:age.child, color:'#C7C7CC' },
+    { label:'Đủ 18 tuổi trở lên', value:age.adult, color:'#3EC6A7' },
+    { label:'Đủ 16 đến dưới 18 tuổi', value:age.teen, color:'#A78BFA' },
+    { label:'Dưới 16 tuổi', value:age.child, color:'#FFB454' },
     { label:'Chưa rõ ngày sinh', value:age.unknown, color:'#AEAEB2' }
   ].filter(function (it) { return it.value > 0; });
   var khuNames = Object.keys(byKhu).sort(function (a, b) {
@@ -1977,28 +2292,29 @@ function renderOverview() {
   var maxKhu = khuNames.reduce(function (mx, k) {
     return Math.max(mx, byKhu[k].thuong + byKhu[k].tam);
   }, 0) || 1;
-  var cols = khuNames.map(function (k) {
+  var PASTEL = ['#3EC6A7','#A78BFA','#FFB454','#FF8A75','#7ED957'];
+  var cols = khuNames.map(function (k, ki) {
     var v = byKhu[k], tot = v.thuong + v.tam;
     var hTot = Math.round(tot * 132 / maxKhu);
     var hTam = tot ? Math.round(hTot * v.tam / tot) : 0;
     var hThuong = hTot - hTam;
     return '<div class="ov-col"><div class="ov-col-bars">' +
       '<div class="ov-bar" style="height:' + hTot + 'px"><span>' + fmtNum(tot) + '</span>' +
-        (hTam ? '<div class="ov-seg top" style="height:' + hTam + 'px;background:#FF9500"></div>' : '') +
-        (hThuong ? '<div class="ov-seg' + (hTam ? '' : ' top') + '" style="height:' + hThuong + 'px;background:#48484A"></div>' : '') +
+        (hTam ? '<div class="ov-seg top" style="height:' + hTam + 'px;background:repeating-linear-gradient(45deg,#FFB454 0 6px,#F59E0B 6px 12px);box-shadow:inset 0 -2px 0 rgba(255,255,255,.9)"></div>' : '') +
+        (hThuong ? '<div class="ov-seg' + (hTam ? '' : ' top') + '" style="height:' + hThuong + 'px;background:' + PASTEL[ki % PASTEL.length] + '"></div>' : '') +
       '</div></div><div class="ov-col-lab">' + esc(k) + '</div></div>';
   }).join('');
   var blocks = {
     population: donutHtml('Số dân', [
-      { label:'Thường trú', value:thuong, color:'#48484A' },
-      { label:'Tạm trú', value:tam, color:'#FF9500' },
+      { label:'Thường trú', value:thuong, color:'#3EC6A7' },
+      { label:'Tạm trú', value:tam, color:'#FFB454' },
       { label:'Chưa rõ', value:chuaRo, color:'#AEAEB2' }
     ], total, 'Tổng số dân', true),
     gender: donutHtml('Giới tính', genderItems, total),
     age: donutHtml('Tuổi', ageItems, total),
     khu: '<div class="card ov-card"><div class="ov-title">Số dân theo Thôn/Tổ dân phố</div>' +
-      '<div class="ov-bar-legend"><span><i style="background:#48484A"></i>Thường trú</span>' +
-      '<span><i style="background:#FF9500"></i>Tạm trú</span></div>' +
+      '<div class="ov-bar-legend"><span><i style="background:linear-gradient(90deg,#3EC6A7,#A78BFA,#FF8A75,#7ED957)"></i>Thường trú</span>' +
+      '<span><i style="background:#FFB454"></i>Tạm trú</span></div>' +
       '<div class="ov-bars">' + cols + '</div>' +
       (chuaRo ? '<div class="ov-note">Chưa rõ địa chỉ thường trú/tạm trú: ' + fmtNum(chuaRo) + ' người.</div>' : '') +
     '</div>'
@@ -2390,7 +2706,7 @@ function panelHtml() {
         '</div>';
     }
     var missingN = state.households.filter(function (h) { return !h.chuHoId; }).length;
-    var warnN2 = state.households.filter(function (h) { return (h.warnings || []).length; }).length;
+    var warnN2 = state.households.filter(function (h) { return householdWarnLevel(h); }).length;
     return '<div class="card group-card panel-card">' +
       panelRow('Tất cả', state.households.length + ' hộ', !state.hhFilter, "pickHouseholdPanel('')") +
       panelRow('Thiếu chủ hộ', missingN + ' hộ', state.hhFilter === 'missing', "pickHouseholdPanel('missing')") +
@@ -2590,7 +2906,7 @@ var detailWarnMap = {};
 function detailRowHtml(r) {
   var w = r[2] ? detailWarnMap[r[2]] : null;
   return '<div class="detail-row"><div class="detail-label">' + esc(r[0]) +
-    '</div><div class="detail-value">' + esc(text(r[1]) || '—') + '</div>' +
+    '</div><div class="detail-value">' + esc(valueOrDash(r[1], w)) + '</div>' +
     (w ? fieldWarnIconHtml(w.level, w.reason, r[2]) : '') + '</div>';
 }
 function adjustDetailLines() {
@@ -2880,7 +3196,9 @@ function renderDetail() {
   var rest = groups.filter(function (g) { return g.title !== 'Thông tin cá nhân'; });
   var alias = shownField('tenKhac') ? text(p.tenKhac) : '';
   $('main').innerHTML = (p.canXacMinh
-    ? '<div class="verify-banner"><span class="grow">⚠ Cần xác minh — chưa vào dữ liệu chính. Chỉnh đúng rồi xác nhận.' +
+    ? '<div class="verify-banner' +
+      (importWarnLevel(p.canhBaoHo) === 'red' ? ' warn-red' : '') +
+      '"><span class="grow">⚠ Cần xác minh — chưa vào dữ liệu chính. Chỉnh đúng rồi xác nhận.' +
       (p.canhBaoHo ? '<br>⚠ ' + esc(p.canhBaoHo) : '') + '</span>' +
       (canVerifyImport()
         ? '<button class="btn" id="verifyBtn" onclick="verifyPerson(\'' + esc(p.id) + '\')">Xác nhận đúng</button>'
@@ -2901,7 +3219,7 @@ function renderDetail() {
       var w = r[2] ? detailWarnMap[r[2]] : null;
       return '<div class="pi-row' + (call ? ' pi-row-phone' : '') +
         (w ? ' has-field-warn' : '') + '"><div class="pi-label">' + esc(r[0]) + '</div>' +
-        '<div class="pi-value' + (call ? ' pi-value-phone' : '') + '"><span>' + esc(val || '—') + '</span>' + call + '</div>' +
+        '<div class="pi-value' + (call ? ' pi-value-phone' : '') + '"><span>' + esc(valueOrDash(val, w)) + '</span>' + call + '</div>' +
         (w ? fieldWarnIconHtml(w.level, w.reason, r[2]) : '') + '</div>';
     }).join('') : '') + '</div></div>' +
     rest.map(function (g) {
@@ -2920,7 +3238,7 @@ function renderDetail() {
             (aw ? ' has-field-warn' : '') + '"><div class="addr-label"><span>' + esc(r.addrLabel) + '</span></div>' +
             mapsBtnHtml(r.mapsHref, r.addrLabel) +
             (aw ? fieldWarnIconHtml(aw.level, aw.reason, aw.key) : '') +
-            '<div class="addr-value">' + esc(r.addrValue || '—') + '</div>' +
+            '<div class="addr-value">' + esc(valueOrDash(r.addrValue, aw)) + '</div>' +
             (r.viTriText ? '<div class="addr-value">' + esc(r.viTriText) + '</div>' : '') + '</div>';
         }
         return detailRowHtml(r);
@@ -3652,7 +3970,8 @@ function refreshData(done) {
   }, function (e) { toast(e.message || 'Không tải lại được dữ liệu.'); if (done) done(); });
 }
 function manageSegHtml() {
-  var missing = state.households.filter(function (h) { return !h.chuHoId; }).length;
+  var missing = warningLevelOf('hhMissingHead')
+    ? state.households.filter(function (h) { return !h.chuHoId; }).length : 0;
   return '<div class="seg manage-seg" role="tablist" aria-label="Quản lý">' +
     '<button class="' + (state.manageMode !== 'households' ? 'on' : '') +
     '" onclick="setManageMode(\'residents\')">Cư dân</button>' +
@@ -3701,7 +4020,7 @@ function filteredHouseholds() {
   return list;
 }
 function hhWarnIconHtml(h) {
-  var w = h.warnings || [];
+  var w = householdWarningTexts(h);
   var lv = householdWarnLevel(h);
   return (w.length && lv)
     ? '<span class="warn-icon' + (lv === 'red' ? ' red' : '') + '" role="img" aria-label="' + esc(w.join('; ')) +
@@ -3713,7 +4032,8 @@ function hhWarnIconHtml(h) {
 }
 function householdCard(h, idx) {
   var warnLv = householdWarnLevel(h);
-  var warn = warnLv ? (h.warnings || []).length : 0;
+  var warnTexts = householdWarningTexts(h);
+  var warn = warnLv ? warnTexts.length : 0;
   return '<button class="card person' + (warn ? ' has-warn' : '') +
     '" onclick="openHousehold(\'' + esc(h.hoId) + '\')">' + hhWarnIconHtml(h) +
     '<span class="person-top"><span class="stt">' + (idx + 1) + '</span>' +
@@ -3723,7 +4043,7 @@ function householdCard(h, idx) {
     ' · ' + h.memberCount + ' nhân khẩu</span></span></span>' +
     '<span class="line" style="display:block">Thôn/Tổ dân phố: ' + esc(dash(h.khuPho)) + '</span>' +
     (warn ? '<span class="line hh-warn-line' + (warnLv === 'red' ? ' red' : '') + '" style="display:block">⚠ ' +
-      esc(h.warnings.join('; ')) + '</span>' : '') +
+      esc(warnTexts.join('; ')) + '</span>' : '') +
     '</button>';
 }
 function renderHouseholds() {
@@ -3960,10 +4280,11 @@ function renderHouseholdDetail() {
       ? '<button class="btn btn-light" onclick="openEditHousehold()">Sửa</button>' : '');
   var members = householdMembers(h);
   var html = '';
-  if ((h.warnings || []).length && householdWarnLevel(h)) {
+  var hhWarnTexts = householdWarningTexts(h);
+  if (hhWarnTexts.length && householdWarnLevel(h)) {
     html += '<div class="verify-banner' +
       (householdWarnLevel(h) === 'red' ? ' warn-red' : '') + '"><span class="grow">⚠ ' +
-      esc(h.warnings.join('; ')) + '.</span></div>';
+      esc(hhWarnTexts.join('; ')) + '.</span></div>';
   }
   if (!editor) {
     html += '<div class="verify-banner"><span class="grow">Chỉ xem. Sửa hộ cần đăng nhập ' +
@@ -4299,10 +4620,10 @@ function householdFormHtml(p) {
   if (p && p.canXacMinh) {
     return '<label class="field" data-warn-row="soHoKhau"><span>Số hộ khẩu</span>' +
       '<input id="f_soHoKhau" value="' + esc(p.soHoKhau) + '">' +
-      formWarnIcon('soHoKhau', !!p.soHoKhau, 'Số hộ khẩu') + '</label>' +
+      formWarnIcon('soHoKhau', !!p.soHoKhau, 'Số hộ khẩu', p) + '</label>' +
       '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ</span>' +
       '<input id="f_tenChuHoNhap" value="' + esc(p.tenChuHoNhap || p.tenChuHo) + '">' +
-      formWarnIcon('tenChuHo', !!(p.tenChuHoNhap || p.tenChuHo), 'Tên chủ hộ') + '</label>' +
+      formWarnIcon('tenChuHo', !!(p.tenChuHoNhap || p.tenChuHo), 'Tên chủ hộ', p) + '</label>' +
       formField(p, ['mqhChuHo', 'Quan hệ với chủ hộ', 'Hộ khẩu']) +
       (p.canhBaoHo
         ? '<div class="note-row" style="color:var(--muted)">⚠ ' + esc(p.canhBaoHo) + '</div>' : '');
@@ -4312,15 +4633,15 @@ function householdFormHtml(p) {
   if (!canEditHousehold()) {
     return '<label class="field" data-warn-row="soHoKhau"><span>Hộ gia đình</span>' +
       '<input value="' + esc(label) + '" disabled>' +
-      formWarnIcon('soHoKhau', !!h, 'Hộ gia đình — chưa thuộc hộ') + '</label>' +
+      formWarnIcon('soHoKhau', !!h, 'Hộ gia đình — chưa thuộc hộ', p) + '</label>' +
       '<label class="field"><span>Số hộ khẩu</span>' +
       '<input value="' + esc(p ? p.soHoKhau : '') + '" disabled></label>' +
       '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ</span>' +
       '<input value="' + esc(p ? p.tenChuHo : '') + '" disabled>' +
-      formWarnIcon('tenChuHo', !!(p && p.tenChuHo), 'Tên chủ hộ') + '</label>' +
+      formWarnIcon('tenChuHo', !!(p && p.tenChuHo), 'Tên chủ hộ', p) + '</label>' +
       '<label class="field" data-warn-row="mqhChuHo"><span>Quan hệ với chủ hộ</span>' +
       '<input value="' + esc(p ? p.mqhChuHo : '') + '" disabled>' +
-      formWarnIcon('mqhChuHo', !!(p && p.mqhChuHo), 'Quan hệ với chủ hộ') + '</label>' +
+      formWarnIcon('mqhChuHo', !!(p && p.mqhChuHo), 'Quan hệ với chủ hộ', p) + '</label>' +
       '<input type="hidden" id="f_hoId" value="' + esc(p ? p.hoId : '') + '">' +
       '<input type="hidden" id="f_soHoKhau" value="' + esc(p ? p.soHoKhau : '') + '">' +
       '<input type="hidden" id="f_mqhChuHo" value="' + esc(p ? p.mqhChuHo : '') + '">' +
@@ -4333,7 +4654,7 @@ function householdFormHtml(p) {
     '<input type="hidden" id="f_soHoKhau" value="' + esc(p ? p.soHoKhau : '') + '">' +
     '<button type="button" class="choice-btn" id="fbtn_hoGiaDinh" onclick="openFormHouseholdPicker()">' +
     '<span class="cv">' + esc(label) + '</span><span class="chev">›</span></button>' +
-    formWarnIcon('soHoKhau', !!h, 'Hộ gia đình — chưa thuộc hộ') + '</div>' +
+    formWarnIcon('soHoKhau', !!h, 'Hộ gia đình — chưa thuộc hộ', p) + '</div>' +
     '<div id="newHouseholdBox" style="display:none">' +
     '<label class="field"><span>Số hộ khẩu mới *</span>' +
     '<input id="f_taoHoMoiSoHoKhau"></label>' +
@@ -4384,6 +4705,8 @@ function importHouseholdWarningsFrontend(batch, p) {
   var warnings = [];
   var so = text(p.soHoKhau), ten = text(p.tenChuHo), mqh = text(p.mqhChuHo);
   function norm(v) { return noAccent(text(v).replace(/\s+/g, ' ')); }
+  if (so && !HH_NUMBER_RE.test(so))
+    warnings.push('Số hộ khẩu ' + so + ' sai định dạng #####-######');
   if (!so && !ten) {
     warnings.push(mqh === 'Chủ hộ'
       ? 'Quan hệ Chủ hộ nhưng chưa có Số hộ khẩu' : 'Chưa thuộc hộ gia đình');
@@ -4441,7 +4764,109 @@ function fieldValue(p, key) {
   }
   return text(p[key]);
 }
-function formWarnIcon(key, filled, label) {
+function formHouseholdWarn(fieldKey, p, useDom) {
+  function domVal(id) { var el = $(id); return el ? text(el.value) : null; }
+  var pending = !!(p && p.canXacMinh);
+  var hoId = useDom && domVal('f_hoId') !== null ? domVal('f_hoId')
+    : text(p && p.hoId);
+  var newSo = useDom ? (domVal('f_taoHoMoiSoHoKhau') || '') : '';
+  var so = pending
+    ? (useDom && domVal('f_soHoKhau') !== null ? domVal('f_soHoKhau')
+      : text(p && p.soHoKhau))
+    : (newSo || (useDom && domVal('f_soHoKhau') !== null
+      ? domVal('f_soHoKhau') : text(p && p.soHoKhau)));
+  var tenNhap = useDom && domVal('f_tenChuHoNhap') !== null
+    ? domVal('f_tenChuHoNhap') : text(p && (p.tenChuHoNhap || p.tenChuHo));
+  var mqh = useDom && domVal('f_mqhChuHo') !== null ? domVal('f_mqhChuHo')
+    : text(p && p.mqhChuHo);
+  var h = hoId ? householdById(hoId) : null;
+  if (pending && so && !h)
+    h = state.households.filter(function (x) {
+      return x.soHoKhau === so;
+    })[0] || null;
+  var candidates = [];
+  function cand(errorKey, reason) {
+    var lv = warningLevelOf(errorKey);
+    if (lv) candidates.push({ level: lv, reason: reason });
+  }
+  if (fieldKey === 'soHoKhau') {
+    if (pending) {
+      if (!so && tenNhap) cand('soHoKhau', 'Thiếu Số hộ khẩu');
+      else if (!so && !tenNhap) cand('hhNoHousehold', 'Chưa thuộc hộ gia đình');
+      if (so && !HH_NUMBER_RE.test(so))
+        cand('hhNumberFormat', 'Số hộ khẩu ' + so + ' sai định dạng #####-######');
+    } else if (newSo) {
+      if (!HH_NUMBER_RE.test(newSo))
+        cand('hhNumberFormat', 'Số hộ khẩu ' + newSo + ' sai định dạng #####-######');
+    } else if (!hoId) {
+      cand('hhNoHousehold', 'Chưa thuộc hộ gia đình');
+    } else if (!h) {
+      cand('hhNumberMismatch', 'Hộ không có trong sổ Hộ gia đình');
+    } else {
+      if (so && so !== h.soHoKhau)
+        cand('hhNumberMismatch', 'Số hộ khẩu trên thẻ lệch sổ ' + h.soHoKhau);
+      if (!HH_NUMBER_RE.test(h.soHoKhau))
+        cand('hhNumberFormat', 'Số hộ khẩu ' + h.soHoKhau + ' sai định dạng #####-######');
+      var dup = state.households.filter(function (x) {
+        return x.soHoKhau === h.soHoKhau;
+      }).length;
+      if (dup > 1)
+        cand('hhNumberDuplicate', 'Số hộ khẩu ' + h.soHoKhau + ' thuộc ' + dup + ' hộ trong sổ');
+    }
+  } else if (fieldKey === 'tenChuHo') {
+    if (pending) {
+      if (!tenNhap && so) cand('tenChuHo', 'Thiếu Tên chủ hộ');
+      if (h && !h.chuHoId) cand('hhMissingHead', 'Hộ chưa có chủ hộ');
+      if (h && h.chuHoId && tenNhap &&
+          normPersonName(tenNhap) !== normPersonName(h.tenChuHo))
+        cand('hhHeadNameMismatch',
+          'Tên chủ hộ nhập “' + tenNhap + '” lệch sổ “' + h.tenChuHo + '”');
+    } else if (h) {
+      if (!h.chuHoId) cand('hhMissingHead', 'Hộ chưa có chủ hộ');
+      else {
+        var head = byId(h.chuHoId);
+        if (!head || (h.memberIds || []).indexOf(h.chuHoId) === -1)
+          cand('hhHeadNotMember', 'Chủ hộ không phải nhân khẩu của hộ');
+        else if (text(h.tenChuHo) &&
+            normPersonName(h.tenChuHo) !== normPersonName(head.hoTen))
+          cand('hhHeadNameMismatch', 'Tên chủ hộ trong sổ lệch Họ và tên chủ hộ');
+      }
+      if (p && text(p.tenChuHoNhap) &&
+          normPersonName(p.tenChuHoNhap) !== normPersonName(h.tenChuHo))
+        cand('hhHeadNameMismatch', 'Tên chủ hộ lưu lệch sổ “' + h.tenChuHo + '”');
+    } else if (!newSo) {
+      cand('tenChuHo', 'Thiếu Tên chủ hộ');
+    }
+  } else if (fieldKey === 'mqhChuHo') {
+    if (!mqh) cand('mqhChuHo', 'Thiếu Quan hệ với chủ hộ');
+    if (h && !pending) {
+      var heads = (h.memberIds || []).map(byId).filter(function (x) {
+        return x && text(x.mqhChuHo) === 'Chủ hộ';
+      });
+      var selfHead = mqh === 'Chủ hộ';
+      var otherHeads = heads.filter(function (x) {
+        return !p || x.id !== p.id;
+      });
+      if (selfHead && otherHeads.length)
+        cand('hhMultipleHeads', 'Có nhiều người Quan hệ Chủ hộ');
+      if (selfHead && h.chuHoId && (!p || h.chuHoId !== p.id))
+        cand('hhHeadRelationMismatch',
+          'Quan hệ Chủ hộ nhưng không phải chủ hộ trong sổ');
+      if (p && h.chuHoId === p.id && mqh !== 'Chủ hộ')
+        cand('hhHeadRelationMismatch', 'Chủ hộ chưa có Quan hệ Chủ hộ');
+    }
+  }
+  if (!candidates.length) return null;
+  var lv = candidates.some(function (c) { return c.level === 'red'; })
+    ? 'red' : 'yellow';
+  return { level: lv,
+    reason: candidates.map(function (c) { return c.reason; }).join('; ') };
+}
+function formWarnIcon(key, filled, label, p) {
+  if (HH_WARN_KEYS.indexOf(key) !== -1) {
+    var hw = formHouseholdWarn(key, p || null, false);
+    return hw ? fieldWarnIconHtml(hw.level, hw.reason, key) : '';
+  }
   var lv = warningLevelOf(key);
   return (!filled && lv)
     ? fieldWarnIconHtml(lv, 'Thiếu ' + (label || key), key) : '';
@@ -4472,16 +4897,28 @@ function refreshFormWarn() {
   if (state.screen !== 'form') return;
   document.querySelectorAll('[data-warn-row]').forEach(function (row) {
     var key = row.getAttribute('data-warn-row');
-    var lv = warningLevelOf(key);
-    var need = !!lv && !formWarnFilled(key);
+    var hw = HH_WARN_KEYS.indexOf(key) !== -1
+      ? formHouseholdWarn(key, byId(state.formId), true) : null;
+    var lv = hw ? hw.level : warningLevelOf(key);
+    var need = HH_WARN_KEYS.indexOf(key) !== -1
+      ? !!hw : (!!lv && !formWarnFilled(key));
     var icon = row.querySelector('.field-warn[data-warn-for="' + key + '"]');
     if (need && !icon) {
       var span = document.createElement('span');
-      span.innerHTML = fieldWarnIconHtml(lv, 'Thiếu thông tin', key);
+      span.innerHTML = fieldWarnIconHtml(lv, hw ? hw.reason : 'Thiếu thông tin', key);
       row.appendChild(span.firstChild);
     } else if (need && icon) {
       icon.className = 'field-warn' + (lv === 'red' ? ' red' : '');
+      if (hw) {
+        icon.setAttribute('aria-label', 'Cảnh báo: ' + hw.reason);
+        icon.setAttribute('title', hw.reason);
+      }
     } else if (!need && icon) icon.remove();
+    /* Ô chọn trống: ⚠ thay “—”; hết cảnh báo thì “—” trở lại. */
+    var cv = row.querySelector('.choice-btn .cv');
+    var hidden = row.querySelector('input[type="hidden"]');
+    if (cv && hidden)
+      cv.textContent = text(hidden.value) || (need ? '' : '—');
   });
 }
 document.addEventListener('input', function () { refreshFormWarn(); });
@@ -4496,7 +4933,7 @@ function formField(p, def) {
   if (key === 'tenChuHo') {
     return '<label class="field" data-warn-row="tenChuHo"><span>' + label + '</span>' +
       '<input value="' + esc(value) + '" disabled>' +
-      formWarnIcon(key, !!value, label) + '</label>';
+      formWarnIcon(key, !!value, label, p) + '</label>';
   }
   if (key === 'ngaySinh') {
     var iso = '';
@@ -4512,7 +4949,7 @@ function formField(p, def) {
       '<path d="M3 10h18M8 3v4M16 3v4"/></svg></button>' +
       '<input class="dob-hidden" id="f_ngaySinh_cal" type="date" value="' + iso + '" ' +
       'onchange="dobPicked(this)"></span>' +
-      formWarnIcon(key, !!(p && p.namSinh && p.thangSinh && p.ngaySinh), label) + '</label>';
+      formWarnIcon(key, !!(p && p.namSinh && p.thangSinh && p.ngaySinh), label, p) + '</label>';
   }
   if (cfg.mode === 'choice' || (cfg.mode == null && OPTION_KEYS.indexOf(key) !== -1)) {
     var options = (cfg.options || []).slice();
@@ -4520,13 +4957,14 @@ function formField(p, def) {
       ? '<div class="warn">Giá trị cũ “' + esc(value) + '” ngoài mục chọn. Chọn lại.</div>' : '';
     window._choiceOptions = window._choiceOptions || {};
     window._choiceOptions[key] = options;
+    var warnIcon = formWarnIcon(key, !!value, label, p);
     return '<div class="field" data-warn-row="' + key + '" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
       '<span style="flex:none;white-space:nowrap;font-size:17px">' + label + req + '</span>' +
       '<input type="hidden" id="f_' + key + '" value="' + esc(value) + '">' +
       '<button type="button" class="choice-btn" id="fbtn_' + key + '" ' +
       'onclick="openFormChoice(\'' + key + '\',\'' + esc(label) + '\')">' +
-      '<span class="cv">' + esc(value || '—') + '</span><span class="chev">›</span></button>' +
-      formWarnIcon(key, !!value, label) + warn + '</div>';
+      '<span class="cv">' + esc(valueOrDash(value, warnIcon)) + '</span><span class="chev">›</span></button>' +
+      warnIcon + warn + '</div>';
   }
   var type = 'text', extra = '';
   if (key === 'ngaySinh') type = 'date';
@@ -4536,7 +4974,7 @@ function formField(p, def) {
     return '<label class="field" data-warn-row="' + key + '"><span>' + label + req + '</span>' +
       '<input id="f_' + key + '" type="text" placeholder="Link Maps hoặc toạ độ" ' +
       'autocapitalize="off" autocorrect="off" value="' + esc(value) + '">' +
-      formWarnIcon(key, !!value, label) + '</label>' +
+      formWarnIcon(key, !!value, label, p) + '</label>' +
       '<div class="location-actions">' +
       '<button type="button" onclick="openMapsPicker(\'' + key + '\',this)">Chọn trên Maps</button>' +
       '<button type="button" onclick="pinCurrentLocation(\'' + key + '\',this)">Đang ở đây</button>' +
@@ -4547,7 +4985,7 @@ function formField(p, def) {
   return '<label class="field" data-warn-row="' + key + '"><span>' + label + req + '</span>' +
     '<input id="f_' + key + '" type="' + type + '"' + extra + phoneExtra +
     ' value="' + esc(shownValue) + '">' +
-    formWarnIcon(key, !!value, label) + '</label>';
+    formWarnIcon(key, !!value, label, p) + '</label>';
 }
 
 function dobTyped(el, ev) {
@@ -4705,7 +5143,7 @@ function renderForm() {
       html += '<h2 class="group">' + esc(g) + '</h2><div class="card form-card">' +
         '<label class="field" data-warn-row="hoTen"><span>Họ và tên *</span>' +
         '<input id="f_hoTen" value="' + esc(p ? p.hoTen : '') + '">' +
-        formWarnIcon('hoTen', !!(p && p.hoTen), 'Họ và tên') + '</label>' +
+        formWarnIcon('hoTen', !!(p && p.hoTen), 'Họ và tên', p) + '</label>' +
         fields + '</div>';
     } else if (fields) {
       html += '<h2 class="group">' + esc(g) + '</h2><div class="card form-card">' + fields + '</div>';
@@ -4720,7 +5158,7 @@ function renderForm() {
           return '<label class="field"' + (li === 0 ? ' data-warn-row="' + key + '"' : '') +
             '><span>' + l[1] + '</span>' +
             '<input id="fAddr_' + t[0] + '_' + l[0] + '" value="' + esc(text(a[l[0]])) + '">' +
-            (li === 0 ? formWarnIcon(key, anyVal, t[1]) : '') + '</label>';
+            (li === 0 ? formWarnIcon(key, anyVal, t[1], p) : '') + '</label>';
         }).join('') + '</div>';
       });
     }
@@ -4946,8 +5384,8 @@ function renderWarnSettings() {
     if (groups.indexOf(def[2]) === -1) groups.push(def[2]);
   });
   var html = '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)">' +
-    'Chọn Tắt, Vàng hoặc Đỏ cho từng trường. Cư dân thiếu trường sẽ hiện chỉ báo ' +
-    'đúng màu ở cuối trường và góc thẻ danh sách.</div>' +
+    'Chọn Tắt, Vàng hoặc Đỏ cho từng trường và từng lỗi hộ khẩu. Cư dân thiếu ' +
+    'trường hoặc dính lỗi sẽ hiện chỉ báo đúng màu ở cuối trường và góc thẻ.</div>' +
     '<div class="warn" id="warnWarn"></div><div class="note-row" id="warnSaveStatus" style="padding:0 4px 8px;color:var(--muted)"></div>';
   groups.forEach(function (g) {
     html += '<h2 class="group">' + esc(g) + '</h2><div class="card group-card">' +
@@ -4959,20 +5397,31 @@ function renderWarnSettings() {
           if (def[0] === 'mqhChuHo') return !text(pp.mqhChuHo);
           return !fieldValueOf(pp, def[0]);
         }).length;
-        return '<div class="switch-row warn-level-row"><span class="grow">' + esc(def[1]) + '</span>' +
-          '<span class="warn-count">' + fmtNum(missing) + ' thiếu</span>' +
-          '<span class="warn-seg" data-level="' + lv + '" data-warn-seg="' + def[0] + '">' +
-          '<span class="warn-seg-pill"></span>' +
-          [['off','Tắt'],['yellow','Vàng'],['red','Đỏ']].map(function (o) {
-            return '<button type="button" data-lv="' + o[0] + '" aria-pressed="' +
-              (lv === o[0]) + '" aria-label="Cảnh báo ' + esc(warnFieldLabel(def)) +
-              ': ' + o[1] + '" onclick="setWarnLevel(\'' + def[0] + '\',\'' + o[0] +
-              '\',this)">' + o[1] + '</button>';
-          }).join('') + '</span></div>';
-      }).join('') + '</div>';
+        return warnLevelRowHtml(def[0], def[1], fmtNum(missing) + ' thiếu',
+          'Cảnh báo ' + warnFieldLabel(def));
+      }).join('') +
+      (g === 'Hộ khẩu' ? HH_ERROR_DEFS.map(function (d) {
+        return warnLevelRowHtml(d[0], d[1],
+          fmtNum(householdErrors().counts[d[0]]) + ' lỗi',
+          'Cảnh báo lỗi hộ khẩu ' + d[1]);
+      }).join('') : '') + '</div>';
   });
   $('main').innerHTML = html;
   warnStatus(warnStatusText);
+}
+function warnLevelRowHtml(key, label, countText, ariaLabel) {
+  var lv = warningLevelOf(key) || 'off';
+  return '<div class="switch-row warn-level-row"><span class="grow" title="' +
+    esc(label) + '">' + esc(label) + '</span>' +
+    '<span class="warn-count">' + esc(countText) + '</span>' +
+    '<span class="warn-seg" data-level="' + lv + '" data-warn-seg="' + key + '">' +
+    '<span class="warn-seg-pill"></span>' +
+    [['off','Tắt'],['yellow','Vàng'],['red','Đỏ']].map(function (o) {
+      return '<button type="button" data-lv="' + o[0] + '" aria-pressed="' +
+        (lv === o[0]) + '" aria-label="' + esc(ariaLabel) + ': ' + o[1] +
+        '" onclick="setWarnLevel(\'' + key + '\',\'' + o[0] + '\',this)">' +
+        o[1] + '</button>';
+    }).join('') + '</span></div>';
 }
 function warnStatus(text) {
   if (typeof text === 'string') warnStatusText = text;
@@ -5021,7 +5470,8 @@ function setWarnLevel(key, level, btn) {
   if (!warnLastSaved)
     warnLastSaved = JSON.parse(JSON.stringify(state.warningLevels || {}));
   state.warningLevels = state.warningLevels || {};
-  if (level === 'off' && HH_WARN_KEYS.indexOf(key) === -1)
+  if (level === 'off' && HH_WARN_KEYS.indexOf(key) === -1 &&
+      HH_ERROR_KEYS.indexOf(key) === -1)
     delete state.warningLevels[key];
   else state.warningLevels[key] = level;
   var seg = btn ? btn.closest('.warn-seg') : null;
@@ -5186,12 +5636,18 @@ function renderImportPage() {
       '<div class="card import-stat"><b>' + d.valid.length + '</b><span>Sẽ nhập</span></div>' +
       '<div class="card import-stat"><b>' + d.duplicates + '</b><span>Trùng căn cước</span></div>' +
       '<div class="card import-stat"><b>' + d.errors.length + '</b><span>Dòng lỗi</span></div></div>';
-    if ((d.householdWarnings || []).length) {
-      html += '<h2 class="group">⚠ Lệch hộ gia đình · ' + d.householdWarnings.length +
+    var shownHouseholdWarnings = (d.householdWarnings || []).filter(function (w) {
+      return !!importWarnLevel(w.warn);
+    });
+    if (shownHouseholdWarnings.length) {
+      html += '<h2 class="group">⚠ Lệch hộ gia đình · ' + shownHouseholdWarnings.length +
         ' người (vẫn nhập vào Cần xác minh kèm cảnh báo)</h2>' +
         '<div class="card group-card import-errors">' +
-        d.householdWarnings.slice(0, 100).map(function (w) {
-          return '<div class="note-row">' + esc(w.name) + ': ' + esc(w.warn) + '</div>';
+        shownHouseholdWarnings.slice(0, 100).map(function (w) {
+          var lv = importWarnLevel(w.warn);
+          return '<div class="note-row hh-warn-line' +
+            (lv === 'red' ? ' red' : '') + '">⚠ ' + esc(w.name) + ': ' +
+            esc(w.warn) + '</div>';
         }).join('') + '</div>';
     }
     if (d.errors.length) {
