@@ -1936,7 +1936,7 @@ body.dark .search-mag{background:#000000;color:#F2F2F7;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '244-them-ctv-4-truong-ten-tai-khoan';
+var VERSION = '245-cai-dat-bo-thanh-tim-kiem';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2046,7 +2046,7 @@ var state = {
   query: '', vneidQuery: '', shown: 100, vneidShown: 100, vneidPage: 1, page: 1, perPage: 100,
   detailId: null, formId: undefined, settingsSection: null, fieldKey: null, infoAddrGroup: null,
   sosId: null, sosOpen: false, sosShown: 100, sosPage: 1, sosWarnPage: 1, sosQuery: '', sosTab: 'chua', sosSaving: {},
-  sosTestMode: false, sosListScroll: 0, featureQuery: '', settingsQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
+  sosTestMode: false, sosListScroll: 0, featureQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
   listSort: {}, listFilter: {}, sort: 'nameAsc',
   filterGender: '', filterAgeGroup: '', filterWarn: false, filterAddr: {},
   theme: localStorage.getItem('dc-theme') || 'auto', busy: false,
@@ -2897,7 +2897,7 @@ var tabSnapshots = {};
 var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'perPage','detailId','formId','settingsSection','fieldKey','infoAddrGroup','sosId','sosOpen',
   'sosShown','sosPage','sosWarnPage','vneidPage','sosQuery','sosTab','sosTestMode','sosListScroll','sosTest',
-  'featureQuery','settingsQuery','infoQuery','panel','panelCtx','listSort',
+  'featureQuery','infoQuery','panel','panelCtx','listSort',
   'listFilter','sort','filterGender','filterAgeGroup','filterWarn','filterAddr',
   'formPhoto','detailScroll','manageMode','hhQuery','hhPage','hhSort','hhFilter',
   'householdId','hhFormMode','hhCreateOpen','hhCreateMode','hhCreateHeadId','hhNewSo',
@@ -3712,9 +3712,7 @@ function panelHtml() {
     }
     var opts = ctx === 'feature'
       ? [['','Tất cả'],['doc','Giấy tờ'],['sos','Khẩn cấp']]
-      : ctx === 'settings'
-        ? [['','Tất cả'],['has','Có nội dung'],['empty','Chưa có nội dung']]
-        : [['','Tất cả'],['show','Hiện'],['hide','Ẩn'],['required','Bắt buộc'],['optional','Tuỳ chọn']];
+      : [['','Tất cả'],['show','Hiện'],['hide','Ẩn'],['required','Bắt buộc'],['optional','Tuỳ chọn']];
     var curF = state.listFilter[ctx] || '';
     return '<div class="card group-card panel-card">' + opts.map(function (o) {
       return panelRow(o[1], '', curF === o[0],
@@ -6951,18 +6949,9 @@ function isAdminUser() {
   return !!(auth && auth.account && auth.account.role === 'admin');
 }
 function settingsListHtml() {
-  var q = noAccent(state.settingsQuery);
   var items = SETTINGS_SECTIONS.filter(function (s) {
-    if (!isAdminUser() && (s[0] === 'account' || s[0] === 'notify')) return false;
-    var has = s[0] !== 'other';
-    return (!q || noAccent(s[1] + ' ' + (s[2] || '')).indexOf(q) !== -1) &&
-      (!state.listFilter.settings || (state.listFilter.settings === 'has') === has);
+    return isAdminUser() || (s[0] !== 'account' && s[0] !== 'notify');
   });
-  if (state.listSort.settings === 'nameAsc' || state.listSort.settings === 'nameDesc') {
-    var dirS = state.listSort.settings === 'nameDesc' ? -1 : 1;
-    items = items.slice().sort(function (a, b) { return dirS * a[1].localeCompare(b[1], 'vi'); });
-  }
-  if (!items.length) return '<div class="empty">Không tìm thấy mục nào</div>';
   return '<div class="card group-card">' + items.map(function (s) {
     return '<button class="ios-row" onclick="state.settingsSection=\'' + s[0] +
       '\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
@@ -6990,10 +6979,10 @@ function myAccountChipHtml() {
 }
 function renderSettings() {
   header('Cài đặt');
-  $('main').innerHTML = '<div class="float-search"><input class="search" type="search" placeholder="Tìm kiếm..." value="' +
-    esc(state.settingsQuery) + '" oninput="state.settingsQuery=this.value;document.getElementById(\'settingsList\').innerHTML=settingsListHtml()">' +
-    sortFilterIcons('settings', !!state.listFilter.settings) + '</div>' + panelHtml() +
-    myAccountChipHtml() +
+  /* v245: Cài đặt chính bỏ thanh tìm kiếm (kèm sắp xếp/lọc của thanh đó),
+     chip tài khoản lên đầu. Trang con Thông tin giữ thanh tìm kiếm riêng. */
+  if (state.panelCtx === 'settings') state.panel = null;
+  $('main').innerHTML = myAccountChipHtml() +
     '<div id="settingsList">' + settingsListHtml() + '</div>';
 }
 function renderSettingsSection() {
@@ -8403,7 +8392,7 @@ enhanceSearchClear(document);
    Ẩn kiểu gom cả thanh thành 1 icon kính lúp ở mép phải đúng vị trí
    thanh; bấm kính lúp hiện lại thanh + đặt con trỏ vào ô tìm kiếm.
    Áp mọi .float-search có ô tìm kiếm thật (Quản lý Nhân khẩu/Hộ,
-   Chức năng, SOS, VNeID, Nhật ký, Cài đặt, Thông tin, Làm sạch);
+   Chức năng, SOS, VNeID, Nhật ký, Thông tin, Làm sạch);
    thanh tiêu đề không ô tìm kiếm (Kiểm tra QR, Cảnh báo SOS) giữ nguyên.
    Bảng Sắp xếp/Lọc đang mở hoặc đang gõ (ô tìm kiếm đang focus)
    thì không tự ẩn. Chiều cao thanh không đổi nên nội dung không nhảy. */
