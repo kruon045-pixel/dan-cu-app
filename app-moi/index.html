@@ -1659,7 +1659,7 @@ body.dark .tk-bad{color:#F87171}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '223-quoc-huy-lam-sach';
+var VERSION = '224-chu-phe-duyet-ro';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6413,13 +6413,29 @@ function renderApprovalSettings() {
   }
   $('main').innerHTML =
     '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)">' +
-    'Chờ duyệt: cộng tác viên thao tác chưa ghi dữ liệu, admin phê duyệt mới ghi. ' +
-    'Ghi ngay: ghi dữ liệu ngay, admin phê duyệt đóng phiếu hoặc hoàn tác.</div>' +
+    'Chờ duyệt: cộng tác viên gửi phiếu, admin duyệt mới ghi. ' +
+    'Ghi ngay: ghi trước, admin duyệt hoặc hoàn tác.</div>' +
     '<div class="warn" id="approvalWarn"></div>' +
     '<div class="card group-card">' +
     state.approvalFeatures.map(function (f) {
       var mode = state.approvalModes[f.key] || 'pending';
-      return '<div class="ios-row"><span class="row-title">' + esc(f.label) + '</span>' +
+      var names = {
+        residentAdd: ['Thêm người', 'Thêm cư dân mới'],
+        residentEdit: ['Sửa người', 'Đổi thông tin cư dân'],
+        householdCreate: ['Tạo hộ', 'Lập hộ gia đình mới'],
+        householdEdit: ['Sửa hộ', 'Đổi số hộ, đổi chủ hộ'],
+        householdMember: ['Nhân khẩu trong hộ', 'Thêm, chuyển hoặc rời hộ'],
+        vneid: ['VNeID', 'Tích giấy tờ đã có'],
+        sos: ['SOS Đã cài', 'Đánh dấu đã cài SOS'],
+        import: ['Nhập file', 'Nhập Excel hoặc CSV'],
+        verify: ['Xác minh người mới nhập', 'Đưa vào dữ liệu chính hoặc đề xuất loại bỏ'],
+        cleaning: ['Làm sạch dữ liệu', 'Sửa lỗi, chuẩn hoá thông tin']
+      };
+      var nm = names[f.key] || [f.label, ''];
+      return '<div class="ios-row"><span style="flex:1;min-width:0">' +
+        '<span class="row-title" style="display:block">' + esc(nm[0]) + '</span>' +
+        (nm[1] ? '<span class="row-sub" style="display:block">' + esc(nm[1]) + '</span>' : '') +
+        '</span>' +
         '<select class="scope-sel" id="approval-' + f.key + '" ' +
         (state.approvalBusy ? 'disabled' : '') + '>' +
         '<option value="pending"' + (mode === 'pending' ? ' selected' : '') + '>Chờ duyệt</option>' +
