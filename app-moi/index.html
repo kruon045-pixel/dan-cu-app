@@ -1361,7 +1361,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '205-thanh-tren-khong-lem-ten-chu-ho';
+var VERSION = '206-ghi-chu-ngan-gon';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -5547,8 +5547,7 @@ function renderWarnSettings() {
     if (groups.indexOf(def[2]) === -1) groups.push(def[2]);
   });
   var html = '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)">' +
-    'Chọn Tắt, Vàng hoặc Đỏ cho từng trường và từng lỗi hộ khẩu. Cư dân thiếu ' +
-    'trường hoặc dính lỗi sẽ hiện chỉ báo đúng màu ở cuối trường và góc thẻ.</div>' +
+    'Thiếu trường hoặc dính lỗi sẽ hiện ⚠ đúng màu ở cuối trường và góc thẻ.</div>' +
     '<div class="warn" id="warnWarn"></div><div class="note-row" id="warnSaveStatus" style="padding:0 4px 8px;color:var(--muted)"></div>';
   groups.forEach(function (g) {
     html += '<h2 class="group">' + esc(g) + '</h2><div class="card group-card">' +
@@ -5669,7 +5668,7 @@ function renderAccountPage() {
       '<label class="field"><span>Mật khẩu</span><input id="acctPass" type="password" autocomplete="current-password"></label></div>' +
       '<div class="actions"><button class="btn" id="acctLogin" onclick="doLogin()">Đăng nhập</button></div>' +
       '<h2 class="group">Chưa có admin?</h2><div class="card group-card">' +
-      '<div class="note-row">Lần đầu: tạo tài khoản admin bằng tên đăng nhập và mật khẩu ở trên.</div></div>' +
+      '<div class="note-row">Lần đầu: nhập tên + mật khẩu ở trên rồi tạo admin.</div></div>' +
       '<div class="actions"><button class="btn btn-light" id="acctSetup" onclick="doSetupAdmin()">Tạo tài khoản admin</button></div>';
   } else {
     var a = auth.account;
@@ -5790,11 +5789,11 @@ function renderImportPage() {
         '<button class="btn" onclick="state.settingsSection=\'account\';render()">Tài khoản</button></div>' : '') +
     (pending.length
       ? '<h2 class="group">Cần xác minh · ' + pending.length + ' người</h2>' +
-        '<div class="note-row" style="padding:0 4px 8px;color:var(--muted)">Chưa vào dữ liệu chính. Bấm thẻ để xem/chỉnh, đúng rồi xác nhận.</div>' +
+        '<div class="note-row" style="padding:0 4px 8px;color:var(--muted)">Chưa vào dữ liệu chính — bấm thẻ xem/chỉnh, đúng rồi xác nhận.</div>' +
         pending.slice(0, 100).map(function (p, i) { return personCard(p, i); }).join('') +
         (pending.length > 100 ? '<div class="note-row">Còn ' + (pending.length - 100) + ' người nữa.</div>' : '')
       : '') +
-    '<div class="card group-card"><div class="note-row">Chọn file Excel (.xlsx) hoặc CSV. Dòng đầu là tiêu đề cột, ví dụ: Họ và tên, Số căn cước, Ngày sinh, Giới tính, Thường trú - Địa chỉ cụ thể…</div>' +
+    '<div class="card group-card"><div class="note-row">Chọn file Excel/CSV, dòng đầu là tiêu đề cột (Họ và tên, Số căn cước…).</div>' +
     '<div class="actions" style="padding:0 16px 16px"><button class="btn" id="importPick" onclick="document.getElementById(\'importFile\').click()">Chọn file</button></div>' +
     '<input id="importFile" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="onImportFile(this)"></div>' +
     '<div class="warn" id="importWarn"></div><div id="importPreview">';
@@ -5829,7 +5828,7 @@ function renderImportPage() {
     html += '<div class="actions"><button class="btn btn-light" id="importCancel" onclick="importDraft=null;renderImportPage()">Huỷ</button>' +
       '<button class="btn" id="importConfirm" ' + (d.valid.length ? '' : 'disabled') +
       ' onclick="confirmImport()">Nhập ' + d.valid.length + ' người</button></div>' +
-      '<div class="note-row" style="text-align:center;color:var(--muted)">Chỉ thêm mới, đánh dấu Cần xác minh; xác nhận đúng mới vào dữ liệu chính.</div>';
+      '<div class="note-row" style="text-align:center;color:var(--muted)">Chỉ thêm mới — xác nhận đúng mới vào dữ liệu chính.</div>';
   }
   $('main').innerHTML = html + '</div>';
 }
