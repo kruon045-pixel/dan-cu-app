@@ -1645,6 +1645,10 @@ body.dark .tk-bad{color:#F87171}
 .login-wrap{max-width:420px;margin:8vh auto 0}
 .scope-sel{max-width:170px}
 .clean-count{margin-left:auto;color:var(--muted);font-size:15px}
+.lock-badge{background:rgba(245,158,11,.22);color:#B45309;font-weight:700}
+body.dark .lock-badge{color:#FBBF24}
+.btn-locked{opacity:.45}
+.vneid-doc.btn-locked,.sos-cai.btn-locked{opacity:.45}
 </style>
 </head>
 <body>
@@ -1659,7 +1663,7 @@ body.dark .tk-bad{color:#F87171}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '224-chu-phe-duyet-ro';
+var VERSION = '225-khoa-phieu-cho-duyet';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1789,7 +1793,8 @@ var state = {
   areas: [], noArea: false, approvalModes: null, approvalFeatures: [],
   approvalBusy: false, areaEditUser: null, areaEditSel: {}, areaQuery: '',
   cleanGroup: '', cleanQuery: '', cleanPage: 1, cleanSort: 'nameAsc',
-  cleanPreview: null, cleanBusy: false
+  cleanPreview: null, cleanBusy: false,
+  pendingLocks: { residents: {}, households: {} }
 };
 
 function $(id) { return document.getElementById(id); }
@@ -1944,6 +1949,7 @@ function applyResidentsData(data) {
   state.areas = data.areas || state.areas;
   state.noArea = !!data.noArea;
   if (data.inbox) state.inboxCounts = data.inbox;
+  if (data.pendingLocks) state.pendingLocks = data.pendingLocks;
   if (data.account && auth) { auth.account = data.account; setAuth(auth); }
 }
 function load() {
@@ -1991,6 +1997,50 @@ function setAuth(v) {
     if (v) localStorage.setItem('dcAuth', JSON.stringify(v));
     else localStorage.removeItem('dcAuth');
   } catch (e) {}
+}
+/* Khoá chống thay đổi đè: cư dân/hộ có phiếu đang chờ phê duyệt
+   không sửa thêm được tới khi admin xử lý xong phiếu. */
+function lockOfResident(id) {
+  return (state.pendingLocks.residents || {})[String(id)] || null;
+}
+function lockOfHousehold(id) {
+  return (state.pendingLocks.households || {})[String(id)] || null;
+}
+function lockBadgeHtml(lock) {
+  return lock ? '<span class="verify-badge lock-badge">Đang chờ phê duyệt</span>' : '';
+}
+function lockBannerHtml(lock) {
+  if (!lock) return '';
+  return '<div class="verify-banner"><span class="grow">Đang chờ phê duyệt' +
+    ' · phiếu ' + esc(lock.ticketId) + ' · ' + esc(lock.status) +
+    (lock.actor ? ' · gửi bởi ' + esc(lock.actor) : '') +
+    '. Admin xử lý phiếu xong mới sửa tiếp được.</span>' +
+    '<button class="btn btn-light" onclick="openLockedTicket(\'' +
+    esc(lock.ticketId) + '\')">Xem phiếu</button></div>';
+}
+function openLockedTicket(ticketId) {
+  var open = function () {
+    state.tab = 'journal'; state.journalMode = 'tickets';
+    state.ticketOpenId = ticketId; state.screen = null; state.notifQuery = '';
+    render(); window.scrollTo(0, 0);
+  };
+  if (state.tickets.some(function (t) { return t.id === ticketId; })) { open(); return; }
+  run('getInbox', [auth ? auth.token : ''], function (res) {
+    state.inboxLoaded = true;
+    state.tickets = res.tickets || [];
+    state.notifications = res.notifications || [];
+    if (res.counts) state.inboxCounts = res.counts;
+    if (state.tickets.some(function (t) { return t.id === ticketId; })) open();
+    else toast('Phiếu ' + ticketId + ' ngoài phạm vi xem của bạn.');
+  }, function () { toast('Không tải được phiếu ' + ticketId + '.'); });
+}
+function guardTicketLock(lock) {
+  if (!lock) return false;
+  toast('Đang có phiếu chờ phê duyệt cho cư dân này. ' +
+    'Admin xử lý phiếu xong mới sửa tiếp được. Phiếu ' + lock.ticketId +
+    ' · ' + lock.status + (lock.actor ? ' · gửi bởi ' + lock.actor : '') + '.');
+  openLockedTicket(lock.ticketId);
+  return true;
 }
 function canVerifyImport() {
   return !!(auth && auth.account &&
@@ -2748,6 +2798,7 @@ function personCard(p, idx, onclickFn, hideAge) {
     '<span class="person-top"><span class="stt">' + (idx + 1) + '</span>' +
     '<span style="flex:1;min-width:0"><span class="name' + cls + '">' + esc(dash(p.hoTen)) + '</span>' +
     (p.canXacMinh ? '<span class="verify-badge">Cần xác minh</span>' : '') +
+    lockBadgeHtml(lockOfResident(p.id)) +
     '<span class="meta" style="display:block">' + esc(meta) + '</span>' +
     '</span></span>' +
     '<span class="line" style="display:block">Hộ gia đình:' +
@@ -3640,19 +3691,21 @@ function renderDetail() {
       ? "state.screen='settingsSection';state.settingsSection='import';render()"
       : (state.detailReturn === 'household'
         ? "backToHousehold()" : (state.detailReturn === 'cleaning' ? "state.screen='cleaning';render()" : "state.screen=null;render()")),
-    '<button class="btn btn-light" onclick="openForm(\'' + esc(p.id) + '\')">Sửa</button>');
+    '<button class="btn btn-light' + (lockOfResident(p.id) ? ' btn-locked' : '') +
+    '" onclick="openForm(\'' + esc(p.id) + '\')">Sửa</button>');
   var groups = detailGroups(p);
   detailWarnMap = personFieldWarnings(p);
   var personal = groups.filter(function (g) { return g.title === 'Thông tin cá nhân'; })[0];
   var rest = groups.filter(function (g) { return g.title !== 'Thông tin cá nhân'; });
   var alias = shownField('tenKhac') ? text(p.tenKhac) : '';
-  $('main').innerHTML = (p.canXacMinh
+  $('main').innerHTML = lockBannerHtml(lockOfResident(p.id)) + (p.canXacMinh
     ? '<div class="verify-banner' +
       (importWarnLevel(p.canhBaoHo) === 'red' ? ' warn-red' : '') +
       '"><span class="grow">⚠ Cần xác minh — chưa vào dữ liệu chính. Chỉnh đúng rồi xác nhận.' +
       (p.canhBaoHo ? '<br>⚠ ' + esc(p.canhBaoHo) : '') + '</span>' +
       (canVerifyImport()
-        ? '<button class="btn" id="verifyBtn" onclick="verifyPerson(\'' + esc(p.id) + '\')">Xác nhận đúng</button>'
+        ? '<button class="btn' + (lockOfResident(p.id) ? ' btn-locked' : '') +
+          '" id="verifyBtn" onclick="verifyPerson(\'' + esc(p.id) + '\')">Xác nhận đúng</button>'
         : '<span>Chưa có quyền xác minh</span>') + '</div>' : '') +
     '<h2 class="group">Thông tin cá nhân</h2>' +
     '<div class="card detail-merged">' +
@@ -3702,6 +3755,7 @@ function noteTicketResult(res) {
 }
 function verifyPerson(id) {
   var p = byId(id); if (!p || state.busy) return;
+  if (guardTicketLock(lockOfResident(id))) return;
   if (!canVerifyImport()) { toast('Tài khoản chưa được cấp quyền xác minh nhập liệu.'); return; }
   state.busy = true;
   var btn = $('verifyBtn');
@@ -3718,6 +3772,7 @@ function verifyPerson(id) {
 }
 function deletePerson() {
   var p = byId(state.formId || state.detailId); if (!p || state.busy) return;
+  if (guardTicketLock(lockOfResident(p.id))) return;
   var h = p.hoId ? householdById(p.hoId) : null;
   var isHead = !!(h && h.chuHoId === p.id);
   if (isHead && h.memberCount > 1) {
@@ -3956,7 +4011,8 @@ function renderCleaningList(groups) {
   var formatItems = items.filter(function (it) { return it.key === 'format'; });
   var seen = {}, formatIds = [];
   formatItems.forEach(function (it) {
-    if (!seen[it.p.id]) { seen[it.p.id] = true; formatIds.push(it.p.id); }
+    if (!seen[it.p.id] && !lockOfResident(it.p.id)) {
+      seen[it.p.id] = true; formatIds.push(it.p.id); }
   });
   var bulk = formatIds.length
     ? '<div class="actions" style="margin-bottom:12px">' +
@@ -3997,7 +4053,8 @@ function renderCleaningList(groups) {
       return '<div class="jr-row" style="cursor:pointer" onclick="openCleanPerson(\'' +
         esc(it.p.id) + '\')"><div class="jr-top"><span class="jr-action' + cls +
         '">' + esc(it.p.hoTen) + '</span>' +
-        '<span class="tk-status tk-wait">' + esc(it.group) + '</span></div>' +
+        '<span class="tk-status tk-wait">' + esc(it.group) + '</span>' +
+        lockBadgeHtml(lockOfResident(it.p.id)) + '</div>' +
         '<div class="jr-sub">⚠ ' + esc(it.reason) + '</div></div>';
     }).join('') + '</div>' + pager('bottom');
   toTopPagerCheck();
@@ -4007,7 +4064,7 @@ function previewBulkNormalize() {
     return it.key === 'format'; });
   var seen = {}, preview = [];
   items.forEach(function (it) {
-    if (seen[it.p.id]) return;
+    if (seen[it.p.id] || lockOfResident(it.p.id)) return;
     seen[it.p.id] = true;
     preview.push({ id: it.p.id, name: it.p.hoTen,
       props: cleanNormalizeProposal(it.p) });
@@ -4017,6 +4074,9 @@ function previewBulkNormalize() {
 }
 function applyBulkNormalize() {
   if (!state.cleanPreview || state.cleanBusy) return;
+  var lockedOne = state.cleanPreview.filter(function (x) {
+    return lockOfResident(x.id); })[0];
+  if (lockedOne && guardTicketLock(lockOfResident(lockedOne.id))) return;
   var ids = state.cleanPreview.map(function (x) { return x.id; });
   state.cleanBusy = true; renderCleaningList();
   run('bulkNormalize', [auth ? auth.token : '', ids], function (res) {
@@ -4371,6 +4431,7 @@ function setSosTab(tab) {
 }
 function toggleSosCai(btn, id) {
   var p = byId(id); if (!p || btn.disabled || state.sosSaving[id]) return;
+  if (guardTicketLock(lockOfResident(id))) return;
   if (!p.sosDaCai) { confirmSosCai(id); return; }
   saveSosCai(btn, id, false);
 }
@@ -4421,8 +4482,10 @@ function saveSosCai(btn, id, value) {
     delete state.sosSaving[id]; noteTicketResult(res);
     if (res && res.ticketPending) {
       closeSosConfirm();
-      var el0 = $('sosList'); if (el0) el0.innerHTML = sosListHtml();
       toast(res.message);
+      refreshData(function () {
+        var el0 = $('sosList'); if (el0) el0.innerHTML = sosListHtml();
+      });
       return;
     }
     p.sosDaCai = value;
@@ -4464,9 +4527,11 @@ function sosListHtml() {
       '" onclick="selectSos(\'' + esc(p.id) + '\')">' +
       '<span style="display:flex;align-items:center;gap:12px"><span class="stt">' + (start + i + 1) + '</span>' +
       '<span class="grow"><span class="sos-name-line"><span class="name' + cls + '">' +
-      esc(dash(p.hoTen)) + '</span><span class="sos-age">· ' + esc(age) + '</span></span>' +
+      esc(dash(p.hoTen)) + '</span><span class="sos-age">· ' + esc(age) + '</span>' +
+      lockBadgeHtml(lockOfResident(p.id)) + '</span>' +
       '<span class="meta">' + esc(meta) + '</span></span></span></button>' +
-      '<button type="button" class="sos-cai' + (cai ? ' on' : '') + '" aria-pressed="' + cai +
+      '<button type="button" class="sos-cai' + (cai ? ' on' : '') +
+      (lockOfResident(p.id) ? ' btn-locked' : '') + '" aria-pressed="' + cai +
       '" aria-label="Đã cài: ' + esc(p.hoTen) + '"' + (state.sosSaving[p.id] ? ' disabled' : '') +
       ' onclick="toggleSosCai(this,\'' + esc(p.id) + '\')">' +
       '<span class="box">' + (cai ? '✓' : '') + '</span><span>Đã cài</span></button>' +
@@ -4740,11 +4805,13 @@ function renderVneidList() {
   el.innerHTML = list.slice(start, start + state.perPage).map(function (p) {
     var meta = personMeta(p);
     return '<div class="card group-card vneid-card">' +
-      '<div class="person-title">' + esc(dash(p.hoTen)) + '</div>' +
+      '<div class="person-title">' + esc(dash(p.hoTen)) +
+      lockBadgeHtml(lockOfResident(p.id)) + '</div>' +
       '<div class="meta" style="padding:0 16px 8px">' + esc(meta) + '</div>' +
       '<div class="vneid-row">' + VNEID.map(function (v, i) {
         var on = !!(p.vneid && p.vneid[v[0]]);
         return '<button type="button" class="vneid-doc c' + i + (on ? ' on' : '') +
+          (lockOfResident(p.id) ? ' btn-locked' : '') +
           '" aria-pressed="' + on + '" aria-label="' + esc(v[1]) + (on ? ': đã tích hợp' : ': chưa tích hợp') +
           '" onclick="toggleVneid(this,\'' + esc(p.id) + '\',\'' + v[0] + '\')">' +
           '<span class="vcheck">✓</span>' +
@@ -4759,11 +4826,16 @@ function goVneidPage(n) {
 }
 function toggleVneid(btn, id, key) {
   var p = byId(id); if (!p || btn.disabled) return;
+  if (guardTicketLock(lockOfResident(id))) return;
   var value = !(p.vneid && p.vneid[key]);
   btn.disabled = true;
   run('updateVNeID', [id, key, value, auth ? auth.token : ''], function (res) {
     btn.disabled = false; noteTicketResult(res);
-    if (res && res.ticketPending) { toast(res.message); return; }
+    if (res && res.ticketPending) {
+      toast(res.message);
+      refreshData(function () { renderVneidList(); });
+      return;
+    }
     p.vneid = p.vneid || {}; p.vneid[key] = value;
     btn.classList.toggle('on', value);
     btn.setAttribute('aria-pressed', String(value));
@@ -4895,6 +4967,7 @@ function householdCard(h, idx) {
     '<span style="flex:1;min-width:0"><span class="name' +
     genderNameCls(householdHead(h) && householdHead(h).gioiTinh) + '">' +
     esc(h.tenChuHo || 'Chưa có chủ hộ') + '</span>' +
+    lockBadgeHtml(lockOfHousehold(h.hoId)) +
     '<span class="meta" style="display:block">Số hộ khẩu: ' + esc(h.soHoKhau) +
     ' · ' + h.memberCount + ' nhân khẩu</span></span></span>' +
     '<span class="line" style="display:block">Thường trú:' +
@@ -5125,9 +5198,10 @@ function renderHouseholdDetail() {
   var editor = canEditHousehold();
   header(h.tenChuHo || 'Hộ gia đình', 'backToHouseholdList()',
     editor && state.hhFormMode !== 'edit'
-      ? '<button class="btn btn-light" onclick="openEditHousehold()">Sửa</button>' : '');
+      ? '<button class="btn btn-light' + (lockOfHousehold(h.hoId) ? ' btn-locked' : '') +
+        '" onclick="openEditHousehold()">Sửa</button>' : '');
   var members = householdMembers(h);
-  var html = '';
+  var html = lockBannerHtml(lockOfHousehold(h.hoId));
   var hhWarnTexts = householdWarningTexts(h);
   if (hhWarnTexts.length && householdWarnLevel(h)) {
     html += '<div class="verify-banner' +
@@ -5156,7 +5230,9 @@ function renderHouseholdDetail() {
   if (editor && state.hhFormMode === 'addMember') html += addMemberFormHtml(h);
   else if (editor && state.hhFormMode === 'move') html += moveMemberFormHtml(h);
   else if (editor) {
-    html += '<div class="actions"><button class="btn" onclick="openAddMember()">+ Thêm nhân khẩu</button></div>';
+    html += '<div class="actions"><button class="btn' +
+      (lockOfHousehold(h.hoId) ? ' btn-locked' : '') +
+      '" onclick="openAddMember()">+ Thêm nhân khẩu</button></div>';
   }
   html += '<div class="warn" id="hhWarn"></div>';
   $('main').innerHTML = html;
@@ -5173,7 +5249,7 @@ function householdMemberRowHtml(h, p, editor) {
     'onclick="openDetailFromHousehold(\'' + esc(p.id) + '\')">' +
     '<span class="hh-member-top"><span class="hh-member-name' +
     genderNameCls(p.gioiTinh) + '">' + esc(p.hoTen) +
-    '</span>' + pill + '</span>' +
+    '</span>' + pill + lockBadgeHtml(lockOfResident(p.id)) + '</span>' +
     '<span class="hh-member-meta">' + esc(personMeta(p, true)) + '</span></button>';
   if (!editor) return '<div class="hh-swipe"><div class="hh-member-row">' + main + '</div></div>';
   var actionLabel = isHead ? 'Đổi chủ hộ' : 'Chuyển hộ';
@@ -5273,6 +5349,8 @@ window.addEventListener('scroll', function () {
   if (hhSwipeOpenId && !hhSwipeDrag) closeHhSwipe();
 }, { passive: true });
 function hhSwipeAction(residentId, isHead) {
+  if (guardTicketLock(lockOfResident(residentId) ||
+      lockOfHousehold(state.householdId))) { closeHhSwipe(); return; }
   closeHhSwipe();
   hhSwipeSet(residentId, 0, true);
   if (isHead) openChangeHead();
@@ -5301,6 +5379,7 @@ function openChangeHead() {
   });
 }
 function openEditHousehold() {
+  if (guardTicketLock(lockOfHousehold(state.householdId))) return;
   var h = householdById(state.householdId);
   state.hhEditChuHoId = h ? h.chuHoId : '';
   state.hhFormMode = 'edit';
@@ -5337,6 +5416,7 @@ function submitEditHousehold() {
     function () { state.hhFormMode = null; renderHouseholdDetail(); });
 }
 function openAddMember() {
+  if (guardTicketLock(lockOfHousehold(state.householdId))) return;
   state.hhFormMode = 'addMember';
   state.hhAddMode = 'existing';
   state.hhAddResidentId = '';
@@ -5384,6 +5464,8 @@ function submitAddMember() {
     function () { state.hhFormMode = null; renderHouseholdDetail(); });
 }
 function openMoveMember(residentId) {
+  if (guardTicketLock(lockOfResident(residentId) ||
+      lockOfHousehold(state.householdId))) return;
   state.hhFormMode = 'move';
   state.hhMemberId = residentId;
   state.hhMoveTargetId = '';
@@ -5602,6 +5684,7 @@ function pickHouseholdPanel(value) {
 
 /* ---------- Form Thêm/Sửa ---------- */
 function openForm(id) {
+  if (id && guardTicketLock(lockOfResident(id))) return;
   if (id && state.screen === 'detail') state.detailScroll = window.scrollY || 0;
   state.formId = id; state.screen = 'form'; render(); window.scrollTo(0, 0);
 }
@@ -6616,6 +6699,7 @@ function doLogout() {
   state.residents = []; state.households = []; state.tickets = [];
   state.notifications = []; state.journal = []; state.journalLoaded = false;
   state.inboxLoaded = false; state.inboxCounts = { pendingTickets: 0, unread: 0 };
+  state.pendingLocks = { residents: {}, households: {} };
   state.tab = 'overview'; state.screen = null; tabSnapshots = {};
   renderLoginGate(); toast('Đã đăng xuất.');
 }
