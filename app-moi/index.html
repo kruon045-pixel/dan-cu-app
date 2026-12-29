@@ -1912,7 +1912,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '238-bo-da-cai-xac-nhan';
+var VERSION = '239-chi-tiet-ho-canh-bao-truong';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4132,8 +4132,8 @@ function renderDetail() {
   $('main').innerHTML = lockBannerHtml(lockOfResident(p.id)) + (p.canXacMinh
     ? '<div class="verify-banner' +
       (importWarnLevel(p.canhBaoHo) === 'red' ? ' warn-red' : '') +
-      '"><span class="grow">⚠ Cần xác minh — chưa vào dữ liệu chính. Chỉnh đúng rồi xác nhận.' +
-      (p.canhBaoHo ? '<br>⚠ ' + esc(p.canhBaoHo) : '') + '</span>' +
+      '"><span class="grow">Cần xác minh — chưa vào dữ liệu chính. Chỉnh đúng rồi xác nhận.' +
+      '</span>' +
       (canVerifyImport()
         ? '<button class="btn' + (lockOfResident(p.id) ? ' btn-locked' : '') +
           '" id="verifyBtn" onclick="verifyPerson(\'' + esc(p.id) + '\')">Xác nhận đúng</button>'
@@ -5731,11 +5731,24 @@ function renderHouseholdDetail() {
         '" onclick="openEditHousehold()">Sửa</button>' : '');
   var members = householdMembers(h);
   var html = lockBannerHtml(lockOfHousehold(h.hoId));
-  var hhWarnTexts = householdWarningTexts(h);
-  if (hhWarnTexts.length && householdWarnLevel(h)) {
-    html += '<div class="verify-banner' +
-      (householdWarnLevel(h) === 'red' ? ' warn-red' : '') + '"><span class="grow">⚠ ' +
-      esc(hhWarnTexts.join('; ')) + '.</span></div>';
+  /* v239 — không dải cảnh báo đầu trang: ⚠ cuối đúng trường lỗi
+     (Số hộ khẩu / Chủ hộ / Nhân khẩu), một dáng field-warn như chi tiết người. */
+  var hhFieldWarn = {};
+  function hhAddWarn(field, level, reason) {
+    if (!level) return;
+    if (!hhFieldWarn[field] || (level === 'red' && hhFieldWarn[field].level !== 'red'))
+      hhFieldWarn[field] = { level: level, reason: reason };
+    else if (hhFieldWarn[field].reason.indexOf(reason) === -1)
+      hhFieldWarn[field].reason += '; ' + reason;
+  }
+  householdErrorList(h).forEach(function (e) { hhAddWarn(e.field, e.level, e.reason); });
+  var hhBlankRel = members.filter(function (x) { return !text(x.mqhChuHo); }).length;
+  if (hhBlankRel)
+    hhAddWarn('mqhChuHo', warningLevelOf('mqhChuHo'),
+      hhBlankRel + ' nhân khẩu chưa có Quan hệ với chủ hộ');
+  function hhWarnIcon(field) {
+    var w = hhFieldWarn[field];
+    return w ? fieldWarnIconHtml(w.level, w.reason, field) : '';
   }
   if (!editor) {
     html += '<div class="verify-banner"><span class="grow">Chỉ xem. Sửa hộ cần đăng nhập ' +
@@ -5744,13 +5757,14 @@ function renderHouseholdDetail() {
   }
   html += '<h2 class="group">Thông tin hộ</h2><div class="card group-card">' +
     '<div class="detail-row"><div class="detail-label">Số hộ khẩu</div>' +
-    '<div class="detail-value">' + esc(h.soHoKhau) + '</div></div>' +
+    '<div class="detail-value">' + esc(h.soHoKhau) + '</div>' + hhWarnIcon('soHoKhau') + '</div>' +
     '<div class="detail-row"><div class="detail-label">Chủ hộ</div>' +
-    '<div class="detail-value">' + esc(h.tenChuHo || 'Chưa có chủ hộ') + '</div></div>' +
+    '<div class="detail-value">' + esc(h.tenChuHo || 'Chưa có chủ hộ') + '</div>' +
+    hhWarnIcon('tenChuHo') + '</div>' +
     '<div class="detail-row"><div class="detail-label">Thường trú</div>' +
     '<div class="detail-value">' + esc(dash(householdThuongTru(h))) + '</div></div>' +
     '<div class="detail-row"><div class="detail-label">Nhân khẩu</div>' +
-    '<div class="detail-value">' + h.memberCount + ' người</div></div></div>';
+    '<div class="detail-value">' + h.memberCount + ' người</div>' + hhWarnIcon('mqhChuHo') + '</div></div>';
   if (state.hhFormMode === 'edit' && editor) html += editHouseholdFormHtml(h);
   html += '<h2 class="group">Nhân khẩu · ' + members.length + ' người</h2>' +
     '<div class="card group-card">' +
