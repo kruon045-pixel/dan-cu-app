@@ -1749,6 +1749,13 @@ body.dark .login-setup .note-row{color:#AEAEB2}
 .login-setup .btn{width:100%;min-height:50px}
 .scope-sel{max-width:170px}
 .clean-count{margin-left:auto;color:var(--muted);font-size:15px}
+.clean-seg{margin-bottom:12px}
+.clean-seg button{font-size:13.5px;line-height:1.3;padding:8px 2px}
+.clean-seg .cnt{font-weight:700}
+.clean-dup-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+ padding:12px 16px 4px}
+.clean-dup-head .clean-dup-val{font-weight:700;font-size:15.5px}
+.clean-dup-head .clean-count{font-size:13.5px}
 .lock-badge{background:rgba(245,158,11,.22);color:#B45309;font-weight:700}
 body.dark .lock-badge{color:#FBBF24}
 .btn-locked{opacity:.45}
@@ -1767,7 +1774,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '232-nhat-ky-phan-tang';
+var VERSION = '233-lam-sach-3-chip';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1896,7 +1903,7 @@ var state = {
   ticketOpenId: null, ticketBusy: {}, notifQuery: '',
   areas: [], noArea: false, approvalModes: null, approvalFeatures: [],
   approvalBusy: false, areaEditUser: null, areaEditSel: {}, areaQuery: '',
-  cleanGroup: '', cleanQuery: '', cleanPage: 1, cleanSort: 'nameAsc',
+  cleanTab: 'missing', cleanQuery: '', cleanPage: 1, cleanSort: 'nameAsc',
   cleanPreview: null, cleanBusy: false,
   pendingLocks: { residents: {}, households: {} }
 };
@@ -2725,7 +2732,7 @@ var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'hhEditChuHoId','hhAddMode','hhAddResidentId','hhMemberId','hhMoveTargetId','hhMoveMqh',
   'hhListScroll','hhDetailScroll','detailReturn','journalQuery','journalPage',
   'journalFilter','journalSort','journalOpenId','journalMode','ticketOpenId',
-  'notifQuery','cleanGroup','cleanQuery','cleanPage','cleanSort'];
+  'notifQuery','cleanTab','cleanQuery','cleanPage','cleanSort'];
 var tabRestoreToken = 0;
 function cloneTabValue(v) {
   return (v === null || typeof v !== 'object') ? v : JSON.parse(JSON.stringify(v));
@@ -3928,10 +3935,12 @@ function removePhoto() {
 function renderDetail() {
   var p = byId(state.detailId);
   if (!p) { state.screen = null; return render(); }
-  header(p.hoTen, p.canXacMinh
-      ? "state.screen='settingsSection';state.settingsSection='import';render()"
-      : (state.detailReturn === 'household'
-        ? "backToHousehold()" : (state.detailReturn === 'cleaning' ? "state.screen='cleaning';render()" : "state.screen=null;render()")),
+  header(p.hoTen, state.detailReturn === 'cleaning'
+      ? "state.screen='cleaning';render()"
+      : (p.canXacMinh
+        ? "state.screen='settingsSection';state.settingsSection='import';render()"
+        : (state.detailReturn === 'household'
+          ? "backToHousehold()" : "state.screen=null;render()")),
     '<button class="btn btn-light' + (lockOfResident(p.id) ? ' btn-locked' : '') +
     '" onclick="openForm(\'' + esc(p.id) + '\')">Sửa</button>');
   var groups = detailGroups(p);
@@ -4112,149 +4121,190 @@ function cleanNormalizeProposal(p) {
     out.push('Số căn cước: ' + cccd + ' → ' + cc);
   return out;
 }
-function cleanGroups() {
-  var all = state.residents;
-  var dupCccd = duplicateCccdIds();
-  var nameDob = {};
-  all.forEach(function (p) {
-    if (p.canXacMinh) return;
-    var key = noAccent(p.hoTen) + '|' + text(p.ngaySinh) + '/' +
-      text(p.thangSinh) + '/' + text(p.namSinh);
-    if (text(p.namSinh)) (nameDob[key] = nameDob[key] || []).push(p.id);
+/* v233 — Làm sạch dữ liệu 3 chip: Thiếu thông tin (thiếu trường bắt buộc
+   theo Cài đặt + trường đã cài cấp cảnh báo + thông tin chưa đúng cần sửa),
+   Trùng thông tin (gom nhóm theo tiêu chí trùng), Nhân khẩu mới (nhập từ
+   file, đang Cần xác minh). Giữ nguyên quyền/phiếu/khoá sửa đè/xác minh. */
+function cleanMissingReasons(p) {
+  var reasons = [];
+  function push(r) { if (r && reasons.indexOf(r) === -1) reasons.push(r); }
+  WARN_FIELDS.forEach(function (def) {
+    if (fieldValueOf(p, def[0])) return;
+    var cfg = state.settings[def[0]];
+    if (def[0] === 'hoTen' || (cfg && cfg.required) || warningLevelOf(def[0]))
+      push('Thiếu ' + warnFieldLabel(def));
   });
-  var dupNameDob = {};
-  Object.keys(nameDob).forEach(function (k) {
-    if (nameDob[k].length > 1)
-      nameDob[k].forEach(function (id) { dupNameDob[id] = true; });
+  var c = text(p.cccd).replace(/[\s.]/g, '');
+  if (c && !/^\d{12}$/.test(c))
+    push('Căn cước chưa đúng 12 số: ' + text(p.cccd));
+  var y = Number(p.namSinh), m = Number(p.thangSinh), d = Number(p.ngaySinh);
+  if (y) {
+    var dt = new Date(y, (m || 1) - 1, d || 1);
+    if (m && (m < 1 || m > 12)) push('Tháng sinh sai: ' + m);
+    else if (d && (dt.getFullYear() !== y || dt.getMonth() !== m - 1 ||
+        dt.getDate() !== d)) push('Ngày sinh không thật');
+    else if (dt > new Date()) push('Ngày sinh ở tương lai');
+  }
+  var ph = text(p.soDienThoai);
+  if (ph) {
+    var digits = ph.replace(/\D/g, '');
+    if (digits.indexOf('84') === 0 && digits.length === 11)
+      digits = '0' + digits.slice(2);
+    if (!/^0\d{9}$/.test(digits))
+      push('Điện thoại chưa đúng 10 số: ' + ph);
+  }
+  var g = text(p.gioiTinh);
+  if (g && g !== 'Nam' && g !== 'Nữ' && g !== 'Khác')
+    push('Giới tính lạ: ' + g);
+  var errs = householdErrors().byPerson[p.id] || {};
+  Object.keys(errs).forEach(function (k) {
+    if (warningLevelOf(k)) push(errs[k]);
   });
-  var hhErr = householdErrors().byPerson || {};
-  var defs = [
-    ['pending', 'Cần xác minh chưa xử lý', function (p) {
-      return p.canXacMinh ? 'Chưa xác minh, chưa vào dữ liệu chính' : ''; }],
-    ['warn', 'Thiếu trường / cảnh báo theo Cài đặt', function (p) {
-      var w = personFieldWarnings(p);
-      var reasons = Object.keys(w).map(function (k) { return w[k].reason; });
-      return reasons.length ? reasons.join('; ') : ''; }],
-    ['cccd', 'Căn cước thiếu / sai 12 số / trùng', function (p) {
-      var c = text(p.cccd).replace(/[\s.]/g, '');
-      if (!c) return 'Thiếu số căn cước';
-      if (!/^\d{12}$/.test(c)) return 'Căn cước chưa đúng 12 số: ' + text(p.cccd);
-      if (!p.canXacMinh && dupCccd[p.id]) return 'Trùng số căn cước';
-      return ''; }],
-    ['dob', 'Ngày sinh thiếu / sai', function (p) {
-      var y = Number(p.namSinh), m = Number(p.thangSinh), d = Number(p.ngaySinh);
-      if (!y) return 'Thiếu ngày sinh';
-      var dt = new Date(y, (m || 1) - 1, d || 1);
-      if (m && (m < 1 || m > 12)) return 'Tháng sinh sai: ' + m;
-      if (d && (dt.getFullYear() !== y || dt.getMonth() !== m - 1 ||
-          dt.getDate() !== d)) return 'Ngày sinh không thật';
-      if (dt > new Date()) return 'Ngày sinh ở tương lai';
-      return ''; }],
-    ['phone', 'Điện thoại sai', function (p) {
-      var ph = text(p.soDienThoai);
-      if (!ph) return '';
-      var digits = ph.replace(/\D/g, '');
-      if (digits.indexOf('84') === 0 && digits.length === 11)
-        digits = '0' + digits.slice(2);
-      return /^0\d{9}$/.test(digits) ? '' : 'Điện thoại chưa đúng 10 số: ' + ph; }],
-    ['gender', 'Giới tính thiếu / lạ', function (p) {
-      var g = text(p.gioiTinh);
-      return (g === 'Nam' || g === 'Nữ' || g === 'Khác')
-        ? '' : (g ? 'Giới tính lạ: ' + g : 'Thiếu giới tính'); }],
-    ['area', 'Thường trú thiếu Thôn/Tổ / chưa rõ địa bàn', function (p) {
-      var a = p.diaChi && p.diaChi.ThuongTru ? p.diaChi.ThuongTru : {};
-      return text(a.khuPho) ? '' : 'Chưa có Thôn/Tổ dân phố thường trú'; }],
-    ['household', 'Lỗi hộ gia đình', function (p) {
-      var errs = hhErr[p.id] || {};
-      var reasons = Object.keys(errs).map(function (k) { return errs[k]; });
-      if (p.canXacMinh && text(p.canhBaoHo)) reasons.push(text(p.canhBaoHo));
-      return reasons.length ? reasons.join('; ') : ''; }],
-    ['dup', 'Trùng người nghi ngờ', function (p) {
-      if (p.canXacMinh) return '';
-      var r = [];
-      if (dupCccd[p.id]) r.push('Cùng căn cước với người khác');
-      if (dupNameDob[p.id]) r.push('Cùng họ tên + ngày sinh với người khác');
-      return r.join('; '); }],
-    ['format', 'Định dạng cần chuẩn hoá', function (p) {
-      var props = cleanNormalizeProposal(p);
-      return props.length ? props.join('; ') : ''; }]
-  ];
-  return defs.map(function (d) {
-    var items = [];
-    all.forEach(function (p) {
-      var reason = d[2](p);
-      if (reason) items.push({ p: p, reason: reason });
+  cleanNormalizeProposal(p).forEach(push);
+  return reasons;
+}
+function cleanDob(p) {
+  if (!p.namSinh) return '';
+  var pad = function (v) { return ('0' + v).slice(-2); };
+  return (p.ngaySinh && p.thangSinh)
+    ? pad(p.ngaySinh) + '/' + pad(p.thangSinh) + '/' + p.namSinh
+    : String(p.namSinh);
+}
+function cleanLists() {
+  var missing = [], fresh = [];
+  mainResidents().forEach(function (p) {
+    var r = cleanMissingReasons(p);
+    if (r.length) missing.push({ p: p, reasons: r,
+      format: cleanNormalizeProposal(p) });
+  });
+  pendingResidents().forEach(function (p) {
+    var r = [];
+    if (text(p.canhBaoHo)) r.push(text(p.canhBaoHo));
+    cleanMissingReasons(p).forEach(function (x) {
+      if (r.indexOf(x) === -1) r.push(x);
     });
-    return { key: d[0], label: d[1], items: items };
+    fresh.push({ p: p, reasons: r, format: cleanNormalizeProposal(p) });
   });
+  var byCccd = {}, byNameDob = {};
+  mainResidents().forEach(function (p) {
+    var c = text(p.cccd).replace(/[\s.]/g, '');
+    if (/^\d{12}$/.test(c)) (byCccd[c] = byCccd[c] || []).push(p);
+    if (text(p.namSinh) && text(p.hoTen)) {
+      var key = noAccent(p.hoTen) + '|' + cleanDob(p);
+      (byNameDob[key] = byNameDob[key] || []).push(p);
+    }
+  });
+  var dupGroups = [], dupIds = {};
+  Object.keys(byCccd).forEach(function (c) {
+    if (byCccd[c].length < 2) return;
+    byCccd[c].forEach(function (p) { dupIds[p.id] = true; });
+    dupGroups.push({ kind: 'Trùng số căn cước', value: cccdText(c),
+      people: byCccd[c] });
+  });
+  Object.keys(byNameDob).forEach(function (k) {
+    if (byNameDob[k].length < 2) return;
+    byNameDob[k].forEach(function (p) { dupIds[p.id] = true; });
+    dupGroups.push({ kind: 'Trùng họ tên + ngày sinh',
+      value: byNameDob[k][0].hoTen + ' · ' + cleanDob(byNameDob[k][0]),
+      people: byNameDob[k] });
+  });
+  return { missing: missing, dupGroups: dupGroups,
+    dupCount: Object.keys(dupIds).length, fresh: fresh };
 }
 function openCleanPerson(id) {
   state.detailReturn = 'cleaning';
   state.detailId = id; state.screen = 'detail';
   render(); window.scrollTo(0, 0);
 }
+function setCleanTab(tab) {
+  state.cleanTab = tab; state.cleanPage = 1; state.cleanPreview = null;
+  renderCleaning();
+}
 function renderCleaning() {
   header('Làm sạch dữ liệu', "state.screen=null;render()");
-  var groups = cleanGroups();
-  var totalErr = groups.reduce(function (n, g) { return n + g.items.length; }, 0);
+  var lists = cleanLists();
+  if (['missing', 'dup', 'fresh'].indexOf(state.cleanTab) === -1)
+    state.cleanTab = 'missing';
+  var chips = [['missing', 'Thiếu thông tin', lists.missing.length],
+    ['dup', 'Trùng thông tin', lists.dupCount],
+    ['fresh', 'Nhân khẩu mới', lists.fresh.length]];
+  var notes = {
+    missing: 'Cư dân thiếu thông tin bắt buộc theo Cài đặt. ' +
+      'Nhấn để sửa, sửa xong tự mất khỏi danh sách.',
+    dup: 'Cư dân bị trùng, gom theo tiêu chí. ' +
+      'Nhấn từng người để so sánh, không tự xoá/gộp.',
+    fresh: 'Cư dân nhập từ file, chưa vào dữ liệu chính. ' +
+      'Nhấn để chỉnh hoá rồi xác minh.'
+  };
   var html = '<div class="float-search"><input class="search" type="search" ' +
     'placeholder="Tìm kiếm..." value="' + esc(state.cleanQuery) +
     '" oninput="state.cleanQuery=this.value;state.cleanPage=1;renderCleaningList()">' +
     '<button class="icon-btn" aria-label="Sắp xếp" onclick="state.cleanSort=' +
     '(state.cleanSort===\'nameAsc\'?\'nameDesc\':\'nameAsc\');renderCleaningList()">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l-3 3M17 7l3 3"/></svg></button></div>' +
-    '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)">' +
-    'Tổng ' + totalErr + ' lượt lỗi trong phạm vi xem của bạn. ' +
-    'Nhấn lỗi mở đúng người để sửa, sửa xong lỗi tự mất.</div>' +
-    '<div class="card group-card">' +
-    '<button class="ios-row" onclick="state.cleanGroup=\'\';state.cleanPage=1;renderCleaning()">' +
-    '<span class="row-title"' + (!state.cleanGroup ? ' style="font-weight:700"' : '') +
-    '>Tất cả nhóm lỗi</span><span class="clean-count">' + totalErr + '</span>' +
-    '<span class="chev">›</span></button>' +
-    groups.map(function (g) {
-      return '<button class="ios-row" onclick="state.cleanGroup=\'' + g.key +
-        '\';state.cleanPage=1;renderCleaning()">' +
-        '<span class="row-title"' +
-        (state.cleanGroup === g.key ? ' style="font-weight:700"' : '') + '>' +
-        esc(g.label) + '</span><span class="clean-count">' + g.items.length +
-        '</span><span class="chev">›</span></button>';
+    '<div class="seg3 clean-seg" role="tablist">' +
+    chips.map(function (ch) {
+      return '<button type="button" role="tab" class="' +
+        (state.cleanTab === ch[0] ? 'on' : '') + '" aria-selected="' +
+        (state.cleanTab === ch[0]) + '" onclick="setCleanTab(\'' + ch[0] +
+        '\')">' + ch[1] + ' <span class="cnt">' + ch[2] + '</span></button>';
     }).join('') + '</div>' +
+    '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)">' +
+    notes[state.cleanTab] + '</div>' +
     '<div id="cleanList"></div>';
   $('main').innerHTML = html;
-  renderCleaningList(groups);
+  renderCleaningList(lists);
 }
-function cleanVisibleItems(groups) {
-  groups = groups || cleanGroups();
-  var items = [];
-  groups.forEach(function (g) {
-    if (state.cleanGroup && g.key !== state.cleanGroup) return;
-    g.items.forEach(function (it) {
-      items.push({ p: it.p, reason: it.reason, group: g.label, key: g.key });
-    });
-  });
+function cleanVisible(lists) {
+  lists = lists || cleanLists();
   var q = noAccent(state.cleanQuery);
+  var dir = state.cleanSort === 'nameDesc' ? -1 : 1;
+  var byName = function (a, b) {
+    return dir * text(a.hoTen).localeCompare(text(b.hoTen), 'vi');
+  };
+  if (state.cleanTab === 'dup') {
+    var groups = lists.dupGroups.map(function (g) {
+      return { kind: g.kind, value: g.value,
+        people: g.people.slice().sort(byName) };
+    });
+    if (q) groups = groups.filter(function (g) {
+      return noAccent(g.kind + ' ' + g.value).indexOf(q) !== -1 ||
+        g.people.some(function (p) {
+          return noAccent([p.hoTen, p.cccd].join(' ')).indexOf(q) !== -1;
+        });
+    });
+    groups.sort(function (a, b) {
+      return dir * text(a.people[0].hoTen)
+        .localeCompare(text(b.people[0].hoTen), 'vi');
+    });
+    return groups;
+  }
+  var items = (state.cleanTab === 'fresh' ? lists.fresh : lists.missing).slice();
   if (q) items = items.filter(function (it) {
-    return noAccent([it.p.hoTen, it.p.cccd, it.reason, it.group].join(' '))
+    return noAccent([it.p.hoTen, it.p.cccd, it.reasons.join('; ')].join(' '))
       .indexOf(q) !== -1;
   });
-  var dir = state.cleanSort === 'nameDesc' ? -1 : 1;
-  items.sort(function (a, b) {
-    return dir * text(a.p.hoTen).localeCompare(text(b.p.hoTen), 'vi');
-  });
+  items.sort(function (a, b) { return byName(a.p, b.p); });
   return items;
 }
 function goCleanPage(n) {
   state.cleanPage = n; renderCleaningList(); window.scrollTo(0, 0);
 }
-function renderCleaningList(groups) {
+function cleanNameCls(p) {
+  return p.gioiTinh === 'Nam' ? ' name-nam'
+    : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
+}
+function renderCleaningList(lists) {
   var el = $('cleanList'); if (!el) return;
-  var items = cleanVisibleItems(groups);
-  var formatItems = items.filter(function (it) { return it.key === 'format'; });
-  var seen = {}, formatIds = [];
-  formatItems.forEach(function (it) {
-    if (!seen[it.p.id] && !lockOfResident(it.p.id)) {
-      seen[it.p.id] = true; formatIds.push(it.p.id); }
-  });
+  var items = cleanVisible(lists);
+  var formatIds = [];
+  if (state.cleanTab === 'missing') {
+    var seen = {};
+    items.forEach(function (it) {
+      if (it.format.length && !seen[it.p.id] && !lockOfResident(it.p.id)) {
+        seen[it.p.id] = true; formatIds.push(it.p.id); }
+    });
+  }
   var bulk = formatIds.length
     ? '<div class="actions" style="margin-bottom:12px">' +
       '<button class="btn btn-light" id="cleanBulkBtn" onclick="previewBulkNormalize()">' +
@@ -4277,7 +4327,10 @@ function renderCleaningList(groups) {
     return;
   }
   if (!items.length) {
-    el.innerHTML = bulk + '<div class="empty">Không còn lỗi nào trong nhóm này.</div>';
+    var empty = { missing: 'Không còn cư dân thiếu thông tin.',
+      dup: 'Không có cư dân trùng thông tin.',
+      fresh: 'Không có nhân khẩu mới chờ xác minh.' }[state.cleanTab];
+    el.innerHTML = bulk + '<div class="empty">' + empty + '</div>';
     return;
   }
   var pages = Math.max(1, Math.ceil(items.length / state.perPage));
@@ -4286,23 +4339,51 @@ function renderCleaningList(groups) {
   var pager = function (pos) {
     return pagerHtmlFor(items.length, pos, state.cleanPage, 'goCleanPage');
   };
-  el.innerHTML = bulk + (state.cleanPage > 1 ? pager('top') : '') +
-    '<div class="card jr-card">' +
-    items.slice(start, start + state.perPage).map(function (it) {
-      var cls = it.p.gioiTinh === 'Nam' ? ' name-nam'
-        : (it.p.gioiTinh === 'Nữ' ? ' name-nu' : '');
-      return '<div class="jr-row jr-block" style="cursor:pointer" onclick="openCleanPerson(\'' +
-        esc(it.p.id) + '\')"><div class="jr-top"><span class="jr-name' + cls +
-        '">' + esc(it.p.hoTen) + '</span>' +
-        '<span class="tk-status tk-wait">' + esc(it.group) + '</span>' +
+  var pageItems = items.slice(start, start + state.perPage);
+  var body;
+  if (state.cleanTab === 'dup') {
+    body = pageItems.map(function (g) {
+      return '<div class="card jr-card" style="margin-bottom:12px">' +
+        '<div class="clean-dup-head"><span class="tk-status tk-wait">' +
+        esc(g.kind) + '</span><span class="clean-dup-val">' + esc(g.value) +
+        '</span><span class="clean-count">' + g.people.length +
+        ' người</span></div>' +
+        g.people.map(function (p) {
+          var meta = [text(p.cccd) ? cccdText(p.cccd) : '', cleanDob(p),
+            text(p.gioiTinh)].filter(Boolean).join(' · ');
+          return '<div class="jr-row jr-block" style="cursor:pointer" ' +
+            'onclick="openCleanPerson(\'' + esc(p.id) + '\')">' +
+            '<div class="jr-top"><span class="jr-name' + cleanNameCls(p) +
+            '">' + esc(p.hoTen) + '</span>' +
+            lockBadgeHtml(lockOfResident(p.id)) + '</div>' +
+            (meta ? '<div class="jr-sub">' + esc(meta) + '</div>' : '') +
+            '</div>';
+        }).join('') + '</div>';
+    }).join('');
+  } else {
+    body = '<div class="card jr-card">' + pageItems.map(function (it) {
+      var badge = state.cleanTab === 'fresh'
+        ? '<span class="tk-status tk-wait">Cần xác minh</span>'
+        : '<span class="tk-status tk-wait">Thiếu ' + it.reasons.length +
+          ' mục</span>';
+      var sub = it.reasons.length
+        ? '⚠ ' + it.reasons.map(esc).join('; ')
+        : 'Nhập từ file, chưa xác minh';
+      return '<div class="jr-row jr-block" style="cursor:pointer" ' +
+        'onclick="openCleanPerson(\'' + esc(it.p.id) + '\')">' +
+        '<div class="jr-top"><span class="jr-name' + cleanNameCls(it.p) +
+        '">' + esc(it.p.hoTen) + '</span>' + badge +
         lockBadgeHtml(lockOfResident(it.p.id)) + '</div>' +
-        '<div class="jr-sub">⚠ ' + esc(it.reason) + '</div></div>';
-    }).join('') + '</div>' + pager('bottom');
+        '<div class="jr-sub">' + sub + '</div></div>';
+    }).join('') + '</div>';
+  }
+  el.innerHTML = bulk + (state.cleanPage > 1 ? pager('top') : '') +
+    body + pager('bottom');
   toTopPagerCheck();
 }
 function previewBulkNormalize() {
-  var items = cleanVisibleItems().filter(function (it) {
-    return it.key === 'format'; });
+  var items = cleanVisible().filter(function (it) {
+    return it.format && it.format.length; });
   var seen = {}, preview = [];
   items.forEach(function (it) {
     if (seen[it.p.id] || lockOfResident(it.p.id)) return;
