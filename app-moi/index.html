@@ -888,6 +888,17 @@ body.dark .acct-row{border-bottom-color:rgba(255,255,255,.12)}
 .acct-row:last-child{border-bottom:0}
 .acct-row .grow{flex:1;min-width:0}
 .acct-row small{display:block;color:var(--muted);margin-top:2px}
+.my-account-chip{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  font:inherit;color:inherit;cursor:pointer;padding:14px 16px}
+.my-account-avatar{flex:none;width:60px;height:60px;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:600;
+  letter-spacing:.5px;background:linear-gradient(160deg,#C7D2E8,#9AA8C7)}
+.my-account-text{flex:1;min-width:0}
+.my-account-name{display:block;font-size:20px;font-weight:600;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-account-sub{display:block;margin-top:2px;font-size:14px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-account-chip .chev{margin-left:auto;font-size:20px}
 .import-map-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid rgba(60,60,67,.12)}
 body.dark .import-map-row{border-bottom-color:rgba(255,255,255,.12)}
 .import-map-row:last-child{border-bottom:0}
@@ -1714,7 +1725,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '229-phan-quyen';
+var VERSION = '230-chip-tai-khoan';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6450,11 +6461,29 @@ function settingsListHtml() {
       '<span class="chev">›</span></button>';
   }).join('') + '</div>';
 }
+function myAccountChipHtml() {
+  if (!auth || !auth.account) return '';
+  var a = auth.account;
+  var name = a.displayName || a.fullName || a.hoTen || a.username || '';
+  var parts = String(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  var initials = parts.length >= 2
+    ? (parts[0].charAt(0) + parts[parts.length - 1].charAt(0))
+    : String(name).slice(0, 2);
+  return '<button class="card group-card my-account-chip" ' +
+    'onclick="state.settingsSection=\'myAccount\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)" ' +
+    'aria-label="Tài khoản của tôi">' +
+    '<span class="my-account-avatar" aria-hidden="true">' + esc(initials.toUpperCase()) + '</span>' +
+    '<span class="my-account-text"><span class="my-account-name">' + esc(name) + '</span>' +
+    '<span class="my-account-sub">' + esc(a.username) + ' · ' +
+    (a.role === 'admin' ? 'Admin' : 'Cộng tác viên') + '</span></span>' +
+    '<span class="chev">›</span></button>';
+}
 function renderSettings() {
   header('Cài đặt');
   $('main').innerHTML = '<div class="float-search"><input class="search" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.settingsQuery) + '" oninput="state.settingsQuery=this.value;document.getElementById(\'settingsList\').innerHTML=settingsListHtml()">' +
     sortFilterIcons('settings', !!state.listFilter.settings) + '</div>' + panelHtml() +
+    myAccountChipHtml() +
     '<div id="settingsList">' + settingsListHtml() + '</div>';
 }
 function renderSettingsSection() {
@@ -6501,6 +6530,10 @@ function renderSettingsSection() {
   if (section === 'import') {
     header('Nhập dữ liệu', "state.settingsSection='data';state.screen='settingsSection';render()");
     renderImportPage(); return;
+  }
+  if (section === 'myAccount') {
+    header('Tài khoản', "state.screen=null;state.settingsSection=null;render();window.scrollTo(0,0)");
+    renderAccountPage(true); return;
   }
   if (section === 'account') { renderAccountPage(); return; }
   if (section === 'permissions') {
@@ -6743,7 +6776,7 @@ function doSaveApproval() {
     if (w) w.textContent = e.message || 'Không lưu được cài đặt phê duyệt.';
   });
 }
-function renderAccountPage() {
+function renderAccountPage(mineOnly) {
   var html = '<div class="warn" id="acctWarn"></div>';
   if (!auth) {
     html += '<h2 class="group">Đăng nhập</h2><div class="card form-card acct-form">' +
@@ -6768,7 +6801,7 @@ function renderAccountPage() {
       '<label class="field"><span>Mật khẩu hiện tại</span><input id="curPass" type="password" autocomplete="current-password"></label>' +
       '<label class="field"><span>Mật khẩu mới</span><input id="newPass2" type="password" autocomplete="new-password"></label></div>' +
       '<div class="actions"><button class="btn btn-light" id="acctChangePass" onclick="doChangePassword()">Đổi mật khẩu</button></div>';
-    if (a.role === 'admin') {
+    if (a.role === 'admin' && !mineOnly) {
       html += '<h2 class="group">Thêm cộng tác viên</h2><div class="card form-card acct-form">' +
         '<label class="field"><span>Tên đăng nhập</span><input id="newUser" autocomplete="off"></label>' +
         '<label class="field"><span>Mật khẩu</span><input id="newPass" type="password" autocomplete="new-password"></label>' +
@@ -6780,7 +6813,7 @@ function renderAccountPage() {
     }
   }
   $('main').innerHTML = html;
-  if (auth && auth.account.role === 'admin' && !accountDraft) {
+  if (auth && auth.account.role === 'admin' && !mineOnly && !accountDraft) {
     run('listAccounts', [auth.token], function (res) {
       accountDraft = res.accounts || [];
       var el = $('acctList'); if (el) el.innerHTML = accountListHtml(accountDraft);
