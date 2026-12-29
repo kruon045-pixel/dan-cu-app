@@ -1936,7 +1936,7 @@ body.dark .search-mag{background:#000000;color:#F2F2F7;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '245-cai-dat-bo-thanh-tim-kiem';
+var VERSION = '246-bot-nhay-kinh-lup-ve-dau-trang';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2999,7 +2999,7 @@ function applyTabScrolls(dom) {
   });
   window.scrollTo(0, dom.windowY || 0);
   var list = $('sosList');
-  toTopTarget = list || null;
+  toTopTarget = list || null; toTopAcc = 0;
   toTopLastY = list ? (list.scrollTop || 0) : (window.scrollY || 0);
 }
 function scheduleTabScrollRestore(dom) {
@@ -3043,7 +3043,7 @@ function goTab(tab) {
     state.sosId = null; state.sosOpen = false; state.sosTestMode = false;
     if (state.sosTest) state.sosTest.gioiTinh = '';
     render(); window.scrollTo(0, 0);
-    toTopTarget = null; toTopLastY = 0;
+    toTopTarget = null; toTopLastY = 0; toTopAcc = 0;
     saveTabSnapshot(tab);
     return;
   }
@@ -3059,7 +3059,7 @@ function goTab(tab) {
     state.formId = undefined; state.settingsSection = null; state.fieldKey = null;
     state.sosTestMode = false; state.panel = null;
     render(); window.scrollTo(0, 0);
-    toTopTarget = null; toTopLastY = 0;
+    toTopTarget = null; toTopLastY = 0; toTopAcc = 0;
   }
 }
 function render() {
@@ -8464,9 +8464,13 @@ function searchCollapseOnScroll(y, source) {
   if (searchCollapseGuarded(bar)) {
     setSearchCollapsed(false); return;
   }
-  searchCollapse.acc += dy;
-  if (searchCollapse.acc > 28 && y > 150) setSearchCollapsed(true);
-  else if (searchCollapse.acc < -20) setSearchCollapsed(false);
+  /* v246 bớt nhạy: đổi hướng thì tích lại từ đầu, cuộn ngắn không
+     nhảy trạng thái — xuống đủ 90px mới gom, lên đủ 70px mới hiện */
+  if ((dy > 0 && searchCollapse.acc < 0) || (dy < 0 && searchCollapse.acc > 0))
+    searchCollapse.acc = dy;
+  else searchCollapse.acc += dy;
+  if (searchCollapse.acc > 90 && y > 180) setSearchCollapsed(true);
+  else if (searchCollapse.acc < -70) setSearchCollapsed(false);
 }
 window.addEventListener('scroll', function () {
   searchCollapseOnScroll(window.scrollY || 0, 'window');
@@ -8495,7 +8499,7 @@ enhanceSearchCollapse();
 /* Nút về đầu trang: cuộn lên hiện, cuộn xuống ẩn, mượt.
    Mẫu C: thanh trang dưới chạm vùng nút thì nút tự ẩn để thanh trang
    hiện trọn bấm được; cuộn lên khỏi vùng nút thì hiện lại như cũ. */
-var toTopLastY = 0, toTopTarget = null;
+var toTopLastY = 0, toTopTarget = null, toTopAcc = 0;
 /* v237 quy tắc chung: chỉ danh sách quá 100 bản ghi (sau lọc) mới có
    nút về đầu trang; mỗi màn danh sách báo tổng qua setToTopEligible,
    màn khác render() đặt lại 0 nên không có nút. */
@@ -8528,26 +8532,31 @@ function toTopUpdate(y, target) {
   var btn = $('toTop'); if (!btn) return;
   if (document.getElementById('sosTestScroll')) {
     btn.classList.remove('show'); btn.classList.add('test-hidden');
-    toTopLastY = y; toTopTarget = target; return;
+    toTopLastY = y; toTopTarget = target; toTopAcc = 0; return;
   }
   btn.classList.remove('test-hidden');
   if (!toTopEligible) {
     btn.classList.remove('show');
-    toTopLastY = y; toTopTarget = target; return;
+    toTopLastY = y; toTopTarget = target; toTopAcc = 0; return;
   }
   if (!target && pagerTouchesToTop()) {
     btn.classList.remove('show');
-    toTopLastY = y; toTopTarget = target; return;
+    toTopLastY = y; toTopTarget = target; toTopAcc = 0; return;
   }
   var max = target
     ? target.scrollHeight - target.clientHeight
     : document.documentElement.scrollHeight - window.innerHeight;
   var nearBottom = max > 400 && y >= max - 80;
-  var scrollingUp = y < toTopLastY - 4;
-  var scrollingDown = y > toTopLastY + 4;
-  if (y < 240) btn.classList.remove('show');
-  else if (nearBottom || scrollingUp) btn.classList.add('show');
-  else if (scrollingDown) btn.classList.remove('show');
+  /* v246 bớt nhạy: tích cuộn một hướng đủ 80px mới hiện/ẩn, đổi
+     hướng tích lại từ đầu, cuộn ngắn không nhảy trạng thái */
+  var dy = y - toTopLastY;
+  if (target !== toTopTarget) toTopAcc = 0;
+  else if ((dy > 0 && toTopAcc < 0) || (dy < 0 && toTopAcc > 0)) toTopAcc = dy;
+  else toTopAcc += dy;
+  if (y < 240) { btn.classList.remove('show'); toTopAcc = 0; }
+  else if (nearBottom) { btn.classList.add('show'); toTopAcc = 0; }
+  else if (toTopAcc < -80) { btn.classList.add('show'); toTopAcc = 0; }
+  else if (toTopAcc > 80) { btn.classList.remove('show'); toTopAcc = 0; }
   toTopLastY = y; toTopTarget = target;
 }
 window.addEventListener('scroll', function () {
@@ -8563,7 +8572,7 @@ function goTop() {
   if (toTopTarget && document.contains(toTopTarget))
     toTopTarget.scrollTo({ top: 0, behavior: 'smooth' });
   else window.scrollTo({ top: 0, behavior: 'smooth' });
-  toTopLastY = 0;
+  toTopLastY = 0; toTopAcc = 0;
 }
 
 /* ---------- Nhật ký: ghi mọi thay đổi, vuốt trái Hoàn tác ---------- */
