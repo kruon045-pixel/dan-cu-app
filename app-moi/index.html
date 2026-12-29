@@ -3024,7 +3024,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '268-the-tai-khoan-dang-nhap-gon';
+var VERSION = '269-tai-ngam-sau-dang-nhap';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3145,11 +3145,11 @@ var state = {
   hhEditChuHoId: '', hhAddMode: 'existing', hhAddResidentId: '',
   hhMemberId: null, hhMoveTargetId: '', hhMoveMqh: '', hhListScroll: 0, hhDetailScroll: 0,
   detailReturn: null, detailScroll: 0,
-  journal: [], journalLoaded: false, journalLoading: false, journalError: '',
+  journal: [], journalLoaded: false, journalLoading: false, journalError: '', journalStale: false,
   journalQuery: '', journalPage: 1, journalFilter: '', journalSort: 'new',
   journalOpenId: null, journalBusy: {},
   journalMode: 'tickets', journalTypeFilter: '', tickets: [], notifications: [],
-  inboxCounts: { pendingTickets: 0, unread: 0 }, inboxLoaded: false,
+  inboxCounts: { pendingTickets: 0, unread: 0 }, inboxLoaded: false, inboxLoading: false, inboxError: '', inboxStale: false,
   ticketOpenId: null, ticketBusy: {}, notifQuery: '',
   areas: [], noArea: false, approvalModes: null, approvalFeatures: [],
   approvalBusy: false, areaEditUser: null, areaEditSel: {}, areaQuery: '',
@@ -3292,7 +3292,7 @@ function run(fn, args, ok, fail) {
             return;
           }
           if (fail) fail(e3); else toast(e3.message);
-        } else ok(data);
+        } else { ok(data); noteApiMutation(fn); }
       })
       .catch(function () {
         if (donePost) return; donePost = true; clearTimeout(timerPost);
@@ -3321,7 +3321,7 @@ function run(fn, args, ok, fail) {
         return;
       }
       if (fail) fail(e); else toast(e.message);
-    } else ok(data);
+    } else { ok(data); noteApiMutation(fn); }
   };
   script.onerror = function () {
     if (done) return; done = true; clearTimeout(timer); cleanup();
@@ -3519,6 +3519,7 @@ function load() {
     $('main').removeAttribute('aria-busy');
     $('nav').removeAttribute('aria-hidden');
     render();
+    schedulePreload();
   }, function (e) {
     $('main').removeAttribute('aria-busy');
     $('nav').removeAttribute('aria-hidden');
@@ -3581,7 +3582,15 @@ function clearSessionData() {
   accountDraft = null;
   state.residents = []; state.households = []; state.tickets = [];
   state.notifications = []; state.journal = []; state.journalLoaded = false;
-  state.inboxLoaded = false;
+  state.journalLoading = false; state.journalError = ''; state.journalStale = false;
+  state.inboxLoaded = false; state.inboxLoading = false;
+  state.inboxError = ''; state.inboxStale = false;
+  preloadGen++; preloadStarted = false;
+  journalWaiters = []; inboxWaiters = []; accountsWaiters = [];
+  approvalWaiters = []; mapsStatusWaiters = [];
+  accountsLoading = false; accountsError = '';
+  approvalLoading = false; approvalError = '';
+  mapsKeyStatusCache = null; mapsStatusLoading = false;
   state.inboxCounts = { pendingTickets: 0, unread: 0 };
   state.pendingLocks = { residents: {}, households: {} };
   state.areas = []; state.noArea = false;
@@ -3624,14 +3633,11 @@ function openLockedTicket(ticketId) {
     setTimeout(function () { openJrDetail('tickets', ticketId); }, 60);
   };
   if (state.tickets.some(function (t) { return t.id === ticketId; })) { open(); return; }
-  run('getInbox', [auth ? auth.token : ''], function (res) {
-    state.inboxLoaded = true;
-    state.tickets = res.tickets || [];
-    state.notifications = res.notifications || [];
-    if (res.counts) state.inboxCounts = res.counts;
+  loadInbox(false, function (err) {
+    if (err) { toast('Không tải được phiếu ' + ticketId + '.'); return; }
     if (state.tickets.some(function (t) { return t.id === ticketId; })) open();
     else toast('Phiếu ' + ticketId + ' ngoài phạm vi xem của bạn.');
-  }, function () { toast('Không tải được phiếu ' + ticketId + '.'); });
+  });
 }
 function guardTicketLock(lock) {
   if (!lock) return false;
@@ -6337,7 +6343,7 @@ function renderDetail() {
   adjustDetailLines();
 }
 function noteTicketResult(res) {
-  if (res && res.ticketId) { state.inboxLoaded = false; loadInbox(true); }
+  if (res && res.ticketId) { state.inboxStale = true; loadInbox(true, null); }
 }
 function verifyPerson(id) {
   var p = byId(id); if (!p || state.busy) return;
@@ -9472,12 +9478,15 @@ function renderSettingsSection() {
       (isAdminUser()
         ? '<button class="ios-row" onclick="state.settingsSection=\'maps\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
           '<span class="row-title">Bản đồ Geoapify</span>' +
-          '<span class="row-status" id="mapsKeyStatus">Khóa API</span>' +
+          '<span class="row-status" id="mapsKeyStatus">' +
+          (mapsKeyStatusCache === null ? 'Khóa API'
+            : mapsKeyStatusCache ? 'Đã có khóa' : 'Chưa có khóa') + '</span>' +
           '<span class="chev">›</span></button>' : '') + '</div>';
-    if (isAdminUser()) run('getGeoapifyKeyStatus', [auth.token], function (res) {
+    if (isAdminUser()) loadMapsKeyStatus(false, function () {
       var el = $('mapsKeyStatus');
-      if (el) el.textContent = res.hasKey ? 'Đã có khóa' : 'Chưa có khóa';
-    }, function () {});
+      if (el && mapsKeyStatusCache !== null)
+        el.textContent = mapsKeyStatusCache ? 'Đã có khóa' : 'Chưa có khóa';
+    });
     return;
   }
   if (section === 'notify') {
@@ -9758,12 +9767,17 @@ function renderApprovalSettings() {
     return;
   }
   if (!state.approvalModes) {
+    if (approvalError && !approvalLoading) {
+      $('main').innerHTML = '<div class="empty">Không tải được cài đặt phê duyệt.<br><br>' +
+        '<button class="btn" onclick="approvalError=\'\';renderApprovalSettings()">Thử lại</button></div>';
+      return;
+    }
     $('main').innerHTML = skeletonApprovalHtml();
-    run('getApprovalSettings', [auth.token], function (res) {
-      state.approvalModes = res.modes || {};
-      state.approvalFeatures = res.features || [];
-      if (state.settingsSection === 'approval') renderApprovalSettings();
-    }, function (e) { toast(e.message || 'Không tải được cài đặt phê duyệt.'); });
+    loadApprovalSettings(false, function (err) {
+      if (state.settingsSection !== 'approval') return;
+      if (err) toast(err.message || 'Không tải được cài đặt phê duyệt.');
+      renderApprovalSettings();
+    });
     return;
   }
   var names = {
@@ -10068,12 +10082,14 @@ function renderAccountPage(mineOnly) {
   $('main').innerHTML = html;
   markDirtyBaseline();
   if (auth && auth.account.role === 'admin' && !mineOnly && !accountDraft) {
-    run('listAccounts', [auth.token], function (res) {
-      accountDraft = res.accounts || [];
+    loadAccounts(false, function (err) {
+      if (err) {
+        var w = $('acctWarn');
+        if (w) w.textContent = err.message || 'Không tải được tài khoản.';
+        return;
+      }
       var el = $('acctList'); if (el) el.innerHTML = accountListHtml(accountDraft);
       var pm = $('permMatrix'); if (pm) pm.innerHTML = permMatrixHtml(accountDraft);
-    }, function (e) {
-      var w = $('acctWarn'); if (w) w.textContent = e.message || 'Không tải được tài khoản.';
     });
   }
 }
@@ -10206,8 +10222,8 @@ function renderAcctEditPage() {
       (!isAdminUser() ? 'Chỉ admin cài được mục này.'
         : '<span class="skl-line" style="display:block;width:55%;height:15px"></span>') + '</div>';
     if (isAdminUser() && !accountDraft) {
-      run('listAccounts', [auth.token], function (res) {
-        accountDraft = res.accounts || [];
+      loadAccounts(false, function (err) {
+        if (err) { toast(err.message || 'Không tải được tài khoản.'); return; }
         var cur = acctOf(username);
         if (cur) {
           state.areaEditSel = {};
@@ -10215,7 +10231,7 @@ function renderAcctEditPage() {
           state.areaEditDetails = area4Norm(cur.areaDetails, cur.areas);
         }
         if (state.acctEditUser === username) renderAcctEditPage();
-      }, function (e) { toast(e.message || 'Không tải được tài khoản.'); });
+      });
     }
     return;
   }
@@ -11009,27 +11025,30 @@ function renderMapsSettings() {
   }
   $('main').innerHTML =
     '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)" id="mapsStatus">' +
-    'Đang kiểm tra khóa…</div>' +
+    (mapsKeyStatusCache === null ? 'Đang kiểm tra khóa…'
+      : mapsKeyStatusCache
+        ? 'Đã có khóa. Màn chọn vị trí dùng Bản đồ Geoapify + gợi ý địa chỉ.'
+        : 'Chưa có khóa. Màn chọn vị trí đang dùng bản đồ mở.') + '</div>' +
     '<div class="card form-card acct-form">' +
     '<label class="field"><span>Khóa Geoapify</span>' +
     '<input id="mapsKeyInput" type="password" autocomplete="off" ' +
-    'placeholder="Dán khóa API"></label>' +
+      'placeholder="' + (mapsKeyStatusCache
+        ? 'Đã lưu khóa — dán khóa mới để thay' : 'Dán khóa API') + '"></label>' +
 '</div>' +
     '<div class="warn" id="mapsWarn"></div>' +
     '<div class="tk-actions"><button class="btn btn-light" id="mapsClearBtn" ' +
     'onclick="doClearGeoapifyKey()">Xoá khóa</button>' +
     '<button class="btn" id="mapsSaveBtn" onclick="doSaveGeoapifyKey()">Lưu khóa</button></div>';
   markDirtyBaseline();
-  run('getGeoapifyKeyStatus', [auth.token], function (res) {
+  loadMapsKeyStatus(false, function (err) {
     var el = $('mapsStatus'); if (!el) return;
-    el.textContent = res.hasKey
+    if (err) { el.textContent = err.message || 'Chưa kiểm tra được khóa.'; return; }
+    el.textContent = mapsKeyStatusCache
       ? 'Đã có khóa. Màn chọn vị trí dùng Bản đồ Geoapify + gợi ý địa chỉ.'
       : 'Chưa có khóa. Màn chọn vị trí đang dùng bản đồ mở.';
     var input = $('mapsKeyInput');
-    if (input && res.hasKey) input.placeholder = 'Đã lưu khóa — dán khóa mới để thay';
-  }, function (e) {
-    var el = $('mapsStatus');
-    if (el) el.textContent = e.message || 'Chưa kiểm tra được khóa.';
+    if (input && mapsKeyStatusCache)
+      input.placeholder = 'Đã lưu khóa — dán khóa mới để thay';
   });
 }
 function doSaveGeoapifyKey(done) {
@@ -11039,7 +11058,7 @@ function doSaveGeoapifyKey(done) {
   if (btn) { btn.disabled = true; btn.textContent = 'Đang lưu…'; }
   if (warn) warn.textContent = '';
   run('saveGeoapifyKey', [auth.token, key], function (res) {
-    mapsKeyCache = null;
+    mapsKeyCache = null; mapsKeyStatusCache = null;
     if (input) input.value = '';
     markDirtySaved();
     toast(res.message || 'Đã lưu khóa Geoapify.');
@@ -11559,20 +11578,153 @@ function jrGroupMatch(entry, filter) {
   if (cat !== parts[0]) return false;
   return !parts[1] || jrSubOf(e) === parts[1];
 }
-function loadJournal(force) {
-  if (state.journalLoading) return;
-  if (state.journalLoaded && !force) return;
+/* v269 — tải ngầm sau đăng nhập: Nhật ký + Tài khoản & phân quyền +
+   Phê duyệt phiếu + trạng thái khóa bản đồ. Tuần tự lúc rảnh, không
+   tải trùng (màn cần dữ liệu dùng chung request đang chạy), cache
+   trong phiên, lỗi nền im lặng và vào màn tự thử lại. */
+var preloadGen = 0, preloadStarted = false, preloadTimer = null;
+var journalWaiters = [], inboxWaiters = [], accountsWaiters = [];
+var approvalWaiters = [], mapsStatusWaiters = [];
+var accountsLoading = false, accountsError = '';
+var approvalLoading = false, approvalError = '';
+var mapsKeyStatusCache = null, mapsStatusLoading = false;
+var journalRefreshTimer = null;
+function flushWaiters(list, err) {
+  var cbs = list.slice(); list.length = 0;
+  cbs.forEach(function (cb) { if (cb) cb(err || null); });
+}
+function schedulePreload() {
+  if (preloadStarted || !authStillValid()) return;
+  preloadStarted = true;
+  var gen = preloadGen;
+  var start = function () {
+    if (gen !== preloadGen || !authStillValid()) return;
+    loadInbox(false, function () {
+      if (gen !== preloadGen) return;
+      loadJournal(false, function () {
+        if (gen !== preloadGen || !isAdminUser()) return;
+        loadAccounts(false, function () {
+          if (gen !== preloadGen) return;
+          loadApprovalSettings(false, function () {
+            if (gen !== preloadGen) return;
+            loadMapsKeyStatus(false, null);
+          });
+        });
+      });
+    });
+  };
+  if (window.requestIdleCallback)
+    requestIdleCallback(start, { timeout: 1500 });
+  else setTimeout(start, 350);
+}
+var READ_APIS = { authStatus: 1, login: 1, setupAdmin: 1, getResidents: 1,
+  getJournal: 1, getInbox: 1, listAccounts: 1, getApprovalSettings: 1,
+  getGeoapifyKeyStatus: 1, getGeoapifyKey: 1 };
+function noteApiMutation(fn) {
+  if (READ_APIS[fn] || !authStillValid()) return;
+  /* Thao tác vừa ghi xong: giữ dữ liệu cũ trên màn, đánh dấu cũ và
+     tải lại ngầm gộp nhiều thao tác liên tiếp thành một lượt. */
+  state.journalStale = true; state.inboxStale = true;
+  clearTimeout(journalRefreshTimer);
+  journalRefreshTimer = setTimeout(function () {
+    journalRefreshTimer = null;
+    if (!authStillValid()) return;
+    loadInbox(true, function () { loadJournal(true, null); });
+  }, 600);
+}
+function loadAccounts(force, cb) {
+  if (!isAdminUser()) { if (cb) cb(null); return; }
+  if (accountDraft && !force) { if (cb) cb(null); return; }
+  if (cb) accountsWaiters.push(cb);
+  if (accountsLoading) return;
+  accountsLoading = true; accountsError = '';
+  var token = auth.token, gen = preloadGen;
+  run('listAccounts', [token], function (res) {
+    accountsLoading = false;
+    if (gen !== preloadGen || !auth || auth.token !== token) {
+      flushWaiters(accountsWaiters, new Error('Phiên đã đổi.')); return;
+    }
+    accountDraft = res.accounts || [];
+    var el = $('acctList');
+    if (el && accountDraft) el.innerHTML = accountListHtml(accountDraft);
+    var pm = $('permMatrix');
+    if (pm && accountDraft) pm.innerHTML = permMatrixHtml(accountDraft);
+    flushWaiters(accountsWaiters, null);
+  }, function (e) {
+    accountsLoading = false; accountsError = e.message || '';
+    flushWaiters(accountsWaiters, e);
+  });
+}
+function loadApprovalSettings(force, cb) {
+  if (!isAdminUser()) { if (cb) cb(null); return; }
+  if (state.approvalModes && !force) { if (cb) cb(null); return; }
+  if (cb) approvalWaiters.push(cb);
+  if (approvalLoading) return;
+  approvalLoading = true; approvalError = '';
+  var token = auth.token, gen = preloadGen;
+  run('getApprovalSettings', [token], function (res) {
+    approvalLoading = false;
+    if (gen !== preloadGen || !auth || auth.token !== token) {
+      flushWaiters(approvalWaiters, new Error('Phiên đã đổi.')); return;
+    }
+    state.approvalModes = res.modes || {};
+    state.approvalFeatures = res.features || [];
+    flushWaiters(approvalWaiters, null);
+  }, function (e) {
+    approvalLoading = false; approvalError = e.message || 'Không tải được.';
+    flushWaiters(approvalWaiters, e);
+  });
+}
+function loadMapsKeyStatus(force, cb) {
+  if (!isAdminUser()) { if (cb) cb(null); return; }
+  if (mapsKeyStatusCache !== null && !force) { if (cb) cb(null); return; }
+  if (cb) mapsStatusWaiters.push(cb);
+  if (mapsStatusLoading) return;
+  mapsStatusLoading = true;
+  var token = auth.token, gen = preloadGen;
+  run('getGeoapifyKeyStatus', [token], function (res) {
+    mapsStatusLoading = false;
+    if (gen !== preloadGen || !auth || auth.token !== token) {
+      flushWaiters(mapsStatusWaiters, new Error('Phiên đã đổi.')); return;
+    }
+    mapsKeyStatusCache = !!(res && res.hasKey);
+    flushWaiters(mapsStatusWaiters, null);
+  }, function (e) {
+    mapsStatusLoading = false;
+    flushWaiters(mapsStatusWaiters, e);
+  });
+}
+function loadJournal(force, cb) {
+  if (state.journalLoaded && !force && !state.journalStale) {
+    if (cb) cb(null); return;
+  }
+  if (cb) journalWaiters.push(cb);
+  if (state.journalLoading) {
+    if (force) state.journalStale = true;
+    return;
+  }
   state.journalLoading = true;
-  run('getJournal', [auth ? auth.token : ''], function (res) {
+  var token = auth ? auth.token : '', gen = preloadGen;
+  var wasStale = state.journalStale;
+  state.journalStale = false;
+  run('getJournal', [token], function (res) {
     state.journalLoading = false;
+    if (gen !== preloadGen || !auth || auth.token !== token) {
+      flushWaiters(journalWaiters, new Error('Phiên đã đổi.')); return;
+    }
     state.journalLoaded = true;
     state.journalError = '';
     state.journal = res.entries || [];
     if (state.tab === 'journal' && !state.screen) renderJournalList();
+    flushWaiters(journalWaiters, null);
+    if (state.journalStale) loadJournal(true, null);
   }, function (e) {
     state.journalLoading = false;
-    state.journalError = e.message || 'Không tải được nhật ký.';
+    state.journalStale = wasStale || state.journalStale;
+    if (!state.journalLoaded)
+      state.journalError = e.message || 'Không tải được nhật ký.';
     if (state.tab === 'journal' && !state.screen) renderJournalList();
+    flushWaiters(journalWaiters, e);
   });
 }
 /* v260 — đổi sắp xếp/lọc Nhật ký tại chỗ: chỉ cập nhật dấu tích trong
@@ -11659,16 +11811,39 @@ function journalTimeline() {
   });
   return items;
 }
-function loadInbox(force) {
-  if (state.inboxLoaded && !force) return;
-  run('getInbox', [auth ? auth.token : ''], function (res) {
-    state.inboxLoaded = true;
+function loadInbox(force, cb) {
+  if (state.inboxLoaded && !force && !state.inboxStale) {
+    if (cb) cb(null); return;
+  }
+  if (cb) inboxWaiters.push(cb);
+  if (state.inboxLoading) {
+    if (force) state.inboxStale = true;
+    return;
+  }
+  state.inboxLoading = true;
+  var token = auth ? auth.token : '', gen = preloadGen;
+  var wasStale = state.inboxStale;
+  state.inboxStale = false;
+  run('getInbox', [token], function (res) {
+    state.inboxLoading = false;
+    if (gen !== preloadGen || !auth || auth.token !== token) {
+      flushWaiters(inboxWaiters, new Error('Phiên đã đổi.')); return;
+    }
+    state.inboxLoaded = true; state.inboxError = '';
     state.tickets = res.tickets || [];
     state.notifications = res.notifications || [];
     if (res.counts) state.inboxCounts = res.counts;
     renderNav();
     if (state.tab === 'journal' && !state.screen) renderJournalList();
-  }, function (e) { toast(e.message || 'Không tải được phiếu/thông báo.'); });
+    flushWaiters(inboxWaiters, null);
+    if (state.inboxStale) loadInbox(true, null);
+  }, function (e) {
+    state.inboxLoading = false;
+    state.inboxStale = wasStale || state.inboxStale;
+    if (!state.inboxLoaded) state.inboxError = e.message || '';
+    if (state.tab === 'journal' && !state.screen) renderJournalList();
+    flushWaiters(inboxWaiters, e);
+  });
 }
 function skeletonCardsHtml(n, badgeCount) {
   /* v256 — khung mờ Nhật ký hai biến thể khớp thẻ thật: thẻ thường
@@ -11734,8 +11909,8 @@ function renderJournal() {
       !!state.journalFilter) + '</div>' + panelHtml();
   $('main').innerHTML = search + '<div id="journalList" data-list-view="journal" data-list-view-mode="' + listViewMode('journal') + '"></div>';
   renderJournalList();
-  loadInbox(true);
-  loadJournal(true);
+  loadInbox(false, null);
+  loadJournal(false, null);
 }
 function ticketStatusClass(st) {
   if (st === 'Chờ duyệt' || st === 'Đã ghi chờ xác nhận') return 'tk-wait';
@@ -11835,7 +12010,7 @@ function doTicketAction(id, action) {
   run(fn, [auth.token, id, reason], function (res) {
     delete state.ticketBusy[id];
     toast(res.message || 'Đã xử lý phiếu.');
-    state.inboxLoaded = false; loadInbox(true);
+    state.inboxStale = true; loadInbox(true, null);
     state.journalLoaded = false;
     refreshData(function () { renderJournalList(); });
   }, function (e) {
@@ -12402,14 +12577,17 @@ function renderJournalList() {
     : '';
   if (!items.length) {
     var loading = (state.journalLoading && !state.journalLoaded) ||
-      !state.inboxLoaded;
+      (state.inboxLoading && !state.inboxLoaded) ||
+      (!state.journalLoaded && !state.journalError) ||
+      (!state.inboxLoaded && !state.inboxError);
     el.innerHTML = loading ? skeletonCardsHtml(4,
         (state.inboxCounts.pendingTickets || 0) +
         (state.inboxCounts.unread || 0))
       : markAll + '<div class="empty">' +
-        (state.journalError && !state.journalLoaded
+        ((state.journalError && !state.journalLoaded) ||
+          (state.inboxError && !state.inboxLoaded)
           ? 'Không tải được nhật ký.<br><br>' +
-            '<button class="btn" onclick="loadJournal(true)">Thử lại</button>'
+            '<button class="btn" onclick="state.journalError=\'\';state.inboxError=\'\';loadInbox(true,null);loadJournal(true,null);renderJournalList()">Thử lại</button>'
           : 'Không có mục nào khớp.') + '</div>';
     return;
   }
