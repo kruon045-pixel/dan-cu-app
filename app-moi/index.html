@@ -1437,6 +1437,21 @@ body.dark .addr-label{color:#AEAEB2}
   body.dark .float-search .icon-btn.on,body.dark .float-search .sos-test-icon.on{
     background:#3A3A3C;color:#F2F2F7;border-color:rgba(255,255,255,.38);
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 2px 8px rgba(0,0,0,.4)}
+  /* v212 — thẻ cân đều trên/dưới + thanh trang SOS/VNeID/Cảnh báo SOS.
+     Ô Đã cài nổi tuyệt đối: ẩn không còn chiếm chiều cao làm thẻ SOS
+     thường thừa khoảng dưới. Đệm đo theo hộp chữ thật. */
+  .sos-row{position:relative;padding-top:10.5px;padding-bottom:10.5px;
+    transition:background-color 280ms ease,padding-bottom 280ms ease}
+  .sos-row.on{padding-bottom:6.5px}
+  .sos-cai{position:absolute;top:7.5px;right:14px;margin:0;z-index:2}
+  .sos-row.on .sos-row-main{padding-right:64px}
+  .sos-row.on .sos-detail{margin-top:2px}
+  .hh-member-row{padding-top:13.4px;padding-bottom:13.5px}
+  .hh-rel-pill{line-height:1.28;padding:2px 10px}
+  .verify-badge{line-height:1.25;padding:2px 8px;vertical-align:1px}
+  .sos-list-card .pager{margin:10px 12px}
+  .sos-list-card .pager-top{margin-bottom:2px}
+  .to-top.sos-hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -1450,7 +1465,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '211-ten-chinh-mau-gioi-tinh';
+var VERSION = '212-the-can-deu-thanh-trang-sos';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1553,9 +1568,9 @@ var TABS = [['overview','Tổng quan'],['features','Chức năng'],['search','T�
 
 var state = {
   tab: 'search', screen: null, residents: [], settings: {}, warningFields: [], warningLevels: {},
-  query: '', vneidQuery: '', shown: 100, vneidShown: 100, page: 1, perPage: 100,
+  query: '', vneidQuery: '', shown: 100, vneidShown: 100, vneidPage: 1, page: 1, perPage: 100,
   detailId: null, formId: undefined, settingsSection: null, fieldKey: null, infoAddrGroup: null,
-  sosId: null, sosOpen: false, sosShown: 100, sosQuery: '', sosTab: 'chua', sosSaving: {},
+  sosId: null, sosOpen: false, sosShown: 100, sosPage: 1, sosWarnPage: 1, sosQuery: '', sosTab: 'chua', sosSaving: {},
   sosTestMode: false, sosListScroll: 0, featureQuery: '', settingsQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
   listSort: JSON.parse(localStorage.getItem('dc-list-sort') || '{}'),
   listFilter: JSON.parse(localStorage.getItem('dc-list-filter') || '{}'),
@@ -2179,7 +2194,7 @@ function renderNav() {
 var tabSnapshots = {};
 var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'perPage','detailId','formId','settingsSection','fieldKey','infoAddrGroup','sosId','sosOpen',
-  'sosShown','sosQuery','sosTab','sosTestMode','sosListScroll','sosTest',
+  'sosShown','sosPage','sosWarnPage','vneidPage','sosQuery','sosTab','sosTestMode','sosListScroll','sosTest',
   'featureQuery','settingsQuery','infoQuery','panel','panelCtx','listSort',
   'listFilter','sort','filterGender','filterAgeGroup','filterWarn','filterAddr',
   'formPhoto','detailScroll','manageMode','hhQuery','hhPage','hhSort','hhFilter',
@@ -2718,7 +2733,8 @@ function sortFilterIcons(ctx, filtering) {
 }
 function applySort(v) {
   state.sort = v; localStorage.setItem('dc-sort', v);
-  state.page = 1; rerenderCtx(state.panelCtx);
+  state.page = 1; state.sosPage = 1; state.vneidPage = 1;
+  rerenderCtx(state.panelCtx);
 }
 function toggleSortName() { applySort(state.sort === 'nameAsc' ? 'nameDesc' : 'nameAsc'); }
 function toggleSortAge() { applySort(state.sort === 'ageAsc' ? 'ageDesc' : 'ageAsc'); }
@@ -2731,7 +2747,8 @@ function saveFilter() {
   localStorage.setItem('dc-filter-age-group-sos', state.filterAgeGroup);
   localStorage.setItem('dc-filter-addr', JSON.stringify(state.filterAddr));
   localStorage.setItem('dc-filter-warn', state.filterWarn ? '1' : '0');
-  state.page = 1; rerenderCtx(state.panelCtx);
+  state.page = 1; state.sosPage = 1; state.vneidPage = 1;
+  rerenderCtx(state.panelCtx);
 }
 function clearFilter() {
   state.filterGender = ''; state.filterAddr = {}; state.filterWarn = false;
@@ -2742,7 +2759,8 @@ function clearFilter() {
   }
   localStorage.removeItem('dc-filter-gender');
   localStorage.removeItem('dc-filter-addr');
-  state.page = 1; rerenderCtx(state.panelCtx);
+  state.page = 1; state.sosPage = 1; state.vneidPage = 1;
+  rerenderCtx(state.panelCtx);
 }
 var pickerPick = null, pickerOptions = [], pickerCurrent = '';
 function openPicker(title, options, current, onPick, opts) {
@@ -2818,7 +2836,7 @@ function openAgeGroupFilter() {
         return { value: g[0], label: g[1], count: counts[g[0]] || 0 };
       })),
     state.filterAgeGroup,
-    function (v) { state.filterAgeGroup = v; state.sosShown = 100; saveFilter(); });
+    function (v) { state.filterAgeGroup = v; state.sosPage = 1; saveFilter(); });
 }
 function openAddrFilter(type, typeLabel, level, levelLabel) {
   var cur = (state.filterAddr[type] || {})[level] || '';
@@ -2949,41 +2967,42 @@ function renderSearch(showAdd) {
     panelHtml() + '<div id="list"></div>';
   renderList();
 }
-function pagerHtml(total, pos) {
+function pagerHtmlFor(total, pos, page, goFn) {
   var pages = Math.max(1, Math.ceil(total / state.perPage));
-  if (state.page > pages) state.page = pages;
-  var from = (state.page - 1) * state.perPage + 1;
-  var to = Math.min(total, state.page * state.perPage);
+  page = Math.min(Math.max(1, page || 1), pages);
   var maxNums = window.innerWidth >= 700 ? 9 : 3;
   var nums = [];
   if (pages <= maxNums) { for (var i = 1; i <= pages; i++) nums.push(i); }
   else {
     var set = {};
-    [1, pages, state.page - 1, state.page, state.page + 1].forEach(function (n) {
+    [1, pages, page - 1, page, page + 1].forEach(function (n) {
       if (n >= 1 && n <= pages) set[n] = true;
     });
     var d = 2;
     while (Object.keys(set).length < maxNums && d <= pages) {
-      if (state.page - d >= 1) set[state.page - d] = true;
-      if (Object.keys(set).length < maxNums && state.page + d <= pages) set[state.page + d] = true;
+      if (page - d >= 1) set[page - d] = true;
+      if (Object.keys(set).length < maxNums && page + d <= pages) set[page + d] = true;
       d++;
     }
     nums = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
   }
-  var html = '<div class="pager pager-' + (pos || 'bottom') + '"><span class="pager-info">Trang ' + state.page + '/' + pages +
-    ' · ' + from + '–' + to + '/' + total + '</span><span class="pager-controls">' +
-    '<button class="pg" ' + (state.page <= 1 ? 'disabled' : '') +
-    ' onclick="goPage(' + (state.page - 1) + ')" aria-label="Trang trước">‹</button>';
+  var html = '<div class="pager pager-' + (pos || 'bottom') + '"><span class="pager-info">Trang ' + page + '/' + pages +
+    '</span><span class="pager-controls">' +
+    '<button class="pg" ' + (page <= 1 ? 'disabled' : '') +
+    ' onclick="' + goFn + '(' + (page - 1) + ')" aria-label="Trang trước">‹</button>';
   var last = 0;
   nums.forEach(function (n) {
     if (last && n - last > 1) html += '<span class="pg-dot">…</span>';
-    html += '<button class="pg' + (n === state.page ? ' on' : '') +
-      '" onclick="goPage(' + n + ')">' + n + '</button>';
+    html += '<button class="pg' + (n === page ? ' on' : '') +
+      '" onclick="' + goFn + '(' + n + ')">' + n + '</button>';
     last = n;
   });
-  html += '<button class="pg" ' + (state.page >= pages ? 'disabled' : '') +
-    ' onclick="goPage(' + (state.page + 1) + ')" aria-label="Trang sau">›</button></span></div>';
+  html += '<button class="pg" ' + (page >= pages ? 'disabled' : '') +
+    ' onclick="' + goFn + '(' + (page + 1) + ')" aria-label="Trang sau">›</button></span></div>';
   return html;
+}
+function pagerHtml(total, pos) {
+  return pagerHtmlFor(total, pos, state.page, 'goPage');
 }
 function goPage(n) {
   state.page = n; renderList();
@@ -3698,13 +3717,19 @@ function selectSosFromWarnings(id) {
   var p = byId(id); if (!p) return;
   state.sosId = id; state.sosOpen = true;
   state.sosTab = p.sosDaCai ? 'da' : 'chua';
-  state.sosQuery = ''; state.sosShown = 100;
+  state.sosQuery = '';
   state.filterGender = ''; state.filterAgeGroup = ''; state.filterAddr = {};
+  var idx = sosVisibleList().findIndex(function (x) { return x.id === id; });
+  state.sosPage = idx >= 0 ? Math.floor(idx / state.perPage) + 1 : 1;
+  state.sosListScroll = 0;
   state.screen = 'sos'; state.sosTestMode = false; state.panel = null;
   render(); window.scrollTo(0, 0);
+  var row = document.querySelector('.sos-row[data-id="' + id + '"]');
+  var list = $('sosList');
+  if (row && list) list.scrollTop = Math.max(0, row.offsetTop - 8);
 }
 function sosSearchInput(el) {
-  state.sosQuery = el.value; state.sosShown = 100;
+  state.sosQuery = el.value; state.sosPage = 1;
   if (sosSyncSelection()) sosRefreshQr();
   var list = $('sosList'); if (list) list.innerHTML = sosListHtml();
 }
@@ -3745,25 +3770,50 @@ function closeSosWarnings() {
   state.screen = 'sos'; render(); window.scrollTo(0, 0);
 }
 function openSosWarnings() {
+  state.sosWarnPage = 1;
   state.screen = 'sosWarnings'; render(); window.scrollTo(0, 0);
+}
+function goSosWarnPage(n) {
+  state.sosWarnPage = n; renderSosWarnings(); window.scrollTo(0, 0);
 }
 function renderSosWarnings() {
   hideHeaderKeepBack("state.screen='sos';render()");
   var w = sosWarnings();
-  var idx = 0;
-  var dupHtml = w.dupGroups.length ? w.dupGroups.map(function (g) {
-    return '<h2 class="group">Trùng ' + esc(cccdText(g.cccd)) + ' · ' + g.people.length + ' bản ghi</h2>' +
-      g.people.map(function (p) { return personCard(p, idx++, 'selectSosFromWarnings'); }).join('');
-  }).join('') : '<div class="empty">Không có bản ghi trùng</div>';
-  var missHtml = w.missingList.length ? w.missingList.map(function (m) {
-    return '<div class="sos-warn-note">Thiếu: ' + esc(m.fields.join(', ')) + '</div>' +
-      personCard(m.p, idx++, 'selectSosFromWarnings');
-  }).join('') : '<div class="empty">Không có bản ghi thiếu</div>';
+  /* Danh sách phẳng theo thẻ để phân trang 100 thẻ/trang, giữ tiêu đề
+     nhóm trùng/thiếu và ghi chú thiếu ngay trước thẻ của nó. */
+  var entries = [];
+  w.dupGroups.forEach(function (g) {
+    entries.push({ head: 'Trùng ' + cccdText(g.cccd) + ' · ' + g.people.length + ' bản ghi' });
+    g.people.forEach(function (p) { entries.push({ p: p }); });
+  });
+  w.missingList.forEach(function (m) {
+    entries.push({ note: 'Thiếu: ' + m.fields.join(', '), p: m.p });
+  });
+  var total = w.dup + w.missing;
+  var pages = Math.max(1, Math.ceil(total / state.perPage));
+  if (state.sosWarnPage > pages) state.sosWarnPage = pages;
+  var start = (state.sosWarnPage - 1) * state.perPage;
+  var end = start + state.perPage;
+  var idx = 0, shown = 0, html = '', lastHead = '';
+  entries.forEach(function (e) {
+    if (e.head) { lastHead = e.head; return; }
+    if (idx >= start && idx < end) {
+      if (lastHead) { html += '<h2 class="group">' + esc(lastHead) + '</h2>'; lastHead = ''; }
+      if (e.note) html += '<div class="sos-warn-note">' + esc(e.note) + '</div>';
+      html += personCard(e.p, idx, 'selectSosFromWarnings');
+      shown++;
+    }
+    idx++;
+  });
+  if (!shown) html = '<div class="empty">Không có cảnh báo</div>';
   $('main').innerHTML =
     '<div class="float-search">' + backInSearchHtml("state.screen='sos';render()") +
     '<span class="search" style="display:flex;align-items:center">⚠ Cảnh báo SOS</span></div>' +
-    '<h2 class="group">Trùng số căn cước · ' + w.dup + ' bản ghi</h2>' + dupHtml +
-    '<h2 class="group">Thiếu thông tin · ' + w.missing + ' bản ghi</h2>' + missHtml;
+    '<h2 class="group">Trùng số căn cước · ' + w.dup + ' bản ghi</h2>' +
+    '<h2 class="group">Thiếu thông tin · ' + w.missing + ' bản ghi</h2>' +
+    (state.sosWarnPage > 1 ? pagerHtmlFor(total, 'top', state.sosWarnPage, 'goSosWarnPage') : '') +
+    html + pagerHtmlFor(total, 'bottom', state.sosWarnPage, 'goSosWarnPage');
+  toTopPagerCheck();
 }
 function sosCounts() {
   var main = mainResidents();
@@ -3779,7 +3829,7 @@ function sosTabsHtml() {
     '" aria-selected="' + (state.sosTab === 'da') + '" onclick="setSosTab(\'da\')">Đã cài <span class="cnt">' + c.da + '</span></button></div>';
 }
 function setSosTab(tab) {
-  state.sosTab = tab; state.sosShown = 100;
+  state.sosTab = tab; state.sosPage = 1;
   if (sosSyncSelection()) sosRefreshQr();
   var tabs = $('sosTabs'); if (tabs) tabs.innerHTML = sosTabsHtml();
   var el = $('sosList'); if (el) el.innerHTML = sosListHtml();
@@ -3851,7 +3901,11 @@ function sosListHtml() {
   var list = sosVisibleList();
   if (!list.length) return '<div class="empty">' +
     (state.sosTab === 'da' ? 'Chưa có người nào Đã cài' : 'Không còn người Chưa cài') + '</div>';
-  return list.slice(0, state.sosShown).map(function (p, i) {
+  var pages = Math.max(1, Math.ceil(list.length / state.perPage));
+  if (state.sosPage > pages) state.sosPage = pages;
+  var start = (state.sosPage - 1) * state.perPage;
+  return (state.sosPage > 1 ? pagerHtmlFor(list.length, 'top', state.sosPage, 'goSosPage') : '') +
+    list.slice(start, start + state.perPage).map(function (p, i) {
     var meta = [dash(p.namSinh), text(p.cccd) ? cccdText(p.cccd) : '—'].join(' · ');
     var age = ageOf(p) || '— tuổi';
     var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
@@ -3865,7 +3919,7 @@ function sosListHtml() {
       '" data-id="' + esc(p.id) + '">' +
       '<button type="button" class="sos-row-main" aria-expanded="' + (on ? 'true' : 'false') +
       '" onclick="selectSos(\'' + esc(p.id) + '\')">' +
-      '<span style="display:flex;align-items:center;gap:12px"><span class="stt">' + (i + 1) + '</span>' +
+      '<span style="display:flex;align-items:center;gap:12px"><span class="stt">' + (start + i + 1) + '</span>' +
       '<span class="grow"><span class="sos-name-line"><span class="name' + cls + '">' +
       esc(dash(p.hoTen)) + '</span><span class="sos-age">· ' + esc(age) + '</span></span>' +
       '<span class="meta">' + esc(meta) + '</span></span></span></button>' +
@@ -3876,9 +3930,13 @@ function sosListHtml() {
       '<span class="sos-detail"><span class="sos-detail-inner">' +
         '<span class="sos-detail-lines" style="display:block">' + detail +
         '</span></span></span></div>';
-  }).join('') + (list.length > state.sosShown
-    ? '<button class="sos-more" onclick="state.sosShown+=100;$(\'sosList\').innerHTML=sosListHtml()">Hiện thêm</button>'
-    : '');
+  }).join('') + pagerHtmlFor(list.length, 'bottom', state.sosPage, 'goSosPage');
+}
+function goSosPage(n) {
+  state.sosPage = n;
+  var list = $('sosList');
+  if (list) { list.innerHTML = sosListHtml(); list.scrollTop = 0; }
+  state.sosListScroll = 0;
 }
 function renderSos() {
   var testMode = !!state.sosTestMode;
@@ -3902,7 +3960,8 @@ function renderSos() {
     : '<div id="sosTabs">' + sosTabsHtml() + '</div>' +
       '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div>';
   var _tt = $('toTop');
-  if (_tt) { _tt.classList.toggle('test-hidden', testMode); if (testMode) _tt.classList.remove('show'); }
+  if (_tt) { _tt.classList.toggle('test-hidden', testMode);
+    _tt.classList.toggle('sos-hidden', !testMode); _tt.classList.remove('show'); }
   $('main').innerHTML = '<div class="sos-wrap" id="sosWrap">' + topBar +
     '<div class="card sos-qr-card" id="sosQrCard">' +
     (testMode ? '' : sosQrHtml(p)) + '</div>' + lower + '</div>';
@@ -4099,7 +4158,7 @@ function renderVneid() {
   hideHeaderKeepBack("state.settingsSection='data';state.screen='settingsSection';render()");
   $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.settingsSection='data';state.screen='settingsSection';render()") +
     '<input class="search" type="search" placeholder="Tìm tên, số căn cước…" value="' +
-    esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidShown=100;renderVneidList()">' +
+    esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidPage=1;renderVneidList()">' +
     sortFilterIcons('vneid', filteringActive('vneid')) + '</div>' + panelHtml() +
     '<div id="vlist"></div>';
   renderVneidList();
@@ -4118,7 +4177,11 @@ function renderVneidList() {
   var list = filteredResidents(state.vneidQuery);
   var el = $('vlist'); if (!el) return;
   if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; toTopPagerCheck(); return; }
-  el.innerHTML = list.slice(0, state.vneidShown).map(function (p) {
+  var pages = Math.max(1, Math.ceil(list.length / state.perPage));
+  if (state.vneidPage > pages) state.vneidPage = pages;
+  var start = (state.vneidPage - 1) * state.perPage;
+  el.innerHTML = (state.vneidPage > 1 ? pagerHtmlFor(list.length, 'top', state.vneidPage, 'goVneidPage') : '') +
+    list.slice(start, start + state.perPage).map(function (p) {
     var meta = personMeta(p);
     return '<div class="card group-card vneid-card">' +
       '<div class="person-title">' + esc(dash(p.hoTen)) + '</div>' +
@@ -4133,8 +4196,11 @@ function renderVneidList() {
           VNEID_ICONS[v[0]] + '</svg>' +
           '<span class="vlab">' + esc(VNEID_SHORT[v[0]]) + '</span></button>';
       }).join('') + '</div></div>';
-  }).join('') + (list.length > state.vneidShown
-    ? '<button class="btn btn-light" style="width:100%" onclick="state.vneidShown+=100;renderVneidList()">Hiện thêm</button>' : '');
+  }).join('') + pagerHtmlFor(list.length, 'bottom', state.vneidPage, 'goVneidPage');
+  toTopPagerCheck();
+}
+function goVneidPage(n) {
+  state.vneidPage = n; renderVneidList(); window.scrollTo(0, 0);
 }
 function toggleVneid(btn, id, key) {
   var p = byId(id); if (!p || btn.disabled) return;
@@ -4315,10 +4381,8 @@ function hhPagerHtml(total, pos) {
   var pages = Math.max(1, Math.ceil(total / state.perPage));
   if (pages < 2) return '';
   var page = Math.min(state.hhPage, pages);
-  var from = (page - 1) * state.perPage + 1;
-  var to = Math.min(total, page * state.perPage);
   return '<div class="pager pager-' + (pos || 'bottom') + '"><span class="pager-info">Trang ' + page + '/' + pages +
-    ' · ' + from + '–' + to + '/' + total + '</span><span class="pager-controls">' +
+    '</span><span class="pager-controls">' +
     '<button class="pg" ' + (page <= 1 ? 'disabled' : '') +
     ' onclick="goHouseholdPage(' + (page - 1) + ')" aria-label="Trang trước">‹</button>' +
     '<button class="pg on">' + page + '</button>' +
@@ -6539,9 +6603,16 @@ function toTopUpdate(y, target) {
   var btn = $('toTop'); if (!btn) return;
   if (document.getElementById('sosTestScroll')) {
     btn.classList.remove('show'); btn.classList.add('test-hidden');
+    btn.classList.remove('sos-hidden');
     toTopLastY = y; toTopTarget = target; return;
   }
   btn.classList.remove('test-hidden');
+  if (document.getElementById('sosList')) {
+    /* Danh sách SOS: bỏ hẳn nút về đầu trang, thanh trang thay thế. */
+    btn.classList.remove('show'); btn.classList.add('sos-hidden');
+    toTopLastY = y; toTopTarget = target; return;
+  }
+  btn.classList.remove('sos-hidden');
   if (!target && pagerTouchesToTop()) {
     btn.classList.remove('show');
     toTopLastY = y; toTopTarget = target; return;
