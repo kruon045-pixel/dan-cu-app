@@ -635,13 +635,17 @@
   /* v149 — đang tải: khung xương mờ thanh tìm kiếm/thẻ/menu */
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
     clip:rect(0,0,0,0);white-space:nowrap;border:0}
-  .skl{position:relative;overflow:hidden;background:rgba(120,120,128,.34);border-radius:999px}
-  body.dark .skl{background:rgba(255,255,255,.30)}
-  .skl::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
-    animation:skl-shimmer 1.4s ease-in-out infinite}
-  body.dark .skl::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.20),transparent)}
-  @keyframes skl-shimmer{to{transform:translateX(100%)}}
+  /* v227 — một hiệu ứng chờ load duy nhất cho thanh khung mờ, icon QR
+     và chữ trong ô QR: cùng vệt sáng quét trái→phải, cùng 1,4s,
+     cùng pha bắt đầu, cùng độ đậm; nền/viền ô QR đứng yên */
+  .skl{border-radius:999px;
+    background:linear-gradient(100deg,rgba(120,120,128,.34) 35%,rgba(120,120,128,.13) 50%,rgba(120,120,128,.34) 65%);
+    background-size:220% 100%;animation:load-shimmer 1.4s ease-in-out infinite}
+  body.dark .skl{
+    background:linear-gradient(100deg,rgba(255,255,255,.30) 35%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.30) 65%);
+    background-size:220% 100%}
+  @keyframes load-shimmer{0%{background-position:110% 0}100%{background-position:-110% 0}}
+  @media (prefers-reduced-motion:reduce){.skl{animation:none}}
   .skl-wrap{pointer-events:none}
   .skl-search-line{flex:1;min-width:0;height:20px;margin:0 8px}
   .skl-circle{width:40px;height:40px;flex:none;border-radius:50%}
@@ -1511,24 +1515,26 @@ body.dark .addr-label{color:#AEAEB2}
     .sos-info-skl .i-addr2{margin-top:8px}
     .sos-info-skl .i-house{margin-top:8px}
   }
-  /* v217 — hiệu ứng chờ load chỉ trên chữ và icon trong ô QR trống:
-     chữ shimmer cắt theo nét chữ, icon nhịp màu/độ mờ cùng nhịp 1,4s
-     với khung mờ cột thông tin; nền/viền ô QR đứng yên đặc rõ,
-     không lớp phủ quét hết ô. QR thật không có lớp này nên mã hiện rõ */
-  .test-qr-empty span{
-    background:linear-gradient(100deg,#6D6D72 35%,#C7C7CC 50%,#6D6D72 65%);
+  /* v217/v227 — hiệu ứng chờ load chỉ trên chữ và icon trong ô QR trống:
+     vệt sáng load-shimmer cắt theo nét chữ và nét icon, y hệt thanh
+     khung mờ cột thông tin bên cạnh; nền/viền ô QR đứng yên đặc rõ,
+     không lớp phủ quét hết ô. QR thật không có lớp này nên mã hiện rõ.
+     Ô QR nền trắng cả sáng lẫn tối: chữ/icon giữ tông xám như bản sáng */
+  .test-qr-empty .qr-empty-text{
+    background:linear-gradient(100deg,#8E8E93 35%,#D8D8DC 50%,#8E8E93 65%);
     background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
     color:transparent;-webkit-text-fill-color:transparent;
-    animation:qr-text-shimmer 1.4s ease-in-out infinite}
-  /* Ô QR nền trắng cả sáng lẫn tối: chữ/icon giữ tông xám như bản sáng */
-  @keyframes qr-text-shimmer{0%{background-position:110% 0}100%{background-position:-110% 0}}
-  .test-qr-empty svg{animation:qr-empty-pulse 1.4s ease-in-out infinite,
-    qr-icon-shimmer 1.4s ease-in-out infinite}
-  @keyframes qr-empty-pulse{0%,100%{opacity:.38}50%{opacity:.68}}
-  @keyframes qr-icon-shimmer{0%,100%{color:#8E8E93}50%{color:#C7C7CC}}
+    animation:load-shimmer 1.4s ease-in-out infinite}
+  .qr-empty-icon{display:block;width:44px;height:44px;flex:none;
+    background:linear-gradient(100deg,#8E8E93 35%,#D8D8DC 50%,#8E8E93 65%);
+    background-size:220% 100%;animation:load-shimmer 1.4s ease-in-out infinite;
+    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Cpath d='M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z'/%3E%3C/svg%3E");
+    -webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;
+    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Cpath d='M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z'/%3E%3C/svg%3E");
+    mask-size:contain;mask-repeat:no-repeat;mask-position:center}
   @media (prefers-reduced-motion:reduce){
-    .test-qr-empty svg{animation:none}
-    .test-qr-empty span{animation:none;background:none;color:inherit;
+    .qr-empty-icon{animation:none;background:#8E8E93}
+    .test-qr-empty .qr-empty-text{animation:none;background:none;color:inherit;
       -webkit-text-fill-color:currentColor}
   }
   /* v215 — thanh trang tách thẻ riêng, luôn hiển thị cố định trên menu
@@ -1677,8 +1683,6 @@ body.dark .login-eye{color:#AEAEB2}
 body.dark .login-error{color:#FF8A80}
 .login-error.show{display:block}
 .login-submit{width:100%;min-height:52px;font-size:17px;margin-top:2px}
-.login-note{text-align:center;color:#6D6D72;font-size:14px;margin:16px 0 0}
-body.dark .login-note{color:#AEAEB2}
 .login-setup{margin-top:18px;text-align:center}
 .login-setup .note-row{color:#6D6D72;font-size:14.5px;padding:0 8px 10px}
 body.dark .login-setup .note-row{color:#AEAEB2}
@@ -1703,7 +1707,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '226-dang-nhap-luu-1-ngay';
+var VERSION = '227-dong-bo-hieu-ung-load-qr';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2034,8 +2038,7 @@ function renderLoginGate(message) {
     'aria-label="Hiện mật khẩu" onclick="toggleLoginPass(this)">' +
     EYE_ICON + '</button></span></label>' +
     '<button type="submit" class="btn login-submit" id="acctLogin">Đăng nhập</button>' +
-    setup + '</form>' +
-    '<p class="login-note">Đăng nhập được lưu 1 ngày trên máy này.</p></div>';
+    setup + '</form></div>';
   if (message) loginError(message);
   ['acctUser', 'acctPass'].forEach(function (id) {
     var el = $(id);
@@ -4399,9 +4402,9 @@ function sosTestIconHtml() {
     '<path d="M14 10V3h7v7z"/>' +
     '<path d="M14 21v-3.5L20.5 11l2.5 2.5L16.5 20H14z"/></svg></button>';
 }
-var SOS_EMPTY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-  '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
-  '<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>';
+/* Icon QR trống là mặt nạ cắt vệt sáng load-shimmer theo nét icon,
+   đồng bộ thanh khung mờ bên cạnh (v227) */
+var SOS_EMPTY_ICON = '<span class="qr-empty-icon" aria-hidden="true"></span>';
 function sosInfoSkeletonHtml() {
   return '<div class="sos-info-skl" aria-hidden="true">' +
     '<span class="skl i-name"></span><span class="skl i-cccd"></span>' +
@@ -4412,7 +4415,7 @@ function sosQrHtml(p) {
   if (!p) {
     return '<div class="sos-qr-main">' +
       '<div class="sos-qr test-qr-empty" id="sosQr" data-payload="">' +
-      SOS_EMPTY_ICON + '<span>Chọn để<br>hiển thị mã</span></div>' +
+      SOS_EMPTY_ICON + '<span class="qr-empty-text">Chọn để<br>hiển thị mã</span></div>' +
       '<div class="sos-qr-info">' + sosInfoSkeletonHtml() + '</div></div>';
   }
   var data = sosPayload(p);
@@ -4424,7 +4427,7 @@ function sosQrHtml(p) {
     ? '<div class="sos-qr" id="sosQr" data-payload="' + esc(data.text) + '">' +
       '<canvas class="qr-cccd-canvas" id="sosQrCanvas" role="img" aria-label="Mã QR SOS"></canvas></div>'
     : '<div class="sos-qr test-qr-empty" id="sosQr" data-payload="">' +
-      SOS_EMPTY_ICON + '<span>Chọn để<br>hiển thị mã</span></div>';
+      SOS_EMPTY_ICON + '<span class="qr-empty-text">Chọn để<br>hiển thị mã</span></div>';
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
   var sub = [cccdText(p.cccd), [text(p.gioiTinh),
     (p.ngaySinh && p.thangSinh && p.namSinh)
@@ -4916,10 +4919,10 @@ function updateTestQr() {
   var head;
   if (!hasInput) {
     head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
-      SOS_EMPTY_ICON + '<span>Nhập thông tin<br>để hiển thị mã</span></div>';
+      SOS_EMPTY_ICON + '<span class="qr-empty-text">Nhập thông tin<br>để hiển thị mã</span></div>';
   } else if (!complete) {
     head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
-      SOS_EMPTY_ICON + '<span>Nhập thông tin<br>để hiển thị mã</span></div>';
+      SOS_EMPTY_ICON + '<span class="qr-empty-text">Nhập thông tin<br>để hiển thị mã</span></div>';
   } else {
     head = '<div class="sos-qr" id="testQr" data-payload="' + esc(payload) + '">' +
       '<canvas class="qr-cccd-canvas" id="testQrCanvas" role="img" aria-label="Mã QR test"></canvas></div>';
@@ -4939,7 +4942,7 @@ function updateTestQr() {
       renderToCanvas($('testQrCanvas'), input);
     } catch (e) {
       card.querySelector('#testQr').outerHTML =
-        '<div class="sos-qr test-qr-empty" id="testQr" data-payload=""><span>Không tạo được mã QR</span></div>';
+        '<div class="sos-qr test-qr-empty" id="testQr" data-payload=""><span class="qr-empty-text">Không tạo được mã QR</span></div>';
       var note = document.createElement('div');
       note.className = 'sos-missing';
       note.textContent = e.message || 'Không tạo được mã QR';
