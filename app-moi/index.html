@@ -1918,12 +1918,14 @@ body.dark .lock-badge{color:#FBBF24}
   .jr2-stt{width:34px;flex:none;display:flex;align-items:center;justify-content:flex-end;
     color:#98989F;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
   body.dark .jr2-stt{color:#8E8E93}
-  .jr2-head-main{flex:1;min-width:0}
-  .jr2-cat{font-size:17px;font-weight:700;line-height:1.3}
+  .jr2-head-main{flex:1 1 auto;min-width:118px}
+  .jr2-cat{display:block;font-size:17px;font-weight:700;line-height:1.3;white-space:nowrap}
   .jr2-specific{font-size:15px;color:#6D6D72;line-height:1.35;margin-top:1px;
-    overflow-wrap:anywhere}
+    overflow-wrap:break-word;word-break:normal}
   body.dark .jr2-specific{color:#AEAEB2}
-  .jr2-right{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .jr2-right{flex:0 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .jr2-actor{font-size:15px;font-weight:700;line-height:1.35;white-space:nowrap;color:#171C24}
+  body.dark .jr2-actor{color:#F2F2F7}
   .jr2-when{font-size:14px;color:#6D6D72;white-space:nowrap;
     font-variant-numeric:tabular-nums;line-height:1.35}
   body.dark .jr2-when{color:#AEAEB2}
@@ -2062,7 +2064,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '248-chuyen-dong-muot-toan-app';
+var VERSION = '249-the-nhat-ky-bo-ngay-gio';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -9068,10 +9070,10 @@ function jrNormalize(kind, d) {
       dobDisplay(person.ngaySinh, person.thangSinh, person.namSinh) ||
         text(person.namSinh), text(person.gioiTinh)].filter(Boolean).join(' · ');
     if (meta) lines.push({ t: meta, meta: true });
-    lines.push({ t: 'Hộ gia đình:' +
-      (text(person.tenChuHo) ? ' ' + person.tenChuHo : '') });
+    if (text(person.tenChuHo))
+      lines.push({ t: 'Hộ gia đình: ' + person.tenChuHo });
     var addr = joinedAddr(person, 'ThuongTru');
-    lines.push({ t: 'Thường trú:' + (addr ? ' ' + addr : '') });
+    if (addr) lines.push({ t: 'Thường trú: ' + addr });
     if (text(person.cccd)) kv.push(['Căn cước', cccdText(person.cccd)]);
     var dob = dobDisplay(person.ngaySinh, person.thangSinh, person.namSinh);
     if (dob) kv.push(['Ngày sinh', dob]);
@@ -9090,7 +9092,7 @@ function jrNormalize(kind, d) {
       lines.push({ t: 'Số hộ khẩu: ' + so +
         (nMem ? ' · ' + nMem + ' nhân khẩu' : ''), meta: true });
       var haddr = head ? joinedAddr(head, 'ThuongTru') : '';
-      lines.push({ t: 'Thường trú:' + (haddr ? ' ' + haddr : '') });
+      if (haddr) lines.push({ t: 'Thường trú: ' + haddr });
       kv.push(['Số hộ khẩu', so]);
       if (text(hh.tenChuHo)) kv.push(['Chủ hộ', hh.tenChuHo]);
       if (nMem) kv.push(['Nhân khẩu', String(nMem)]);
@@ -9112,6 +9114,9 @@ function jrNormalize(kind, d) {
     status: st[0], statusCls: st[1], lines: lines, kv: kv,
     person: person, details: details, summary: summary };
 }
+function jrActorHtml(m) {
+  return m.actor ? '<span class="jr2-actor">' + esc(m.actor) + '</span>' : '';
+}
 function jrWhenHtml(m) {
   var t = shortTime(m.time).replace('•', ' · ');
   return '<span class="jr2-when">' + esc(t) +
@@ -9128,7 +9133,7 @@ function jrCardHtml(kind, d, idx) {
     '<span class="jr2-head-main"><span class="jr2-cat">' + esc(m.cat) +
     '</span><span class="jr2-specific" style="display:block">' +
     esc(m.specific) + '</span></span>' +
-    '<span class="jr2-right">' + jrWhenHtml(m) +
+    '<span class="jr2-right">' + jrActorHtml(m) +
     (m.status ? '<span class="jr2-status ' + m.statusCls + '">' +
       esc(m.status) + '</span>' : '') + '</span></span>' +
     (m.target ? '<span class="jr2-target' + nameCls + '">' +
