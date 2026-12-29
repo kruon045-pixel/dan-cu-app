@@ -1138,18 +1138,28 @@ body.dark .addr-label{color:#AEAEB2}
   label.field input,label.field select{min-width:0}
   .field .choice-btn{min-width:0}
   .field .choice-btn .cv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  /* Bộ chọn cấp cảnh báo Tắt/Vàng/Đỏ */
-  .warn-level-row{display:grid;grid-template-columns:minmax(0,1fr) 56px 132px;
+  /* Bộ chọn cấp cảnh báo Tắt/Vàng/Đỏ; icon đầu hàng: trường / kiểm tra lỗi */
+  .warn-level-row{display:grid;grid-template-columns:22px minmax(0,1fr) 52px 116px;
     align-items:center;gap:6px;padding-left:12px;padding-right:12px}
-  .warn-level-row .grow{font-size:15px;min-width:0;white-space:nowrap}
-  .warn-level-row .warn-count{font-size:12.5px;text-align:right;justify-self:end}
-  .warn-seg{position:relative;width:132px;display:grid;grid-template-columns:repeat(3,1fr);
+  .warn-kind-icon{display:flex;align-items:center;justify-content:center;
+    width:22px;height:22px;flex:none;color:#8E8E93}
+  .warn-kind-icon svg{display:block}
+  .warn-kind-icon.check.lv-yellow{color:#FF9F0A}
+  .warn-kind-icon.check.lv-red{color:#FF3B30}
+  .warn-legend-icon{display:inline-flex;vertical-align:-4px;margin-right:2px}
+  .warn-legend-icon.check{color:#FF9F0A}
+  .warn-level-row .grow{font-size:14.5px;min-width:0;white-space:nowrap}
+  .warn-level-row .warn-count{font-size:11.5px;text-align:right;justify-self:end;white-space:nowrap}
+  .warn-seg{position:relative;width:116px;display:grid;grid-template-columns:repeat(3,1fr);
     padding:2px;border-radius:999px;background:rgba(120,120,128,.16);box-sizing:border-box}
   @media (max-width:380px){
-    .warn-level-row{grid-template-columns:minmax(0,1fr) 48px 114px;gap:5px}
-    .warn-level-row .grow{font-size:13.5px;letter-spacing:-.1px}
-    .warn-seg{width:114px}
-    .warn-seg button{font-size:13px}
+    .warn-level-row{grid-template-columns:20px minmax(0,1fr) 46px 104px;gap:5px;
+      padding-left:10px;padding-right:10px}
+    .warn-kind-icon{width:20px}
+    .warn-level-row .grow{font-size:13px;letter-spacing:-.15px}
+    .warn-level-row .warn-count{font-size:11px}
+    .warn-seg{width:104px}
+    .warn-seg button{font-size:12.5px}
   }
   body.dark .warn-seg{background:rgba(120,120,128,.28)}
   .warn-seg-pill{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);
@@ -1361,7 +1371,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '206-ghi-chu-ngan-gon';
+var VERSION = '207-icon-dau-hang-canh-bao';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -5547,6 +5557,8 @@ function renderWarnSettings() {
     if (groups.indexOf(def[2]) === -1) groups.push(def[2]);
   });
   var html = '<div class="note-row" style="padding:0 4px 10px;color:var(--muted)">' +
+    '<span class="warn-legend-icon">' + warnKindIconSvg('field') + '</span>trường thông tin · ' +
+    '<span class="warn-legend-icon check">' + warnKindIconSvg('check') + '</span>kiểm tra lỗi. ' +
     'Thiếu trường hoặc dính lỗi sẽ hiện ⚠ đúng màu ở cuối trường và góc thẻ.</div>' +
     '<div class="warn" id="warnWarn"></div><div class="note-row" id="warnSaveStatus" style="padding:0 4px 8px;color:var(--muted)"></div>';
   groups.forEach(function (g) {
@@ -5560,26 +5572,42 @@ function renderWarnSettings() {
           return !fieldValueOf(pp, def[0]);
         }).length;
         var row = warnLevelRowHtml(def[0], def[1], fmtNum(missing) + ' thiếu',
-          'Cảnh báo ' + warnFieldLabel(def));
+          'Cảnh báo ' + warnFieldLabel(def), 'field');
         if (def[0] === 'cccd') {
           var dupN = Object.keys(duplicateCccdIds()).length;
           row += warnLevelRowHtml('dupCccd', 'Trùng số căn cước',
-            fmtNum(dupN) + ' người', 'Cảnh báo trùng số căn cước');
+            fmtNum(dupN) + ' người', 'Cảnh báo trùng số căn cước', 'check');
         }
         return row;
       }).join('') +
       (g === 'Hộ khẩu' ? HH_ERROR_DEFS.map(function (d) {
         return warnLevelRowHtml(d[0], d[1],
           fmtNum(householdErrors().counts[d[0]]) + ' lỗi',
-          'Cảnh báo lỗi hộ khẩu ' + d[1]);
+          'Cảnh báo lỗi hộ khẩu ' + d[1], 'check');
       }).join('') : '') + '</div>';
   });
   $('main').innerHTML = html;
   warnStatus(warnStatusText);
 }
-function warnLevelRowHtml(key, label, countText, ariaLabel) {
+function warnKindIconSvg(kind) {
+  if (kind === 'check')
+    return '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 4.2 21 19.5H3Z"/><path d="M12 10v4.2"/>' +
+      '<circle cx="12" cy="17.1" r=".4" fill="currentColor"/></svg>';
+  return '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
+    '<path d="M9 6h11M9 12h11M9 18h11"/>' +
+    '<circle cx="4.6" cy="6" r="1" fill="currentColor" stroke="none"/>' +
+    '<circle cx="4.6" cy="12" r="1" fill="currentColor" stroke="none"/>' +
+    '<circle cx="4.6" cy="18" r="1" fill="currentColor" stroke="none"/></svg>';
+}
+function warnLevelRowHtml(key, label, countText, ariaLabel, kind) {
   var lv = warningLevelOf(key) || 'off';
-  return '<div class="switch-row warn-level-row"><span class="grow" title="' +
+  return '<div class="switch-row warn-level-row" data-warn-kind="' + kind + '">' +
+    '<span class="warn-kind-icon ' + kind + ' lv-' + lv + '" aria-hidden="true">' +
+    warnKindIconSvg(kind) + '</span><span class="grow" title="' +
     esc(label) + '">' + esc(label) + '</span>' +
     '<span class="warn-count">' + esc(countText) + '</span>' +
     '<span class="warn-seg" data-level="' + lv + '" data-warn-seg="' + key + '">' +
@@ -5644,6 +5672,10 @@ function setWarnLevel(key, level, btn) {
     delete state.warningLevels[key];
   else state.warningLevels[key] = level;
   var seg = btn ? btn.closest('.warn-seg') : null;
+  var rowEl = btn ? btn.closest('.warn-level-row') : null;
+  var kindIcon = rowEl ? rowEl.querySelector('.warn-kind-icon.check') : null;
+  if (kindIcon)
+    kindIcon.className = 'warn-kind-icon check lv-' + level;
   if (seg) {
     seg.setAttribute('data-level', level);
     seg.querySelectorAll('button').forEach(function (b) {
