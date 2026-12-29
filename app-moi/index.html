@@ -1510,21 +1510,25 @@ body.dark .addr-label{color:#AEAEB2}
     .sos-info-skl .i-addr2{margin-top:8px}
     .sos-info-skl .i-house{margin-top:8px}
   }
-  /* v214 — đối tượng trong khung QR trống cũng chờ load: shimmer quét qua
-     icon + chữ đồng bộ khung mờ cột thông tin, chữ vẫn đọc rõ;
-     QR thật không có lớp này nên mã hiện rõ */
-  .test-qr-empty{position:relative;overflow:hidden}
-  .test-qr-empty::after{content:"";position:absolute;inset:0;pointer-events:none;
-    transform:translateX(-100%);
-    background:linear-gradient(90deg,transparent,rgba(120,120,128,.20),rgba(255,255,255,.55),rgba(120,120,128,.20),transparent);
-    animation:skl-shimmer 1.4s ease-in-out infinite}
-  body.dark .test-qr-empty::after{
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),rgba(255,255,255,.22),rgba(255,255,255,.10),transparent)}
-  .test-qr-empty svg,.test-qr-empty span{position:relative;z-index:1}
-  .test-qr-empty svg{animation:qr-empty-pulse 1.4s ease-in-out infinite}
+  /* v217 — hiệu ứng chờ load chỉ trên chữ và icon trong ô QR trống:
+     chữ shimmer cắt theo nét chữ, icon nhịp màu/độ mờ cùng nhịp 1,4s
+     với khung mờ cột thông tin; nền/viền ô QR đứng yên đặc rõ,
+     không lớp phủ quét hết ô. QR thật không có lớp này nên mã hiện rõ */
+  .test-qr-empty span{
+    background:linear-gradient(100deg,#6D6D72 35%,#C7C7CC 50%,#6D6D72 65%);
+    background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
+    color:transparent;-webkit-text-fill-color:transparent;
+    animation:qr-text-shimmer 1.4s ease-in-out infinite}
+  /* Ô QR nền trắng cả sáng lẫn tối: chữ/icon giữ tông xám như bản sáng */
+  @keyframes qr-text-shimmer{0%{background-position:110% 0}100%{background-position:-110% 0}}
+  .test-qr-empty svg{animation:qr-empty-pulse 1.4s ease-in-out infinite,
+    qr-icon-shimmer 1.4s ease-in-out infinite}
   @keyframes qr-empty-pulse{0%,100%{opacity:.38}50%{opacity:.68}}
+  @keyframes qr-icon-shimmer{0%,100%{color:#8E8E93}50%{color:#C7C7CC}}
   @media (prefers-reduced-motion:reduce){
-    .test-qr-empty::after,.test-qr-empty svg{animation:none}
+    .test-qr-empty svg{animation:none}
+    .test-qr-empty span{animation:none;background:none;color:inherit;
+      -webkit-text-fill-color:currentColor}
   }
   /* v215 — thanh trang tách thẻ riêng, luôn hiển thị cố định trên menu
      dưới; nền đặc mép rõ không mờ; danh sách chừa khoảng đúng chiều
@@ -1586,7 +1590,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '216-bo-icon-test-trong-giao-dien-kiem-tra';
+var VERSION = '217-load-chi-chu-icon-qr';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
