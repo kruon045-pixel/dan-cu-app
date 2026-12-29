@@ -3077,6 +3077,11 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
     transform:translateY(-65px)}
   .sos-confirm-btns .sos-confirm-danger{background:#FF3B30;color:#FFFFFF}
   body.dark .sos-confirm-btns .sos-confirm-danger{background:#FF453A;color:#FFFFFF}
+  /* v277 — xoá hộ cuối chi tiết hộ; lỗi hiện ngay trong bảng xác nhận */
+  .hh-del-err{display:none;margin-top:12px;font-size:15px;line-height:1.35;
+    color:#D70015;text-wrap:balance}
+  body.dark .hh-del-err{color:#FF6961}
+  .hh-del-err.on{display:block}
   .sos-cai.saving{opacity:.45}
   /* v271 — dòng tổng số nhỏ dưới thanh tìm kiếm mọi danh sách */
   .list-count{font-size:13px;line-height:1.3;color:#6D6D72;
@@ -4147,7 +4152,7 @@ var PAGE_INFO = {
   approval:['Phê duyệt phiếu thay đổi',['Chờ duyệt: cộng tác viên gửi phiếu, admin duyệt mới ghi.','Ghi ngay: ghi trước, admin duyệt hoặc hoàn tác.']],
   import:['Nhập dữ liệu',['Chọn file Excel/CSV, dòng đầu là tiêu đề cột (Họ và tên, Số căn cước…).','Người nhập vào Cần xác minh, chưa vào dữ liệu chính — bấm thẻ xem/chỉnh, đúng rồi xác nhận.','Chỉ thêm mới — xác nhận đúng mới vào dữ liệu chính.']],
   maps:['Bản đồ Geoapify',['Geoapify gói miễn phí, không cần thẻ.','Chưa có khóa, app dùng bản đồ mở như hiện tại.']],
-  household:['Hộ gia đình',['Chỉ chọn được nhân khẩu chưa thuộc hộ làm chủ hộ mới.','Tên Hộ gia đình lấy Họ và tên của chủ hộ.','Đổi chủ hộ: chủ hộ cũ để trống Quan hệ với chủ hộ và hiện cảnh báo.','Đổi số hộ cập nhật mọi nhân khẩu.','Chưa thuộc hộ: Quan hệ để trống và hiện cảnh báo.','Phần hộ chỉ admin hoặc cộng tác viên được cấp quyền Sửa hộ gia đình mới sửa được.']],
+  household:['Hộ gia đình',['Chỉ chọn được nhân khẩu chưa thuộc hộ làm chủ hộ mới.','Tên Hộ gia đình lấy Họ và tên của chủ hộ.','Đổi chủ hộ: chủ hộ cũ để trống Quan hệ với chủ hộ và hiện cảnh báo.','Đổi số hộ cập nhật mọi nhân khẩu.','Chưa thuộc hộ: Quan hệ để trống và hiện cảnh báo.','Phần hộ chỉ admin hoặc cộng tác viên được cấp quyền Sửa hộ gia đình mới sửa được.','Xoá hộ chỉ admin; nhân khẩu thành chưa thuộc hộ, không xoá người.']],
   account:['Tài khoản',['Dữ liệu Cần xác minh mới nhập: cộng tác viên có quyền xác minh luôn xem/chỉnh để đưa về địa bàn.']]
 };
 function infoBtnHtml(key) {
@@ -8308,8 +8313,116 @@ function renderHouseholdDetail() {
   else if (editor && state.hhFormMode === 'move') html += moveMemberFormHtml(h);
   /* v254 — nút + Thêm nhân khẩu chuyển vào Sửa hộ, màn xem không còn */
   html += '<div class="warn" id="hhWarn"></div>';
+  /* v277 — Xoá hộ cuối chi tiết/sửa hộ như Xoá nhân khẩu cuối form người:
+     chỉ admin bấm được, CTV ổ khoá không phản ứng (backend chặn thêm). */
+  html += '<div class="actions form-end-actions">' +
+    (isAdminUser()
+      ? '<button type="button" class="btn btn-danger form-del" id="hhDelBtn" ' +
+        'onclick="deleteHouseholdAsk()">Xoá hộ</button>'
+      : '<button type="button" class="btn btn-danger form-del is-locked" id="hhDelBtn" ' +
+        'aria-disabled="true" onclick="return false">Xoá hộ ' + lockIcoHtml() + '</button>') +
+    '</div>';
   $('main').innerHTML = html;
   markDirtyBaseline();
+}
+function deleteHouseholdAsk() {
+  if (!isAdminUser() || state.busy) return;
+  var h = householdById(state.householdId);
+  if (!h) { toast('Không tìm thấy hộ này. Tải lại app rồi thử lại.'); return; }
+  if (guardRecordLock(lockOfHousehold(h.hoId))) return;
+  var lockedMember = (h.memberIds || []).filter(function (id) {
+    return lockOfResident(id);
+  })[0];
+  if (lockedMember && guardRecordLock(lockOfResident(lockedMember))) return;
+  var wasMode = state.hhFormMode;
+  confirmLeaveDirty(function () {
+    if (wasMode && !state.hhFormMode) renderHouseholdDetail();
+    openDeleteHouseholdConfirm();
+  });
+}
+function openDeleteHouseholdConfirm() {
+  var h = householdById(state.householdId);
+  if (!h || !isAdminUser()) return;
+  closeDeleteHouseholdConfirm(true);
+  var n = h.memberCount != null ? h.memberCount : (h.memberIds || []).length;
+  var wrap = document.createElement('div');
+  wrap.className = 'sos-confirm'; wrap.id = 'hhDelConfirm';
+  var info = [['Số hộ khẩu', h.soHoKhau],
+    ['Chủ hộ', h.tenChuHo || 'Chưa có chủ hộ'],
+    ['Nhân khẩu', n + ' người']];
+  wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true" ' +
+    'aria-label="Xoá hộ khẩu">' +
+    '<div class="sos-confirm-title">Xoá hộ khẩu?</div>' +
+    '<div class="sos-confirm-info">' + info.map(function (r) {
+      return '<div class="sos-confirm-row"><span class="k">' + esc(r[0]) +
+        '</span><span class="v">' + esc(dash(r[1])) + '</span></div>';
+    }).join('') + '</div>' +
+    '<div class="sos-confirm-sub">' + (n
+      ? n + ' nhân khẩu sẽ thành chưa thuộc hộ. Không xoá nhân khẩu.'
+      : 'Hộ chưa có nhân khẩu.') +
+    ' Hoàn tác được trong Nhật ký.</div>' +
+    '<div class="hh-del-err" id="hhDelErr" role="alert"></div>' +
+    '<div class="sos-confirm-btns">' +
+    '<button type="button" class="sos-confirm-no" id="hhDelNo" ' +
+    'onclick="closeDeleteHouseholdConfirm()">Huỷ</button>' +
+    '<button type="button" class="sos-confirm-yes sos-confirm-danger" id="hhDelYes" ' +
+    'onclick="deleteHouseholdYes(this)">Xoá hộ</button></div></div>';
+  wrap.addEventListener('click', function (e) {
+    if (e.target === wrap) closeDeleteHouseholdConfirm();
+  });
+  document.body.appendChild(wrap);
+  var yes = $('hhDelYes'); if (yes) yes.focus();
+}
+function closeDeleteHouseholdConfirm(force) {
+  var el = $('hhDelConfirm'); if (!el) return true;
+  if (!force && state.busy) { toast('Đang xoá…'); return false; }
+  if (el.parentNode) el.parentNode.removeChild(el);
+  return true;
+}
+function deleteHouseholdYes(btn) {
+  if (!isAdminUser() || state.busy) return;
+  var h = householdById(state.householdId);
+  if (!h) { closeDeleteHouseholdConfirm(true); return; }
+  state.busy = true;
+  var no = $('hhDelNo'), err = $('hhDelErr'), pageBtn = $('hhDelBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang xoá…'; }
+  if (no) no.disabled = true;
+  if (err) { err.textContent = ''; err.classList.remove('on'); }
+  if (pageBtn) { pageBtn.disabled = true; pageBtn.textContent = 'Đang xoá…'; }
+  var warnEl = $('hhWarn'); if (warnEl) warnEl.textContent = '';
+  run('deleteHousehold', [auth ? auth.token : '', h.hoId], function (res) {
+    state.busy = false; noteRecordResult(res);
+    closeDeleteHouseholdConfirm(true);
+    /* Cập nhật tại chỗ: hộ mất khỏi danh sách, nhân khẩu chưa thuộc hộ */
+    var gone = (res && res.memberIds) || h.memberIds || [];
+    gone.forEach(function (id) {
+      var p = byId(id);
+      if (p) { p.hoId = ''; p.soHoKhau = ''; p.tenChuHo = ''; p.mqhChuHo = ''; }
+    });
+    if (res && res.households) {
+      state.households = res.households.map(function (x) {
+        if (x && typeof x.tenChuHo === 'string') x.tenChuHo = properName(x.tenChuHo);
+        return x;
+      });
+    } else {
+      state.households = state.households.filter(function (x) {
+        return String(x.hoId) !== String(h.hoId);
+      });
+    }
+    state.hhReturnToPerson = null;
+    state.householdId = null; state.hhFormMode = null;
+    state.screen = null; state.tab = 'manage'; state.manageMode = 'households';
+    render(); window.scrollTo(0, state.hhListScroll || 0);
+    toast((res && res.message) || 'Đã xoá hộ.');
+  }, function (e) {
+    state.busy = false;
+    var msg = (e && e.message) || 'Không xoá được hộ. Thử lại.';
+    if (btn) { btn.disabled = false; btn.textContent = 'Xoá hộ'; }
+    if (no) no.disabled = false;
+    if (pageBtn) { pageBtn.disabled = false; pageBtn.textContent = 'Xoá hộ'; }
+    if (err) { err.textContent = msg; err.classList.add('on'); }
+    toast(msg);
+  });
 }
 function householdMemberRowHtml(h, p, editor) {
   var isHead = p.id === h.chuHoId;
