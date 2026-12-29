@@ -17,7 +17,7 @@
 <!-- v199: tải trước icon Chức năng (120x120, ~5-6KB/icon) song song lúc mở app,
      service worker giữ cache nên các lần sau hiện ngay, không chớp/pop-in -->
 <!-- v228: tải nền an toàn lúc ở màn đăng nhập — chỉ giao diện/icon/
-     thư viện + làm ấm kết nối backend, không dữ liệu cư dân;
+     thư viện + làm ấm kết nối backend, không dữ liệu nhân khẩu;
      dữ liệu chỉ tải sau đăng nhập thành công -->
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -985,7 +985,7 @@ body.dark .addr-label{color:#AEAEB2}
     border:1px solid rgba(60,60,67,.28);background:#fff;display:block;margin:0 auto}
   body.dark .form-photo-big{border-color:rgba(255,255,255,.32)}
   .form-photo-actions{display:flex;gap:10px;justify-content:center;margin-top:12px}
-  /* v200 — nhấn ảnh cư dân xem lớn toàn màn hình (ngoại lệ thu phóng duy nhất) */
+  /* v200 — nhấn ảnh nhân khẩu xem lớn toàn màn hình (ngoại lệ thu phóng duy nhất) */
   .photo-viewable{cursor:zoom-in;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
   body.photo-viewer-open{overflow:hidden}
   .photo-viewer{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.96);color:#fff;
@@ -1651,7 +1651,7 @@ body.dark .addr-label{color:#AEAEB2}
   .jr-detail .jr-reason{color:#6D6D72}
   body.dark .jr-detail .jr-reason{color:#AEAEB2}
   /* v232 — thẻ Nhật ký/Phiếu/Thông báo phân tầng: loại thao tác (chip)
-     + nội dung/cư dân (đậm) + người thao tác (avatar + đậm), thời gian
+     + nội dung/nhân khẩu (đậm) + người thao tác (avatar + đậm), thời gian
      ngắn gọn góc phải; chỉ chữ đậm/màu trung tính, không màu mè */
   .jr-row.jr-block{display:block}
   .jr-card .jr-row + .jr-row{border-top:.5px solid rgba(60,60,67,.18)}
@@ -1807,7 +1807,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '235-dang-nhap-hieu-ung-dong';
+var VERSION = '236-nhan-khau-bo-canh-bao-ho';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1999,7 +1999,7 @@ function parseDobInput(v) {
   return { d: d, m: mo, y: y };
 }
 function personMeta(p, hideAge) {
-  /* Thẻ cư dân: số căn cước trước, ngày tháng năm sinh sau;
+  /* Thẻ nhân khẩu: số căn cước trước, ngày tháng năm sinh sau;
      thiếu phần nào bỏ phần đó, không dấu — trên thẻ.
      Tìm kiếm/Quản lý không hiển thị tuổi (hideAge). */
   return [text(p.cccd) ? cccdText(p.cccd) : '',
@@ -2159,7 +2159,7 @@ function renderLoginGate(message) {
     });
   });
   /* Làm ấm kết nối backend lúc chờ nhập liệu: authStatus chỉ trả
-     đã-có-admin hay chưa, không dữ liệu cư dân/hộ, không cache payload.
+     đã-có-admin hay chưa, không dữ liệu nhân khẩu/hộ, không cache payload.
      Dữ liệu (getResidents) chỉ gọi sau đăng nhập thành công. */
   if (loginHasAdmin === null) {
     run('authStatus', [], function (res) {
@@ -2285,7 +2285,7 @@ function expireSession(message) {
   clearSessionData();
   renderLoginGate(message || 'Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
 }
-/* Khoá chống thay đổi đè: cư dân/hộ có phiếu đang chờ phê duyệt
+/* Khoá chống thay đổi đè: nhân khẩu/hộ có phiếu đang chờ phê duyệt
    không sửa thêm được tới khi admin xử lý xong phiếu. */
 function lockOfResident(id) {
   return (state.pendingLocks.residents || {})[String(id)] || null;
@@ -2323,7 +2323,7 @@ function openLockedTicket(ticketId) {
 }
 function guardTicketLock(lock) {
   if (!lock) return false;
-  toast('Đang có phiếu chờ phê duyệt cho cư dân này. ' +
+  toast('Đang có phiếu chờ phê duyệt cho nhân khẩu này. ' +
     'Admin xử lý phiếu xong mới sửa tiếp được. Phiếu ' + lock.ticketId +
     ' · ' + lock.status + (lock.actor ? ' · gửi bởi ' + lock.actor : '') + '.');
   openLockedTicket(lock.ticketId);
@@ -2338,7 +2338,7 @@ function shownField(key) {
   return !cfg || cfg.show !== false;
 }
 /* Cảnh báo thiếu thông tin (Thông báo → Cảnh báo): trường đã cài mà
-   cư dân thiếu thì thẻ danh sách hiện chỉ báo. Danh sách riêng làm sau. */
+   nhân khẩu thiếu thì thẻ danh sách hiện chỉ báo. Danh sách riêng làm sau. */
 var WARN_FIELDS = [['hoTen','Họ và tên','Thông tin cá nhân']].concat(FIELDS);
 function warnFieldLabel(def) {
   return ['Thường trú','Tạm trú','Nơi ở hiện nay'].indexOf(def[2]) !== -1
@@ -3719,7 +3719,7 @@ window.addEventListener('resize', function () {
 
 function photoHtml(src, cls) {
   if (text(src)) return '<img class="' + cls + ' photo-viewable" src="' + esc(src) +
-    '" alt="Ảnh cư dân" draggable="false" role="button" tabindex="0" ' +
+    '" alt="Ảnh nhân khẩu" draggable="false" role="button" tabindex="0" ' +
     'aria-label="Nhấn để xem ảnh lớn" onclick="openPhotoViewer(this)" ' +
     'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPhotoViewer(this)}" ' +
     'onerror="this.dataset.broken=\'1\'">';
@@ -3728,7 +3728,7 @@ function photoHtml(src, cls) {
     '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></div>';
 }
 
-/* v200 — xem ảnh cư dân lớn: chạm hai lần/chụm phóng, kéo, vuốt xuống đóng.
+/* v200 — xem ảnh nhân khẩu lớn: chạm hai lần/chụm phóng, kéo, vuốt xuống đóng.
    Overlay riêng, không render lại màn dưới nên cuộn/form chưa lưu giữ nguyên. */
 var photoViewer = null;
 function photoViewerName() {
@@ -3736,10 +3736,10 @@ function photoViewerName() {
     var input = $('f_hoTen');
     if (input && text(input.value)) return text(input.value);
     var fp = state.formId ? byId(state.formId) : null;
-    return fp ? text(fp.hoTen) : 'Ảnh cư dân';
+    return fp ? text(fp.hoTen) : 'Ảnh nhân khẩu';
   }
   var p = state.detailId ? byId(state.detailId) : null;
-  return p ? text(p.hoTen) : 'Ảnh cư dân';
+  return p ? text(p.hoTen) : 'Ảnh nhân khẩu';
 }
 function openPhotoViewer(img) {
   if (!img) return;
@@ -4275,11 +4275,11 @@ function closeCleanGroup() {
 function renderCleaning() {
   var lists = cleanLists();
   var groups = [['missing', 'Thiếu thông tin', lists.missing.length,
-      'Cư dân thiếu thông tin bắt buộc theo Cài đặt'],
+      'Nhân khẩu thiếu thông tin bắt buộc theo Cài đặt'],
     ['dup', 'Trùng thông tin', lists.dupCount,
-      'Cư dân bị trùng, gom theo tiêu chí'],
+      'Nhân khẩu bị trùng, gom theo tiêu chí'],
     ['fresh', 'Nhân khẩu mới', lists.fresh.length,
-      'Cư dân nhập từ file, chưa vào dữ liệu chính']];
+      'Nhân khẩu nhập từ file, chưa vào dữ liệu chính']];
   if (!state.cleanGroup) {
     /* v234 — 3 nhóm xếp dọc, bấm mở trang riêng từng nhóm. */
     header('Làm sạch dữ liệu', "state.screen=null;render()");
@@ -4386,8 +4386,8 @@ function renderCleaningList(lists) {
     return;
   }
   if (!items.length) {
-    var empty = { missing: 'Không còn cư dân thiếu thông tin.',
-      dup: 'Không có cư dân trùng thông tin.',
+    var empty = { missing: 'Không còn nhân khẩu thiếu thông tin.',
+      dup: 'Không có nhân khẩu trùng thông tin.',
       fresh: 'Không có nhân khẩu mới chờ xác minh.' }[state.cleanTab];
     el.innerHTML = bulk + '<div class="empty">' + empty + '</div>';
     return;
@@ -5227,7 +5227,7 @@ function toggleVneid(btn, id, key) {
   });
 }
 
-/* ---------- Hộ gia đình: Quản lý → Cư dân | Hộ gia đình ---------- */
+/* ---------- Hộ gia đình: Quản lý → Nhân khẩu | Hộ gia đình ---------- */
 function canEditHousehold() {
   return !!(auth && auth.account &&
     (auth.account.role === 'admin' || auth.account.canEditHousehold));
@@ -5278,15 +5278,11 @@ function refreshData(done) {
   }, function (e) { toast(e.message || 'Không tải lại được dữ liệu.'); if (done) done(); });
 }
 function manageSegHtml() {
-  var missing = warningLevelOf('hhMissingHead')
-    ? state.households.filter(function (h) { return !h.chuHoId; }).length : 0;
   return '<div class="seg manage-seg" role="tablist" aria-label="Quản lý">' +
     '<button class="' + (state.manageMode !== 'households' ? 'on' : '') +
-    '" onclick="setManageMode(\'residents\')">Cư dân</button>' +
+    '" onclick="setManageMode(\'residents\')">Nhân khẩu</button>' +
     '<button class="' + (state.manageMode === 'households' ? 'on' : '') +
-    '" onclick="setManageMode(\'households\')">Hộ gia đình' +
-    (missing ? ' <span class="seg-warn">⚠ ' + missing + '</span>' : '') +
-    '</button></div>';
+    '" onclick="setManageMode(\'households\')">Hộ gia đình</button></div>';
 }
 function setManageMode(mode) {
   if (state.manageMode === mode) return;
@@ -5529,9 +5525,9 @@ function createHouseholdFormHtml() {
       ? '<div class="field" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px">' +
         '<span style="flex:0 1 42%;font-size:17px">Chủ hộ *</span>' +
         '<button type="button" class="choice-btn" onclick="openCreateHeadPicker()">' +
-        '<span class="cv">' + esc(head ? head.hoTen : 'Chọn cư dân chưa thuộc hộ') +
+        '<span class="cv">' + esc(head ? head.hoTen : 'Chọn nhân khẩu chưa thuộc hộ') +
         '</span><span class="chev">›</span></button></div>' +
-        '<div class="note-row" style="color:var(--muted)">Chỉ chọn được cư dân chưa thuộc hộ. ' +
+        '<div class="note-row" style="color:var(--muted)">Chỉ chọn được nhân khẩu chưa thuộc hộ. ' +
         'Tên Hộ gia đình lấy Họ và tên của chủ hộ.</div>'
       : minimalPersonFieldsHtml('hhHead')) +
     '</div><div class="warn" id="hhWarn"></div>' +
@@ -5544,7 +5540,7 @@ function setCreateHouseholdMode(mode) {
   renderHouseholds();
 }
 function openCreateHeadPicker() {
-  openPicker('Chủ hộ — cư dân chưa thuộc hộ',
+  openPicker('Chủ hộ — nhân khẩu chưa thuộc hộ',
     personPickerOptions(unassignedResidents()),
     state.hhCreateHeadId || '',
     function (v) {
@@ -5809,14 +5805,14 @@ function addMemberFormHtml(h) {
   return '<h2 class="group">Thêm nhân khẩu</h2><div class="card form-card">' +
     '<div class="field" style="display:block;padding:10px 16px"><div class="seg">' +
     '<button class="' + (mode === 'existing' ? 'on' : '') +
-    '" onclick="state.hhAddMode=\'existing\';renderHouseholdDetail()">Chọn cư dân có sẵn</button>' +
+    '" onclick="state.hhAddMode=\'existing\';renderHouseholdDetail()">Chọn nhân khẩu có sẵn</button>' +
     '<button class="' + (mode === 'new' ? 'on' : '') +
     '" onclick="state.hhAddMode=\'new\';renderHouseholdDetail()">Tạo người mới</button></div></div>' +
     (mode === 'existing'
       ? '<div class="field" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px">' +
-        '<span style="flex:0 1 42%;font-size:17px">Cư dân *</span>' +
+        '<span style="flex:0 1 42%;font-size:17px">Nhân khẩu *</span>' +
         '<button type="button" class="choice-btn" onclick="openAddMemberPicker()">' +
-        '<span class="cv">' + esc(person ? person.hoTen : 'Chọn cư dân chưa thuộc hộ') +
+        '<span class="cv">' + esc(person ? person.hoTen : 'Chọn nhân khẩu chưa thuộc hộ') +
         '</span><span class="chev">›</span></button></div>'
       : minimalPersonFieldsHtml('hhMember')) +
     relationPickerHtml('hhAddMqh', '', !h.chuHoId) +
@@ -5825,7 +5821,7 @@ function addMemberFormHtml(h) {
     '<button class="btn" id="hhAddBtn" onclick="submitAddMember()">Thêm</button></div>';
 }
 function openAddMemberPicker() {
-  openPicker('Cư dân chưa thuộc hộ',
+  openPicker('Nhân khẩu chưa thuộc hộ',
     personPickerOptions(unassignedResidents()),
     state.hhAddResidentId || '',
     function (v) { state.hhAddResidentId = v; renderHouseholdDetail(); });
@@ -5833,7 +5829,7 @@ function openAddMemberPicker() {
 function submitAddMember() {
   var input = { mqhChuHo: text(($('hhAddMqh') || {}).value) };
   if ((state.hhAddMode || 'existing') === 'existing') {
-    if (!state.hhAddResidentId) { hhFormError('Chưa chọn cư dân.'); return; }
+    if (!state.hhAddResidentId) { hhFormError('Chưa chọn nhân khẩu.'); return; }
     input.residentId = state.hhAddResidentId;
   } else {
     input.newPerson = collectMinimalPerson('hhMember');
@@ -6898,8 +6894,8 @@ function renderApprovalSettings() {
     return;
   }
   var names = {
-    residentAdd: ['Thêm người', 'Thêm cư dân mới'],
-    residentEdit: ['Sửa người', 'Đổi thông tin cư dân'],
+    residentAdd: ['Thêm người', 'Thêm nhân khẩu mới'],
+    residentEdit: ['Sửa người', 'Đổi thông tin nhân khẩu'],
     householdCreate: ['Tạo hộ', 'Lập hộ gia đình mới'],
     householdEdit: ['Sửa hộ', 'Đổi số hộ, đổi chủ hộ'],
     householdMember: ['Nhân khẩu trong hộ', 'Thêm, chuyển hoặc rời hộ'],
