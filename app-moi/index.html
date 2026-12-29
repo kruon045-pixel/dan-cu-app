@@ -1288,6 +1288,21 @@ body.dark .addr-label{color:#AEAEB2}
   .sos-test-icon.on{background:#111111;color:#FFFFFF;border-color:#111111;
     box-shadow:0 6px 16px rgba(0,0,0,.22)}
   body.dark .sos-test-icon.on{background:#F2F2F7;color:#111111;border-color:#F2F2F7}
+  /* v210 — SOS: icon Kiểm tra/Cảnh báo lên thanh tìm kiếm, ô Đã cài chỉ thẻ đang chọn */
+  .float-search.sos-bar{gap:4px}
+  .float-search.sos-bar .search{padding:9px 4px}
+  .sos-bar .sos-test-icon{position:static;width:40px;height:40px;flex:none}
+  .sos-warn-icon{color:#B25000}
+  body.dark .sos-warn-icon{color:#FFD60A}
+  .sos-warn-badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;
+    padding:0 4px;border-radius:999px;background:#FF9500;color:#FFFFFF;font-size:11px;
+    font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #FFFFFF}
+  body.dark .sos-warn-badge{box-shadow:0 0 0 2px #1C1C1E}
+  .sos-qr-info{padding-right:0}
+  @media (max-width:360px){.sos-qr-info{padding-right:0}}
+  .sos-cai{visibility:hidden;opacity:0;pointer-events:none;
+    transition:opacity 280ms ease,visibility 280ms}
+  .sos-row.on .sos-cai{visibility:visible;opacity:1;pointer-events:auto}
   .test-reset-btn{background:rgba(120,120,128,.14);color:#111111;border-color:rgba(60,60,67,.24)}
   body.dark .test-reset-btn{background:rgba(120,120,128,.30);color:#F2F2F7;
     border-color:rgba(229,229,234,.28)}
@@ -1418,7 +1433,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '209-an-nut-khi-thanh-trang';
+var VERSION = '210-sos-icon-thanh-tim-kiem';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3578,7 +3593,7 @@ function sosPayload(p) {
 }
 function sosTestIconHtml() {
   var on = !!state.sosTestMode;
-  return '<button type="button" class="sos-test-icon' + (on ? ' on' : '') +
+  return '<button type="button" class="icon-btn sos-test-icon' + (on ? ' on' : '') +
     '" aria-label="' + (on ? 'Đóng kiểm tra mã, trở lại danh sách' : 'Kiểm tra mã QR') +
     '" title="' + (on ? 'Đóng kiểm tra mã' : 'Kiểm tra mã QR') + '" aria-pressed="' + on +
     '" onclick="toggleSosTest()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
@@ -3593,7 +3608,7 @@ var SOS_EMPTY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
   '<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>';
 function sosQrHtml(p) {
   if (!p) {
-    return sosTestIconHtml() + '<div class="sos-qr-main">' +
+    return '<div class="sos-qr-main">' +
       '<div class="sos-qr test-qr-empty" id="sosQr" data-payload="">' +
       SOS_EMPTY_ICON + '<span>Chọn để<br>hiển thị mã</span></div>' +
       '<div class="sos-qr-info"></div></div>';
@@ -3616,7 +3631,7 @@ function sosQrHtml(p) {
     .filter(Boolean).join(' · ')].filter(Boolean).join('<br>');
   var addrInfo = sosAddrInfo(p);
   var addr = addrInfo.value;
-  return sosTestIconHtml() + '<div class="sos-qr-main">' + head +
+  return '<div class="sos-qr-main">' + head +
     '<div class="sos-qr-info"><div class="sos-name' + cls + '">' + esc(dash(p.hoTen)) + '</div>' +
     (sub ? '<div class="sos-sub">' + sub + '</div>' : '') +
     '<div class="sos-addr">' + esc(addrInfo.label) + ': ' +
@@ -3697,14 +3712,18 @@ function sosWarnings() {
     .sort().map(function (k) { dup += byCccd[k].length; return { cccd: k, people: byCccd[k] }; });
   return { dup: dup, missing: missing.length, dupGroups: dupGroups, missingList: missing };
 }
-function sosWarnHtml() {
+function sosWarnIconHtml() {
   var w = sosWarnings();
-  return '<button type="button" class="sos-warn-btn" onclick="openSosWarnings()" ' +
+  var total = w.dup + w.missing;
+  return '<button type="button" class="icon-btn sos-warn-icon" onclick="openSosWarnings()" ' +
     'aria-label="Cảnh báo SOS: ' + w.dup + ' bản ghi trùng số căn cước, ' +
-    w.missing + ' bản ghi thiếu thông tin. Bấm xem chi tiết">' +
-    '<span class="w-icon" aria-hidden="true">⚠</span>' +
-    '<span class="w-sum">Cảnh báo · ' + w.dup + ' trùng · ' + w.missing + ' thiếu</span>' +
-    '<span class="w-chev" aria-hidden="true">›</span></button>';
+    w.missing + ' bản ghi thiếu thông tin. Bấm xem chi tiết" ' +
+    'title="Cảnh báo · ' + w.dup + ' trùng · ' + w.missing + ' thiếu">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 4 21 20H3z"/><path d="M12 10v4.5"/><path d="M12 17.4v.1"/></svg>' +
+    (total ? '<span class="sos-warn-badge" aria-hidden="true">' + total + '</span>' : '') +
+    '</button>';
 }
 function closeSosWarnings() {
   state.screen = 'sos'; render(); window.scrollTo(0, 0);
@@ -3855,18 +3874,20 @@ function renderSos() {
   if (!testMode) sosSyncSelection();
   var p = state.sosId ? byId(state.sosId) : null;
   var topBar = testMode
-    ? '<div class="float-search">' + backInSearchHtml('closeSosTest()') +
+    ? '<div class="float-search sos-bar">' + backInSearchHtml('closeSosTest()') +
       '<span class="search" style="display:flex;align-items:center">Kiểm tra mã QR</span>' +
+      sosTestIconHtml() +
       '<button type="button" class="test-reset-btn" id="testReset" onclick="resetSosTest()">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>Làm mới</button></div>'
-    : '<div class="float-search">' + backInSearchHtml("state.screen=null;render()") +
-      '<input class="search" type="search" placeholder="Tìm tên, số căn cước…" value="' +
+    : '<div class="float-search sos-bar">' + backInSearchHtml("state.screen=null;render()") +
+      '<input class="search" type="search" placeholder="Tìm…" aria-label="Tìm tên, số căn cước" value="' +
       esc(state.sosQuery) + '" oninput="sosSearchInput(this)">' +
+      sosTestIconHtml() + sosWarnIconHtml() +
       sortFilterIcons('sos', filteringActive('sos')) + '</div>' + panelHtml();
   var lower = testMode
     ? '<div class="sos-test-scroll" id="sosTestScroll">' + sosTestFormHtml() + '</div>'
-    : sosWarnHtml() + '<div id="sosTabs">' + sosTabsHtml() + '</div>' +
+    : '<div id="sosTabs">' + sosTabsHtml() + '</div>' +
       '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div>';
   var _tt = $('toTop');
   if (_tt) { _tt.classList.toggle('test-hidden', testMode); if (testMode) _tt.classList.remove('show'); }
@@ -4043,7 +4064,7 @@ function updateTestQr() {
     head = '<div class="sos-qr" id="testQr" data-payload="' + esc(payload) + '">' +
       '<canvas class="qr-cccd-canvas" id="testQrCanvas" role="img" aria-label="Mã QR test"></canvas></div>';
   }
-  card.innerHTML = sosTestIconHtml() + '<div class="sos-qr-main">' + head +
+  card.innerHTML = '<div class="sos-qr-main">' + head +
     '<div class="sos-qr-info">' + (d.fullName
       ? '<div class="sos-name' + cls + '">' + esc(d.fullName) + '</div>' : '') +
     (hasInput && sub ? '<div class="sos-sub">' + sub + '</div>' : '') +
