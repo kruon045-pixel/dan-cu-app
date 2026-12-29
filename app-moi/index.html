@@ -561,6 +561,25 @@
   body.dark .ov-col-lab{color:#AEAEB2}
   .ov-bar-legend{display:flex;gap:18px;margin-bottom:6px;font-size:14px}
   .ov-bar-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+  /* v252 — Tổng quan bấm được: chú thích/cột là nút, mũi tên › xám trung
+     tính chỉ báo bấm được, không thêm màu; giữ nguyên dáng/kích thước cũ */
+  button.ov-leg,button.ov-pop-leg{width:100%;background:none;border:0;
+    font:inherit;color:inherit;text-align:left;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  button.ov-pop-leg{text-align:center;border-radius:12px;padding:2px 0}
+  .ov-chev{color:#AEAEB2;font-size:17px;line-height:1;flex:none;margin-left:2px}
+  body.dark .ov-chev{color:#636366}
+  .ov-donut-tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  button.ov-seg{display:block;border:0;padding:0;cursor:pointer;position:relative;
+    -webkit-tap-highlight-color:transparent}
+  button.ov-seg::after{content:"";position:absolute;left:-9px;right:-9px;top:-4px;bottom:-4px}
+  button.ov-col-lab{width:100%;background:none;border:0;font:inherit;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  button.ov-note{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:none;border:0;font:inherit;
+    text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .ov-list-title{font-size:20px;font-weight:700;letter-spacing:-.3px;margin:2px 2px 2px}
+  .ov-list-sub{font-size:14px;color:#6D6D72;margin:0 2px 12px}
+  body.dark .ov-list-sub{color:#AEAEB2}
   @media (max-width:380px){.ov-donut{width:116px;height:116px}.ov-donut::after{inset:21px}
     .ov-leg{font-size:14px}}
 
@@ -2251,7 +2270,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '251-thanh-tim-day-len-vneid-mau-B-roi-form-chua-luu-geoapify-ho-gon-nhat-ky';
+var VERSION = '252-tong-quan-bam-xem-danh-sach';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2384,7 +2403,8 @@ var state = {
   cleanQuery: '', cleanPage: 1, cleanSort: 'nameAsc',
   acctMineOnly: false, passFormOpen: false,
   cleanPreview: null, cleanBusy: false,
-  pendingLocks: { residents: {}, households: {} }
+  pendingLocks: { residents: {}, households: {} },
+  ovFilter: null, ovQuery: '', ovPage: 1, ovScroll: 0, ovListScroll: 0
 };
 
 function $(id) { return document.getElementById(id); }
@@ -3246,7 +3266,8 @@ var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'hhEditChuHoId','hhAddMode','hhAddResidentId','hhMemberId','hhMoveTargetId','hhMoveMqh',
   'hhListScroll','hhDetailScroll','detailReturn','journalQuery','journalPage',
   'journalFilter','journalSort','journalOpenId','journalMode','journalTypeFilter','ticketOpenId',
-  'notifQuery','cleanTab','cleanGroup','cleanHomeScroll','cleanQuery','cleanPage','cleanSort'];
+  'notifQuery','cleanTab','cleanGroup','cleanHomeScroll','cleanQuery','cleanPage','cleanSort',
+  'ovFilter','ovQuery','ovPage','ovScroll','ovListScroll'];
 var tabRestoreToken = 0;
 function cloneTabValue(v) {
   return (v === null || typeof v !== 'object') ? v : JSON.parse(JSON.stringify(v));
@@ -3367,7 +3388,7 @@ function restoreTabSnapshot(tab) {
      khôi phục lẫn sang tab này (vd VNeID của Chức năng lùi sang
      Cài đặt → Dữ liệu). Màn không thuộc tab thì về đầu tab đó. */
   var TAB_SCREENS = {
-    overview: [], journal: [],
+    overview: ['overviewList','detail','form'], journal: [],
     features: ['vneid','sos','sosTest','sosWarnings','cleaning','detail','form'],
     manage: ['detail','form','householdDetail'],
     settings: ['settingsSection','theme','field','infoAddr','detail','form']
@@ -3553,6 +3574,7 @@ function renderInner() {
   document.body.classList.remove('login-mode');
   applyTheme(); renderNav(); setPagerDock(''); document.body.classList.remove('has-inline-pager');
   setToTopEligible(0);
+  if (state.screen === 'overviewList') return renderOverviewList();
   if (state.screen === 'detail') return renderDetail();
   if (state.screen === 'form') return renderForm();
   if (state.screen === 'vneid') return renderVneid();
@@ -3582,7 +3604,88 @@ function fmtPct(n, total) {
   if (!total) return '0%';
   return (n * 100 / total).toFixed(1).replace('.', ',') + '%';
 }
-function donutHtml(title, items, total, centerLabel, legendBelow) {
+var ovDonutData = {};
+function ovClass(p) {
+  var isThuong = hasAddr(p, 'ThuongTru');
+  var isTam = !isThuong && hasAddr(p, 'TamTru');
+  var res = isThuong ? 'thuong' : (isTam ? 'tam' : 'unknown');
+  var khu = '';
+  if (isThuong || isTam) {
+    var a = p.diaChi && p.diaChi[isThuong ? 'ThuongTru' : 'TamTru'];
+    khu = text(a && a.khuPho) || 'Chưa rõ';
+  }
+  var g = text(p.gioiTinh);
+  var gender = ['Nam','Nữ','Khác'].indexOf(g) !== -1 ? g : 'Chưa rõ';
+  var y = Number(p.namSinh), m = Number(p.thangSinh), d = Number(p.ngaySinh);
+  var dt = (y && m && d) ? new Date(y, m - 1, d) : null;
+  var age = 'unknown';
+  if (dt && dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) {
+    var now = new Date();
+    var years = now.getFullYear() - y -
+      ((now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) ? 1 : 0);
+    age = years >= 18 ? 'adult' : (years >= 16 ? 'teen' : 'child');
+  }
+  return { res: res, khu: khu, gender: gender, age: age };
+}
+function ovMatch(p, f) {
+  if (!f) return false;
+  var c = ovClass(p);
+  if (f.kind === 'res') return c.res === f.key;
+  if (f.kind === 'gender') return c.gender === f.key;
+  if (f.kind === 'age') return c.age === f.key;
+  if (f.kind === 'khu') {
+    var parts = String(f.key).split('|');
+    return c.khu === parts[0] && (!parts[1] || c.res === parts[1]);
+  }
+  return false;
+}
+function ovFilterLabel(f) {
+  if (!f) return '';
+  if (f.kind === 'res') return { thuong:'Thường trú', tam:'Tạm trú',
+    unknown:'Chưa rõ thường trú/tạm trú' }[f.key] || f.key;
+  if (f.kind === 'gender') return 'Giới tính · ' + f.key;
+  if (f.kind === 'age') return { adult:'Đủ 18 tuổi trở lên',
+    teen:'Đủ 16 đến dưới 18 tuổi', child:'Dưới 16 tuổi',
+    unknown:'Chưa rõ ngày sinh' }[f.key] || f.key;
+  if (f.kind === 'khu') {
+    var parts = String(f.key).split('|');
+    return parts[0] + (parts[1] === 'thuong' ? ' · Thường trú'
+      : parts[1] === 'tam' ? ' · Tạm trú' : '');
+  }
+  return '';
+}
+function openOverviewList(kind, key) {
+  state.ovScroll = window.scrollY || 0;
+  state.ovFilter = { kind: kind, key: key };
+  state.ovQuery = ''; state.ovPage = 1; state.panel = null;
+  state.detailReturn = null;
+  state.screen = 'overviewList';
+  render(); window.scrollTo(0, 0);
+}
+function backToOverview() {
+  state.screen = null; state.detailReturn = null; state.panel = null;
+  render();
+  var y = state.ovScroll || 0;
+  window.scrollTo(0, y);
+  requestAnimationFrame(function () { window.scrollTo(0, y); });
+  setTimeout(function () { window.scrollTo(0, y); }, 60);
+}
+function ovDonutTap(ev, kind) {
+  var data = ovDonutData[kind];
+  if (!data || !data.total) return;
+  var r = ev.currentTarget.getBoundingClientRect();
+  var dx = ev.clientX - (r.left + r.width / 2);
+  var dy = ev.clientY - (r.top + r.height / 2);
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist < r.width * 0.30) return; /* tâm vòng: không chọn */
+  var frac = (Math.atan2(dx, -dy) / (2 * Math.PI) + 1) % 1;
+  var acc = 0;
+  for (var i = 0; i < data.items.length; i++) {
+    acc += data.items[i].value / data.total;
+    if (frac < acc) { openOverviewList(kind, data.items[i].key); return; }
+  }
+}
+function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
   var acc = 0, parts = [];
   items.forEach(function (it) {
     if (!it.value || !total) return;
@@ -3591,29 +3694,101 @@ function donutHtml(title, items, total, centerLabel, legendBelow) {
     parts.push(it.color + ' ' + from.toFixed(3) + '% ' + to.toFixed(3) + '%');
   });
   if (!parts.length) parts.push('#C7C7CC 0% 100%');
+  if (kind) ovDonutData[kind] = { total: total,
+    items: items.filter(function (it) { return it.value > 0; }) };
   var donut = '<div class="ov-donut' + (legendBelow ? ' ov-pop-donut' : '') +
-    '" style="background:conic-gradient(' + parts.join(',') +
+    (kind ? ' ov-donut-tap' : '') + '"' +
+    (kind ? ' role="button" aria-label="' + esc(title) +
+      ': bấm vào từng phần để xem danh sách" onclick="ovDonutTap(event,\'' +
+      kind + '\')"' : '') +
+    ' style="background:conic-gradient(' + parts.join(',') +
     ')"><div class="ov-donut-center"><b>' + fmtNum(total) + '</b><span>' +
     esc(centerLabel || 'tổng số') + '</span></div></div>';
   if (legendBelow) {
     var popLegend = items.map(function (it) {
-      return '<div class="ov-pop-leg"><div class="lab">' +
+      return '<button type="button" class="ov-pop-leg" aria-label="Xem danh sách ' +
+        esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',\'' +
+        esc(it.key) + '\')"><span class="lab">' +
         '<span class="ov-dot" style="background:' + it.color + '"></span>' +
-        esc(it.label) + '</div><div class="val">' + fmtNum(it.value) +
-        ' <span class="pct">· ' + fmtPct(it.value, total) + '</span></div></div>';
+        esc(it.label) + '<span class="ov-chev">›</span></span>' +
+        '<span class="val" style="display:block">' + fmtNum(it.value) +
+        ' <span class="pct">· ' + fmtPct(it.value, total) + '</span></span></button>';
     }).join('');
     return '<div class="card ov-card"><div class="ov-title">' + esc(title) + '</div>' +
       '<div class="ov-pop-donut-wrap">' + donut + '</div>' +
       '<div class="ov-pop-legend">' + popLegend + '</div></div>';
   }
   var legend = items.map(function (it) {
-    return '<div class="ov-leg"><span class="ov-dot" style="background:' + it.color + '"></span>' +
-      '<span class="lab">' + esc(it.label) + '</span>' +
-      '<span class="val">' + fmtNum(it.value) + ' · ' + fmtPct(it.value, total) + '</span></div>';
+    return '<button type="button" class="ov-leg" aria-label="Xem danh sách ' +
+      esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',\'' +
+      esc(it.key) + '\')"><span class="ov-dot" style="background:' + it.color +
+      '"></span><span class="lab">' + esc(it.label) + '</span>' +
+      '<span class="val">' + fmtNum(it.value) + ' · ' + fmtPct(it.value, total) +
+      '</span><span class="ov-chev">›</span></button>';
   }).join('');
   return '<div class="card ov-card"><div class="ov-title">' + esc(title) + '</div>' +
     '<div class="ov-donut-wrap">' + donut +
     '<div class="ov-legend">' + legend + '</div></div></div>';
+}
+function renderOverviewList() {
+  hideHeaderKeepBack('backToOverview()');
+  var f = state.ovFilter;
+  var total = mainResidents().filter(function (p) { return ovMatch(p, f); }).length;
+  $('main').innerHTML =
+    '<div class="float-search">' + backInSearchHtml('backToOverview()') +
+    '<input class="search" id="ovq" type="search" placeholder="Tìm kiếm..." value="' +
+    esc(state.ovQuery) +
+    '" oninput="state.ovQuery=this.value;state.ovPage=1;renderOverviewListBody()">' +
+    '<button class="icon-btn' + (state.panelCtx === 'overview' && state.panel === 'sort' ? ' on' : '') +
+    '" onclick="togglePanel(\'sort\',\'overview\')" aria-label="Sắp xếp">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg></button>' +
+    '</div>' + panelHtml() +
+    '<div class="ov-list-title">' + esc(ovFilterLabel(f)) + '</div>' +
+    '<div class="ov-list-sub">' + fmtNum(total) + ' người</div>' +
+    '<div id="ovlist"></div>';
+  renderOverviewListBody();
+}
+function renderOverviewListBody() {
+  var el = $('ovlist'); if (!el) return;
+  var f = state.ovFilter;
+  var list = mainResidents().filter(function (p) {
+    return ovMatch(p, f) && matches(p, state.ovQuery);
+  });
+  list = sortResidents(list);
+  setToTopEligible(list.length);
+  setPagerDock('');
+  document.body.classList.toggle('has-inline-pager', list.length > state.perPage);
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">Không có người nào</div>';
+    toTopPagerCheck(); return;
+  }
+  var pages = Math.max(1, Math.ceil(list.length / state.perPage));
+  if (state.ovPage > pages) state.ovPage = pages;
+  var start = (state.ovPage - 1) * state.perPage;
+  el.innerHTML = (state.ovPage > 1
+      ? pagerHtmlFor(list.length, 'top', state.ovPage, 'goOvPage') : '') +
+    list.slice(start, start + state.perPage).map(function (p, i) {
+      return personCard(p, start + i, 'openDetailFromOverview', true);
+    }).join('') +
+    pagerHtmlFor(list.length, 'bottom', state.ovPage, 'goOvPage');
+  toTopPagerCheck();
+}
+function goOvPage(n) {
+  state.ovPage = n; renderOverviewListBody();
+  var q = $('ovq'); window.scrollTo(0, q ? Math.max(0, q.offsetTop - 90) : 0);
+}
+function openDetailFromOverview(id) {
+  state.ovListScroll = window.scrollY || 0;
+  state.detailReturn = 'overviewList';
+  state.detailId = id; state.screen = 'detail';
+  render(); window.scrollTo(0, 0);
+}
+function backToOverviewList() {
+  state.screen = 'overviewList'; state.detailReturn = null;
+  render();
+  var y = state.ovListScroll || 0;
+  window.scrollTo(0, y);
+  requestAnimationFrame(function () { window.scrollTo(0, y); });
 }
 function renderOverview() {
   header('Tổng quan');
@@ -3623,41 +3798,28 @@ function renderOverview() {
   var age = { adult:0, teen:0, child:0, unknown:0 };
   var byKhu = {};
   list.forEach(function (p) {
-    var isThuong = hasAddr(p, 'ThuongTru');
-    var isTam = !isThuong && hasAddr(p, 'TamTru');
-    if (isThuong) thuong++; else if (isTam) tam++; else chuaRo++;
-    if (isThuong || isTam) {
-      var type = isThuong ? 'ThuongTru' : 'TamTru';
-      var a = p.diaChi && p.diaChi[type] ? p.diaChi[type] : {};
-      var kp = text(a.khuPho) || 'Chưa rõ';
-      if (!byKhu[kp]) byKhu[kp] = { thuong:0, tam:0 };
-      byKhu[kp][isThuong ? 'thuong' : 'tam']++;
+    var c = ovClass(p);
+    if (c.res === 'thuong') thuong++;
+    else if (c.res === 'tam') tam++;
+    else chuaRo++;
+    if (c.khu) {
+      if (!byKhu[c.khu]) byKhu[c.khu] = { thuong:0, tam:0 };
+      byKhu[c.khu][c.res]++;
     }
-    var g = text(p.gioiTinh);
-    gender[gender.hasOwnProperty(g) ? g : 'Chưa rõ']++;
-    var y = Number(p.namSinh), m = Number(p.thangSinh), d = Number(p.ngaySinh);
-    var dt = (y && m && d) ? new Date(y, m - 1, d) : null;
-    if (!dt || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) age.unknown++;
-    else {
-      var now = new Date();
-      var years = now.getFullYear() - y -
-        ((now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) ? 1 : 0);
-      if (years >= 18) age.adult++;
-      else if (years >= 16) age.teen++;
-      else age.child++;
-    }
+    gender[c.gender]++;
+    age[c.age]++;
   });
   var genderItems = [
-    { label:'Nam', value:gender['Nam'], color:'#3D7BC4' },
-    { label:'Nữ', value:gender['Nữ'], color:'#FF2D55' },
-    { label:'Khác', value:gender['Khác'], color:'#8E8E93' },
-    { label:'Chưa rõ', value:gender['Chưa rõ'], color:'#AEAEB2' }
+    { key:'Nam', label:'Nam', value:gender['Nam'], color:'#3D7BC4' },
+    { key:'Nữ', label:'Nữ', value:gender['Nữ'], color:'#FF2D55' },
+    { key:'Khác', label:'Khác', value:gender['Khác'], color:'#8E8E93' },
+    { key:'Chưa rõ', label:'Chưa rõ', value:gender['Chưa rõ'], color:'#AEAEB2' }
   ].filter(function (it) { return it.value > 0; });
   var ageItems = [
-    { label:'Đủ 18 tuổi trở lên', value:age.adult, color:'#3EC6A7' },
-    { label:'Đủ 16 đến dưới 18 tuổi', value:age.teen, color:'#A78BFA' },
-    { label:'Dưới 16 tuổi', value:age.child, color:'#FFB454' },
-    { label:'Chưa rõ ngày sinh', value:age.unknown, color:'#AEAEB2' }
+    { key:'adult', label:'Đủ 18 tuổi trở lên', value:age.adult, color:'#3EC6A7' },
+    { key:'teen', label:'Đủ 16 đến dưới 18 tuổi', value:age.teen, color:'#A78BFA' },
+    { key:'child', label:'Dưới 16 tuổi', value:age.child, color:'#FFB454' },
+    { key:'unknown', label:'Chưa rõ ngày sinh', value:age.unknown, color:'#AEAEB2' }
   ].filter(function (it) { return it.value > 0; });
   var khuNames = Object.keys(byKhu).sort(function (a, b) {
     return a.localeCompare(b, 'vi', { numeric:true });
@@ -3671,25 +3833,32 @@ function renderOverview() {
     var hTot = Math.round(tot * 132 / maxKhu);
     var hTam = tot ? Math.round(hTot * v.tam / tot) : 0;
     var hThuong = hTot - hTam;
+    var kEsc = esc(k).replace(/'/g, "\\'");
     return '<div class="ov-col"><div class="ov-col-bars">' +
       '<div class="ov-bar" style="height:' + hTot + 'px"><span>' + fmtNum(tot) + '</span>' +
-        (hTam ? '<div class="ov-seg ov-seg-tam top" style="height:' + hTam + 'px;background:#FFB454;box-shadow:inset 0 -2px 0 rgba(255,255,255,.9)"></div>' : '') +
-        (hThuong ? '<div class="ov-seg ov-seg-thuong' + (hTam ? '' : ' top') + '" style="height:' + hThuong + 'px;background:#3EC6A7"></div>' : '') +
-      '</div></div><div class="ov-col-lab">' + esc(k) + '</div></div>';
+        (hTam ? '<button type="button" class="ov-seg ov-seg-tam top" aria-label="Xem danh sách ' +
+          esc(k) + ' tạm trú" onclick="openOverviewList(\'khu\',\'' + kEsc +
+          '|tam\')" style="height:' + hTam + 'px;background:#FFB454;box-shadow:inset 0 -2px 0 rgba(255,255,255,.9)"></button>' : '') +
+        (hThuong ? '<button type="button" class="ov-seg ov-seg-thuong' + (hTam ? '' : ' top') +
+          '" aria-label="Xem danh sách ' + esc(k) + ' thường trú" onclick="openOverviewList(\'khu\',\'' +
+          kEsc + '|thuong\')" style="height:' + hThuong + 'px;background:#3EC6A7"></button>' : '') +
+      '</div></div><button type="button" class="ov-col-lab" aria-label="Xem danh sách ' +
+      esc(k) + '" onclick="openOverviewList(\'khu\',\'' + kEsc + '\')">' +
+      esc(k) + ' <span class="ov-chev">›</span></button></div>';
   }).join('');
   var blocks = {
     population: donutHtml('Số dân', [
-      { label:'Thường trú', value:thuong, color:'#3EC6A7' },
-      { label:'Tạm trú', value:tam, color:'#FFB454' },
-      { label:'Chưa rõ', value:chuaRo, color:'#AEAEB2' }
-    ], total, 'Tổng số dân', true),
-    gender: donutHtml('Giới tính', genderItems, total),
-    age: donutHtml('Tuổi', ageItems, total),
+      { key:'thuong', label:'Thường trú', value:thuong, color:'#3EC6A7' },
+      { key:'tam', label:'Tạm trú', value:tam, color:'#FFB454' },
+      { key:'unknown', label:'Chưa rõ', value:chuaRo, color:'#AEAEB2' }
+    ], total, 'Tổng số dân', true, 'res'),
+    gender: donutHtml('Giới tính', genderItems, total, null, false, 'gender'),
+    age: donutHtml('Tuổi', ageItems, total, null, false, 'age'),
     khu: '<div class="card ov-card"><div class="ov-title">Số dân theo Thôn/Tổ dân phố</div>' +
       '<div class="ov-bar-legend"><span><i style="background:#3EC6A7"></i>Thường trú</span>' +
       '<span><i style="background:#FFB454"></i>Tạm trú</span></div>' +
       '<div class="ov-bars">' + cols + '</div>' +
-      (chuaRo ? '<div class="ov-note">Chưa rõ địa chỉ thường trú/tạm trú: ' + fmtNum(chuaRo) + ' người.</div>' : '') +
+      (chuaRo ? '<button type="button" class="ov-note" onclick="openOverviewList(\'res\',\'unknown\')">Chưa rõ địa chỉ thường trú/tạm trú: ' + fmtNum(chuaRo) + ' người <span class="ov-chev">›</span></button>' : '') +
     '</div>'
   };
   var order = ['population', 'khu', 'gender', 'age'];
@@ -3744,6 +3913,9 @@ function filteredResidents(query, ctx) {
     }
     return true;
   });
+  return sortResidents(list);
+}
+function sortResidents(list) {
   var nameParts = function (p) {
     var parts = text(p.hoTen).replace(/\s+/g, ' ').split(' ').filter(Boolean);
     return {
@@ -3822,6 +3994,7 @@ function rerenderCtx(ctx) {
   if (ctx === 'settings') return renderSettings();
   if (ctx === 'info') return renderSettingsSection();
   if (ctx === 'journal') return renderJournal();
+  if (ctx === 'overview') return renderOverviewList();
   return renderSearch();
 }
 function togglePanel(name, ctx) {
@@ -3951,7 +4124,7 @@ function sortFilterIcons(ctx, filtering) {
 }
 function applySort(v) {
   state.sort = v;
-  state.page = 1; state.sosPage = 1; state.vneidPage = 1;
+  state.page = 1; state.sosPage = 1; state.vneidPage = 1; state.ovPage = 1;
   rerenderCtx(state.panelCtx);
 }
 function toggleSortName() { applySort(state.sort === 'nameAsc' ? 'nameDesc' : 'nameAsc'); }
@@ -4147,7 +4320,7 @@ function panelHtml() {
       panelRow('Có cảnh báo', warnN2 + ' hộ', state.hhFilter === 'warning', "pickHouseholdPanel('warning')") +
       '</div>';
   }
-  var residentCtx = ['search','sos','vneid'].indexOf(ctx) !== -1;
+  var residentCtx = ['search','sos','vneid','overview'].indexOf(ctx) !== -1;
   if (state.panel === 'sort') {
     if (residentCtx) {
       var nameOn = state.sort === 'nameAsc' || state.sort === 'nameDesc';
@@ -4650,7 +4823,9 @@ function removePhoto() {
 function renderDetail() {
   var p = byId(state.detailId);
   if (!p) { state.screen = null; return render(); }
-  header(p.hoTen, state.detailReturn === 'cleaning'
+  header(p.hoTen, state.detailReturn === 'overviewList'
+      ? "backToOverviewList()"
+      : state.detailReturn === 'cleaning'
       ? "state.tab='features';state.screen='cleaning';render()"
       : (p.canXacMinh
         ? "state.tab='settings';state.screen='settingsSection';state.settingsSection='import';render()"
