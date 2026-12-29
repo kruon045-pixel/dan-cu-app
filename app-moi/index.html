@@ -2828,6 +2828,25 @@ body.dark .float-search.search-collapsed{background:transparent;
   [data-list-view-mode="compact"] .vm-row:not(.vm-head){contain-intrinsic-size:auto 120px}
   .jr2-card{content-visibility:auto;contain-intrinsic-size:auto 121px}
   [data-list-view-mode="compact"] .jr2-card{contain-intrinsic-size:auto 100px}
+
+  /* v283 — truy cập: chữ chỉ cho trình đọc màn hình (toast live region) */
+  .sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;
+    padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  /* v283 — focus bàn phím rõ (body.kb do phím Tab bật, chạm tắt nên
+     chạm không hiện khung; ô nhập cũng hiện vòng khi đi bằng bàn phím) */
+  body.kb :focus-visible{outline:2px solid rgba(60,60,67,.75)!important;
+    outline-offset:2px}
+  body.dark.kb :focus-visible{outline-color:rgba(229,229,234,.85)!important}
+  /* v283 — giảm chuyển động: một lớp tắt/giảm MỌI chuyển động toàn app
+     (chuyển trang, viên trượt, shimmer, bảng nổi, vuốt thẻ…) khi máy
+     bật prefers-reduced-motion; dáng tĩnh giữ nguyên */
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;
+      animation-delay:0ms!important;animation-iteration-count:1!important;
+      transition-duration:.01ms!important;transition-delay:0ms!important;
+      scroll-behavior:auto!important}
+    .busy-dots i{opacity:1}
+  }
 </style>
 </head>
 <body>
@@ -2837,10 +2856,12 @@ body.dark .float-search.search-collapsed{background:transparent;
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="pagerDock" class="pager-dock" hidden></div>
 <div id="toast"></div>
+<div id="toastPolite" class="sr-only" role="status" aria-live="polite"></div>
+<div id="toastAssert" class="sr-only" role="alert" aria-live="assertive"></div>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '282-toi-uu-toc-do';
+var VERSION = '283-hieu-ung-truy-cap';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3085,11 +3106,141 @@ function personMeta(p, hideAge) {
     hideAge ? '' : ageOf(p), text(p.gioiTinh)].filter(Boolean).join(' · ');
 }
 var toastTimer = null;
-function toast(msg) {
-  $('toast').innerHTML = '<div class="toast">' + esc(msg) + '</div>';
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { $('toast').innerHTML = ''; }, 3200);
+/* v283 — toast đọc được bằng trình đọc màn hình: thường aria-live
+   polite, lỗi assertive. Lỗi nhận diện theo tiền tố câu lỗi quen thuộc
+   hoặc truyền toast(msg, true) ở đường lỗi chung. Vùng live có sẵn
+   trong HTML từ đầu, chữ gán sau nên được đọc. */
+function toastIsError(msg) {
+  return /^(Không|Chưa lấy|Chưa có khóa|Chưa được|Ảnh không|Thiết bị chưa|Cần đăng nhập|Tài khoản chưa|Hộ chỉ|Chọn tối đa|Ngày bắt đầu phải|Lỗi|Đang có phiếu)/.test(String(msg || ''));
 }
+function toast(msg, isError) {
+  $('toast').innerHTML = '<div class="toast" aria-hidden="true">' +
+    esc(msg) + '</div>';
+  var live = $(isError || toastIsError(msg) ? 'toastAssert' : 'toastPolite');
+  var other = $(live.id === 'toastAssert' ? 'toastPolite' : 'toastAssert');
+  if (other) other.textContent = '';
+  if (live) {
+    live.textContent = '';
+    setTimeout(function () { live.textContent = String(msg || ''); }, 30);
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    $('toast').innerHTML = '';
+    if ($('toastPolite')) $('toastPolite').textContent = '';
+    if ($('toastAssert')) $('toastAssert').textContent = '';
+  }, 3200);
+}
+/* v283 — máy bật giảm chuyển động thì cuộn tức thì, không cuộn mượt */
+function reducedMotion() {
+  return !!(window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function scrollBehavior() { return reducedMotion() ? 'auto' : 'smooth'; }
+/* v283 — lớp chung cho mọi bảng nổi/hộp xác nhận: mở thì focus vào nút
+   chính, Escape đóng (hàm đóng tự chặn khi đang lưu), Tab quẩn trong
+   bảng, đóng thì trả focus về phần tử đã mở (kể cả khi danh sách dựng
+   lại — tìm phần tử tương đương theo id/onclick). */
+var dlgStack = [];
+function dlgSig(el) {
+  if (!el || el === document.body || !el.getAttribute) return null;
+  return { id: el.id || '', onclick: el.getAttribute('onclick') || '',
+    label: el.getAttribute('aria-label') || '',
+    text: (el.textContent || '').trim().slice(0, 60) };
+}
+function dlgOpen(el, opts) {
+  if (!el) return;
+  opts = opts || {};
+  dlgStack = dlgStack.filter(function (e) { return e.el !== el; });
+  var prev = opts.prev || document.activeElement;
+  if (prev && el.contains(prev)) prev = null;
+  dlgStack.push({ el: el, prev: prev || null, sig: dlgSig(prev),
+    close: opts.close || null });
+  var target = null, sels = opts.focus ||
+    ['.sos-confirm-yes', '.picker-done', '.map-confirm', '.jr-act-yes',
+     '.jr-act-plain', '.photo-viewer-close', 'button:not([disabled])'];
+  for (var i = 0; i < sels.length && !target; i++)
+    target = el.querySelector(sels[i]);
+  if (target && !target.disabled) {
+    try { target.focus({ preventScroll: true }); }
+    catch (e) { target.focus(); }
+  }
+}
+function dlgRestore(entry) {
+  var tryFocus = function () {
+    var prev = entry.prev;
+    if (prev && prev.isConnected && !prev.disabled) {
+      try { prev.focus({ preventScroll: true }); } catch (e) { prev.focus(); }
+      return document.activeElement === prev;
+    }
+    var sig = entry.sig; if (!sig) return false;
+    var cand = null;
+    if (sig.id) cand = document.getElementById(sig.id);
+    if (!cand && sig.onclick) {
+      var all = document.querySelectorAll('[onclick]');
+      for (var i = 0; i < all.length; i++)
+        if (all[i].getAttribute('onclick') === sig.onclick &&
+            !entry.el.contains(all[i])) { cand = all[i]; break; }
+    }
+    if (cand && cand.isConnected && !cand.disabled) {
+      try { cand.focus({ preventScroll: true }); } catch (e) { cand.focus(); }
+      return document.activeElement === cand;
+    }
+    return false;
+  };
+  if (!tryFocus())
+    requestAnimationFrame(function () { tryFocus(); });
+}
+function dlgClosed(el) {
+  for (var i = dlgStack.length - 1; i >= 0; i--) {
+    if (dlgStack[i].el === el) {
+      var entry = dlgStack.splice(i, 1)[0];
+      dlgRestore(entry);
+      return;
+    }
+  }
+}
+/* Bảng bị gỡ bằng đường nào khác cũng trả focus (lưới an toàn) */
+if (window.MutationObserver) {
+  new MutationObserver(function () {
+    for (var i = dlgStack.length - 1; i >= 0; i--) {
+      if (!dlgStack[i].el.isConnected) {
+        var entry = dlgStack.splice(i, 1)[0];
+        dlgRestore(entry);
+      }
+    }
+  }).observe(document.body, { childList: true });
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Tab') document.body.classList.add('kb');
+  if (!dlgStack.length) return;
+  var top = dlgStack[dlgStack.length - 1];
+  if (e.key === 'Escape') {
+    e.preventDefault(); e.stopPropagation();
+    if (top.close) top.close();
+    return;
+  }
+  if (e.key === 'Tab') {
+    var items = top.el.querySelectorAll(
+      'button:not([disabled]),input:not([disabled]),select:not([disabled]),' +
+      'textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])');
+    var vis = [];
+    for (var i = 0; i < items.length; i++)
+      if (items[i].getClientRects().length || items[i] === document.activeElement)
+        vis.push(items[i]);
+    if (!vis.length) { e.preventDefault(); return; }
+    var first = vis[0], last = vis[vis.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    } else if (!top.el.contains(document.activeElement)) {
+      e.preventDefault(); first.focus();
+    }
+  }
+}, true);
+document.addEventListener('pointerdown', function () {
+  document.body.classList.remove('kb');
+}, true);
 function applyTheme() {
   var dark = state.theme === 'dark' ||
     (state.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -3108,7 +3259,7 @@ function run(fn, args, ok, fail, timeoutMs) {
     var timerPost = setTimeout(function () {
       if (donePost) return; donePost = true;
       var e = new Error('Kết nối quá lâu, thử lại.');
-      if (fail) fail(e); else toast(e.message);
+      if (fail) fail(e); else toast(e.message, true);
     }, timeoutMs || 90000);
     fetch(API_URL, { method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -3120,7 +3271,7 @@ function run(fn, args, ok, fail, timeoutMs) {
         try { data = JSON.parse(t); } catch (e2) { data = null; }
         if (!data) {
           var e = new Error('Không kết nối được, thử lại.');
-          if (fail) fail(e); else toast(e.message);
+          if (fail) fail(e); else toast(e.message, true);
           return;
         }
         if (data.error) {
@@ -3132,13 +3283,13 @@ function run(fn, args, ok, fail, timeoutMs) {
             expireSession('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
             return;
           }
-          if (fail) fail(e3); else toast(e3.message);
+          if (fail) fail(e3); else toast(e3.message, true);
         } else { ok(data); noteApiMutation(fn); }
       })
       .catch(function () {
         if (donePost) return; donePost = true; clearTimeout(timerPost);
         var e = new Error('Không kết nối được, thử lại.');
-        if (fail) fail(e); else toast(e.message);
+        if (fail) fail(e); else toast(e.message, true);
       });
     return;
   }
@@ -3149,7 +3300,7 @@ function run(fn, args, ok, fail, timeoutMs) {
   var timer = setTimeout(function () {
     if (done) return; done = true; cleanup();
     var e = new Error('Kết nối quá lâu, thử lại.');
-    if (fail) fail(e); else toast(e.message);
+    if (fail) fail(e); else toast(e.message, true);
   }, timeoutMs || 90000);
   window[cb] = function (data) {
     if (done) return; done = true; clearTimeout(timer); cleanup();
@@ -3161,13 +3312,13 @@ function run(fn, args, ok, fail, timeoutMs) {
         expireSession('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
         return;
       }
-      if (fail) fail(e); else toast(e.message);
+      if (fail) fail(e); else toast(e.message, true);
     } else { ok(data); noteApiMutation(fn); }
   };
   script.onerror = function () {
     if (done) return; done = true; clearTimeout(timer); cleanup();
     var e = new Error('Không kết nối được, thử lại.');
-    if (fail) fail(e); else toast(e.message);
+    if (fail) fail(e); else toast(e.message, true);
   };
   script.src = API_URL + '?api=' + encodeURIComponent(fn) +
     '&args=' + encodeURIComponent(JSON.stringify(args || [])) +
@@ -3302,7 +3453,7 @@ function renderLoginGate(message) {
     var el = $(id);
     if (el) el.addEventListener('focus', function () {
       setTimeout(function () {
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
       }, 250);
     });
   });
@@ -3916,8 +4067,11 @@ function openPageInfo(key, title, lines) {
     'onclick="closePageInfo()">Đóng</button></div></div>';
   wrap.addEventListener('click', function (e) { if (e.target === wrap) closePageInfo(); });
   document.body.appendChild(wrap);
+  dlgOpen(wrap, { close: closePageInfo });
 }
-function closePageInfo() { var el = $('pageInfo'); if (el) el.remove(); }
+function closePageInfo() {
+  var el = $('pageInfo'); if (el) { dlgClosed(el); el.remove(); }
+}
 
 var PENCIL_ICON_HTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
   'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -4238,9 +4392,8 @@ function confirmLeaveDirty(onLeave) {
   if (old) old.remove();
   var box = document.createElement('div');
   box.className = 'sos-confirm leave-confirm';
-  box.setAttribute('role', 'alertdialog');
-  box.setAttribute('aria-label', 'Lưu trước khi thoát?');
-  box.innerHTML = '<div class="sos-confirm-box">' +
+  box.innerHTML = '<div class="sos-confirm-box" role="alertdialog" ' +
+    'aria-modal="true" aria-label="Lưu trước khi thoát?">' +
     '<div class="sos-confirm-title">Lưu trước khi thoát?</div>' +
     '<div class="sos-confirm-sub">Bạn có thay đổi chưa lưu.</div>' +
     '<div class="sos-confirm-btns">' +
@@ -4252,10 +4405,16 @@ function confirmLeaveDirty(onLeave) {
   var saveBtn = box.querySelector('.leave-save');
   var saving = false;
   /* Chạm ngoài bảng: ở lại form. */
-  box.onclick = function (e) { if (e.target === box && !saving) box.remove(); };
+  box.onclick = function (e) {
+    if (e.target === box && !saving) { dlgClosed(box); box.remove(); }
+  };
+  dlgOpen(box, { focus: ['.leave-save'], close: function () {
+    if (saving) { toast('Đang lưu…'); return; }
+    dlgClosed(box); box.remove();
+  } });
   noBtn.onclick = function () {
     if (saving) return;
-    box.remove(); discardDirtyForm();
+    dlgClosed(box); box.remove(); discardDirtyForm();
     leaveBypass = true;
     try { onLeave(); } finally { leaveBypass = false; }
   };
@@ -4272,7 +4431,7 @@ function confirmLeaveDirty(onLeave) {
         saveBtn.textContent = 'Lưu';
         return;
       }
-      box.remove(); discardDirtyForm();
+      dlgClosed(box); box.remove(); discardDirtyForm();
       leaveBypass = true;
       try { onLeave(); } finally { leaveBypass = false; }
     });
@@ -4313,8 +4472,8 @@ function goTab(tab) {
        màn con + trạng thái; không luân phiên xuống cuối trang */
     var sosList = document.getElementById('sosList');
     if (sosList && state.screen === 'sos')
-      sosList.scrollTo({ top: 0, behavior: 'smooth' });
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
+      sosList.scrollTo({ top: 0, behavior: scrollBehavior() });
+    else window.scrollTo({ top: 0, behavior: scrollBehavior() });
     return;
   }
   tabRestoreToken++;
@@ -4972,7 +5131,8 @@ function openPicker(title, options, current, onPick, opts) {
     ? (Array.isArray(current) ? current.slice() : []) : [];
   var wrap = document.createElement('div');
   wrap.className = 'picker'; wrap.id = 'picker';
-  wrap.innerHTML = '<div class="picker-box" role="dialog" aria-modal="true">' +
+  wrap.innerHTML = '<div class="picker-box" role="dialog" aria-modal="true" ' +
+    'aria-label="' + esc(title) + '">' +
     '<div class="picker-title">' + esc(title) + '</div>' +
     ((options.length > 8 || (opts && opts.search))
       ? '<input class="picker-search" type="search" placeholder="' +
@@ -4990,6 +5150,19 @@ function openPicker(title, options, current, onPick, opts) {
   document.body.appendChild(wrap);
   document.body.style.overflow = 'hidden';
   renderPickerList('');
+  /* v283 — focus nút chính: Xong/Áp dụng nếu có, không thì hàng đang
+     chọn, không nữa thì hàng đầu */
+  var rows = wrap.querySelectorAll('.picker-row'), selRow = null;
+  for (var i = 0; i < rows.length; i++) {
+    var ck = rows[i].querySelector('.picker-check');
+    if (ck && ck.textContent.trim() === '✓') { selRow = rows[i]; break; }
+  }
+  dlgOpen(wrap, { close: closePicker,
+    focus: ['.picker-done'] });
+  if (!wrap.querySelector('.picker-done') && (selRow || rows[0])) {
+    try { (selRow || rows[0]).focus({ preventScroll: true }); }
+    catch (e) { (selRow || rows[0]).focus(); }
+  }
 }
 function renderPickerList(q) {
   var el = $('pickerList'); if (!el) return;
@@ -5087,6 +5260,7 @@ function closePicker() {
   if (!el || !el.parentNode || el.classList.contains('closing')) return;
   /* v255 — đóng bảng chọn mờ/trượt xuống cùng nhịp mở, không biến
      mất đột ngột; mở bảng mới ngay thì bảng cũ gỡ tức thì ở openPicker */
+  dlgClosed(el);
   el.classList.add('closing');
   setTimeout(function () {
     if (el.parentNode) el.parentNode.removeChild(el);
@@ -6043,11 +6217,14 @@ function openPhotoViewer(img) {
   view.stage.addEventListener('pointercancel', photoViewerPointerUp);
   view.stage.addEventListener('wheel', photoViewerWheel, { passive: false });
   requestAnimationFrame(function () { wrap.classList.add('show'); });
+  dlgOpen(wrap, { prev: img, focus: ['#photoViewerClose'],
+    close: function () { closePhotoViewer(); } });
 }
 function closePhotoViewer(instant) {
   var view = photoViewer;
   if (!view) return;
   photoViewer = null;
+  dlgClosed(view.wrap);
   document.body.classList.remove('photo-viewer-open');
   var y = view.scrollY;
   var done = function () {
@@ -7109,7 +7286,8 @@ function confirmSosCai(id, value) {
   var miss5 = sosPayload(p).missing.filter(function (x, i, a) {
     return a.indexOf(x) === i;
   });
-  wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true">' +
+  wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true" ' +
+    'aria-label="' + (value ? 'Đã cài SOS?' : 'Bỏ đã cài SOS?') + '">' +
     '<div class="sos-confirm-title">' + (value ? 'Đã cài SOS?' : 'Bỏ đã cài SOS?') + '</div>' +
     (value && miss5.length ? '<div class="sos-missing">Thiếu: ' + esc(miss5.join(', ')) +
       ' — chưa hiện mã</div>' : '') +
@@ -7126,11 +7304,13 @@ function confirmSosCai(id, value) {
       (value ? 'Xác nhận đã cài' : 'Xác nhận chưa cài') + '</button></div></div>';
   wrap.addEventListener('click', function (e) { if (e.target === wrap) closeSosConfirm(); });
   document.body.appendChild(wrap);
+  dlgOpen(wrap, { close: function () { closeSosConfirm(); } });
 }
 function closeSosConfirm(force) {
   var el = $('sosConfirm'); if (!el) return true;
   var id = el.getAttribute('data-sos-id');
   if (!force && id && state.sosSaving[id]) { toast('Đang lưu…'); return false; }
+  dlgClosed(el);
   if (el.parentNode) el.parentNode.removeChild(el);
   return true;
 }
@@ -8206,11 +8386,13 @@ function openDeleteHouseholdConfirm() {
     if (e.target === wrap) closeDeleteHouseholdConfirm();
   });
   document.body.appendChild(wrap);
-  var yes = $('hhDelYes'); if (yes) yes.focus();
+  dlgOpen(wrap, { focus: ['#hhDelYes'],
+    close: function () { closeDeleteHouseholdConfirm(); } });
 }
 function closeDeleteHouseholdConfirm(force) {
   var el = $('hhDelConfirm'); if (!el) return true;
   if (!force && state.busy) { toast('Đang xoá…'); return false; }
+  dlgClosed(el);
   if (el.parentNode) el.parentNode.removeChild(el);
   return true;
 }
@@ -8499,7 +8681,7 @@ function openMoveMember(residentId) {
   state.hhMoveMqh = '';
   renderHouseholdDetail();
   var el = $('hhMoveBox');
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 }
 function moveMemberFormHtml(h) {
   var p = byId(state.hhMemberId);
@@ -9043,6 +9225,9 @@ function openMapOverlay(cfg) {
   mapPick = cfg;
   var wrap = document.createElement('div');
   wrap.className = 'map-overlay'; wrap.id = 'mapOverlay';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.setAttribute('aria-label', cfg.title || 'Bản đồ');
   wrap.innerHTML = '<div class="map-head">' +
     '<button type="button" onclick="closeMapOverlay()">Đóng</button>' +
     '<b>' + esc(cfg.title) + '</b>' +
@@ -9068,6 +9253,8 @@ function openMapOverlay(cfg) {
       '</svg></button>') + '</div></div>';
   document.body.appendChild(wrap);
   document.body.style.overflow = 'hidden';
+  dlgOpen(wrap, { focus: ['#mapConfirmBtn', '.map-head button'],
+    close: closeMapOverlay });
   bindMapGestures();
   renderMapTiles();
   initGeoapifyIfKey();
@@ -9163,6 +9350,7 @@ function bindGeoAutocomplete(cfg) {
 }
 function closeMapOverlay() {
   var el = $('mapOverlay');
+  if (el) dlgClosed(el);
   if (el && el.parentNode) el.parentNode.removeChild(el);
   document.body.style.overflow = '';
   mapPick = null;
@@ -9858,10 +10046,11 @@ function openWarnInfo() {
     if (e.target === wrap) closeWarnInfo();
   });
   document.body.appendChild(wrap);
+  dlgOpen(wrap, { close: closeWarnInfo });
 }
 function closeWarnInfo() {
   var el = $('warnInfo');
-  if (el) el.remove();
+  if (el) { dlgClosed(el); el.remove(); }
 }
 function renderWarnSettings() {
   header('Cảnh báo', "state.tab='settings';state.settingsSection='notify';state.screen='settingsSection';render()",
@@ -12607,6 +12796,7 @@ function jrUnlockScroll() {
 }
 function closeJrDetail() {
   var ov = $('jrOverlay'); if (!ov) { jrUnlockScroll(); return; }
+  dlgClosed(ov);
   ov.classList.remove('show');
   jrUnlockScroll();
   setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 290);
@@ -12675,7 +12865,8 @@ function openJrDetail(id) {
   var old = $('jrOverlay'); if (old) old.parentNode.removeChild(old);
   var ov = document.createElement('div');
   ov.id = 'jrOverlay'; ov.className = 'jr-overlay';
-  ov.innerHTML = '<div class="jr-sheet" role="dialog" aria-modal="true">' +
+  ov.innerHTML = '<div class="jr-sheet" role="dialog" aria-modal="true" ' +
+    'aria-label="' + esc(m.cat + (m.specific ? ' — ' + m.specific : '')) + '">' +
     '<div class="jr-sheet-top"><div style="flex:1;min-width:0">' +
     '<div class="jr-sheet-cat">' + esc(m.cat) + '</div>' +
     '<div class="jr-sheet-specific">' + esc(m.specific) + '</div></div>' +
@@ -12725,6 +12916,11 @@ function openJrDetail(id) {
   }, { passive: false });
   jrLockScroll();
   document.body.appendChild(ov);
+  dlgOpen(ov, { focus: ['.jr-act-yes', '.jr-act-plain', '.jr-close'],
+    close: function () {
+      if (state.recordBusy[d.id]) { toast('Đang xử lý…'); return; }
+      closeJrDetail();
+    } });
   requestAnimationFrame(function () {
     requestAnimationFrame(function () { ov.classList.add('show'); }); });
 }
@@ -12868,7 +13064,9 @@ function confirmUndoJournal(id) {
   closeJournalConfirm();
   var wrap = document.createElement('div');
   wrap.className = 'sos-confirm'; wrap.id = 'journalConfirm';
-  wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true">' +
+  wrap.setAttribute('data-record-id', e.id);
+  wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true" ' +
+    'aria-label="Hoàn tác thao tác này?">' +
     '<div class="sos-confirm-title">Hoàn tác thao tác này?</div>' +
     '<div class="sos-confirm-sub">' + esc(e.summary) + '<br>' +
     esc(shortTime(e.time)) + ' · ' + esc(e.actorName || e.actor) + '</div>' +
@@ -12881,10 +13079,18 @@ function confirmUndoJournal(id) {
     if (ev.target === wrap) closeJournalConfirm();
   });
   document.body.appendChild(wrap);
+  dlgOpen(wrap, { close: closeJournalConfirm });
 }
 function closeJournalConfirm() {
   var el = $('journalConfirm');
-  if (el && el.parentNode) el.parentNode.removeChild(el);
+  if (!el) return true;
+  var rid = el.getAttribute('data-record-id');
+  if (rid && state.recordBusy[rid]) {
+    toast('Đang hoàn tác…'); return false;
+  }
+  dlgClosed(el);
+  if (el.parentNode) el.parentNode.removeChild(el);
+  return true;
 }
 function undoJournalYes(btn, id) {
   if (state.recordBusy[id]) return;
