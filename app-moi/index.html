@@ -1569,6 +1569,9 @@ body.dark .addr-label{color:#AEAEB2}
   .pager-dock .pager{height:40px;border-radius:999px;padding:5px 6px 5px 14px}
   .pager-dock .pg{min-width:28px;height:28px;font-size:14px}
   .actions .btn{white-space:nowrap}
+  /* v216 — giao diện Kiểm tra bỏ icon Kiểm tra QR thừa trên thanh trên:
+     còn quay lại + chữ + Làm mới, nút Làm mới cao 40 bằng nút quay lại */
+  .float-search .test-reset-btn{height:40px;min-height:40px;padding:0 16px}
 </style>
 </head>
 <body>
@@ -1583,7 +1586,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '215-thanh-trang-co-dinh-so-tran';
+var VERSION = '216-bo-icon-test-trong-giao-dien-kiem-tra';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4084,7 +4087,6 @@ function renderSos() {
   var topBar = testMode
     ? '<div class="float-search sos-bar">' + backInSearchHtml('closeSosTest()') +
       '<span class="search" style="display:flex;align-items:center">Kiểm tra mã QR</span>' +
-      sosTestIconHtml() +
       '<button type="button" class="test-reset-btn" id="testReset" onclick="resetSosTest()">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>Làm mới</button></div>'
