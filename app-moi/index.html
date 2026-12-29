@@ -1418,7 +1418,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '208-bo-dai-mo';
+var VERSION = '209-an-nut-khi-thanh-trang';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2918,7 +2918,7 @@ function renderSearch(showAdd) {
     panelHtml() + '<div id="list"></div>';
   renderList();
 }
-function pagerHtml(total) {
+function pagerHtml(total, pos) {
   var pages = Math.max(1, Math.ceil(total / state.perPage));
   if (state.page > pages) state.page = pages;
   var from = (state.page - 1) * state.perPage + 1;
@@ -2939,7 +2939,7 @@ function pagerHtml(total) {
     }
     nums = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
   }
-  var html = '<div class="pager"><span class="pager-info">Trang ' + state.page + '/' + pages +
+  var html = '<div class="pager pager-' + (pos || 'bottom') + '"><span class="pager-info">Trang ' + state.page + '/' + pages +
     ' · ' + from + '–' + to + '/' + total + '</span><span class="pager-controls">' +
     '<button class="pg" ' + (state.page <= 1 ? 'disabled' : '') +
     ' onclick="goPage(' + (state.page - 1) + ')" aria-label="Trang trước">‹</button>';
@@ -2961,14 +2961,15 @@ function goPage(n) {
 function renderList() {
   var list = filteredResidents();
   var el = $('list'); if (!el) return;
-  if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; return; }
+  if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; toTopPagerCheck(); return; }
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.page > pages) state.page = pages;
   var start = (state.page - 1) * state.perPage;
-  el.innerHTML = (state.page > 1 ? pagerHtml(list.length) : '') +
+  el.innerHTML = (state.page > 1 ? pagerHtml(list.length, 'top') : '') +
     list.slice(start, start + state.perPage).map(function (p, i) {
       return personCard(p, start + i);
-    }).join('') + pagerHtml(list.length);
+    }).join('') + pagerHtml(list.length, 'bottom');
+  toTopPagerCheck();
 }
 function openDetail(id) { state.detailId = id; state.screen = 'detail'; render(); window.scrollTo(0, 0); }
 function detailGroups(p) {
@@ -4083,7 +4084,7 @@ var VNEID_SHORT = { giayKhaiSinh:'Khai sinh', giayPhepLaiXe:'Lái xe', dangKyXe:
 function renderVneidList() {
   var list = filteredResidents(state.vneidQuery);
   var el = $('vlist'); if (!el) return;
-  if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; return; }
+  if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; toTopPagerCheck(); return; }
   el.innerHTML = list.slice(0, state.vneidShown).map(function (p) {
     var meta = personMeta(p);
     return '<div class="card group-card vneid-card">' +
@@ -4285,13 +4286,13 @@ function goAccountPage() {
   state.screen = 'settingsSection'; state.settingsSection = 'account';
   render(); window.scrollTo(0, 0);
 }
-function hhPagerHtml(total) {
+function hhPagerHtml(total, pos) {
   var pages = Math.max(1, Math.ceil(total / state.perPage));
   if (pages < 2) return '';
   var page = Math.min(state.hhPage, pages);
   var from = (page - 1) * state.perPage + 1;
   var to = Math.min(total, page * state.perPage);
-  return '<div class="pager"><span class="pager-info">Trang ' + page + '/' + pages +
+  return '<div class="pager pager-' + (pos || 'bottom') + '"><span class="pager-info">Trang ' + page + '/' + pages +
     ' · ' + from + '–' + to + '/' + total + '</span><span class="pager-controls">' +
     '<button class="pg" ' + (page <= 1 ? 'disabled' : '') +
     ' onclick="goHouseholdPage(' + (page - 1) + ')" aria-label="Trang trước">‹</button>' +
@@ -4303,14 +4304,15 @@ function hhPagerHtml(total) {
 function renderHouseholdList() {
   var el = $('hhList'); if (!el) return;
   var list = filteredHouseholds();
-  if (!list.length) { el.innerHTML = '<div class="empty">Không có hộ nào</div>'; return; }
+  if (!list.length) { el.innerHTML = '<div class="empty">Không có hộ nào</div>'; toTopPagerCheck(); return; }
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.hhPage > pages) state.hhPage = pages;
   var start = (state.hhPage - 1) * state.perPage;
-  el.innerHTML = (state.hhPage > 1 ? hhPagerHtml(list.length) : '') +
+  el.innerHTML = (state.hhPage > 1 ? hhPagerHtml(list.length, 'top') : '') +
     list.slice(start, start + state.perPage).map(function (h, i) {
       return householdCard(h, start + i);
-    }).join('') + hhPagerHtml(list.length);
+    }).join('') + hhPagerHtml(list.length, 'bottom');
+  toTopPagerCheck();
 }
 function goHouseholdPage(n) {
   state.hhPage = n; renderHouseholdList();
@@ -6487,8 +6489,27 @@ document.addEventListener('touchend', function (e) {
   }
 }, { passive: true });
 
-/* Nút về đầu trang: cuối trang hiện, cuộn lên hiện, cuộn xuống ẩn, mượt */
+/* Nút về đầu trang: cuộn lên hiện, cuộn xuống ẩn, mượt.
+   Mẫu C: thanh trang dưới chạm vùng nút thì nút tự ẩn để thanh trang
+   hiện trọn bấm được; cuộn lên khỏi vùng nút thì hiện lại như cũ. */
 var toTopLastY = 0, toTopTarget = null;
+function pagerTouchesToTop() {
+  var pager = document.querySelector('#main .pager-bottom');
+  var btn = $('toTop');
+  if (!pager || !btn) return false;
+  var pr = pager.getBoundingClientRect();
+  var br = btn.getBoundingClientRect();
+  /* Vùng nút gồm hộp nút (kể cả khi đang ẩn thu nhỏ) nới 8px mỗi phía;
+     thanh trang chạm vùng này là nút ẩn, chưa kịp che số trang. */
+  return pr.bottom > br.top - 8 && pr.top < br.bottom + 8 &&
+    pr.right > br.left - 8 && pr.left < br.right + 8;
+}
+function toTopPagerCheck() {
+  requestAnimationFrame(function () {
+    var btn = $('toTop');
+    if (btn && pagerTouchesToTop()) btn.classList.remove('show');
+  });
+}
 function toTopUpdate(y, target) {
   var btn = $('toTop'); if (!btn) return;
   if (document.getElementById('sosTestScroll')) {
@@ -6496,6 +6517,10 @@ function toTopUpdate(y, target) {
     toTopLastY = y; toTopTarget = target; return;
   }
   btn.classList.remove('test-hidden');
+  if (!target && pagerTouchesToTop()) {
+    btn.classList.remove('show');
+    toTopLastY = y; toTopTarget = target; return;
+  }
   var max = target
     ? target.scrollHeight - target.clientHeight
     : document.documentElement.scrollHeight - window.innerHeight;
