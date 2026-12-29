@@ -1245,7 +1245,7 @@ body.dark .addr-label{color:#AEAEB2}
   .sos-row .sos-age{flex:none;font-size:14px;color:#6D6D72;white-space:nowrap}
   body.dark .sos-row .sos-age{color:#AEAEB2}
   .sos-row .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sos-confirm-no{background:rgba(120,120,128,.16);color:#1C1C1E}
+  .sos-confirm-no{background:rgba(120,120,128,.16);color:#1C1C1E;white-space:nowrap}
   body.dark .sos-confirm-no{background:rgba(120,120,128,.30);color:#F2F2F7}
   .sos-confirm-row .k{flex-basis:118px}
   /* v201e — khoảng trống trên/dưới mục cân nhau */
@@ -1650,6 +1650,36 @@ body.dark .addr-label{color:#AEAEB2}
   body.dark .jr-detail .jr-line{border-top-color:rgba(255,255,255,.14)}
   .jr-detail .jr-reason{color:#6D6D72}
   body.dark .jr-detail .jr-reason{color:#AEAEB2}
+  /* v232 — thẻ Nhật ký/Phiếu/Thông báo phân tầng: loại thao tác (chip)
+     + nội dung/cư dân (đậm) + người thao tác (avatar + đậm), thời gian
+     ngắn gọn góc phải; chỉ chữ đậm/màu trung tính, không màu mè */
+  .jr-row.jr-block{display:block}
+  .jr-card .jr-row + .jr-row{border-top:.5px solid rgba(60,60,67,.18)}
+  body.dark .jr-card .jr-row + .jr-row{border-top-color:rgba(255,255,255,.16)}
+  .jr-top{display:flex;align-items:center;gap:6px 8px;min-width:0;flex-wrap:wrap}
+  .jr-kind{display:inline-block;max-width:100%;font-size:13px;font-weight:700;
+    line-height:1.3;border-radius:999px;padding:2px 10px;overflow-wrap:anywhere;
+    background:rgba(120,120,128,.16);color:#1C1C1E;white-space:nowrap}
+  body.dark .jr-kind{background:rgba(120,120,128,.34);color:#FFFFFF}
+  .jr-top .jr-badge{margin-left:0;white-space:nowrap}
+  .jr-when{margin-left:auto;flex:none;font-size:13px;color:#6D6D72;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  body.dark .jr-when{color:#AEAEB2}
+  .jr-target{display:block;font-size:16.5px;font-weight:600;line-height:1.35;
+    margin-top:5px;overflow-wrap:anywhere}
+  .jr-who{display:flex;align-items:center;gap:7px;margin-top:5px;min-width:0;
+    font-size:14.5px;color:#6D6D72;line-height:1.35;overflow-wrap:anywhere}
+  body.dark .jr-who{color:#AEAEB2}
+  .jr-who b{color:#1C1C1E;font-weight:600}
+  body.dark .jr-who b{color:#FFFFFF}
+  .jr-avatar{flex:none;width:22px;height:22px;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;background:rgba(120,120,128,.22);color:#3A3A3C}
+  body.dark .jr-avatar{background:rgba(120,120,128,.4);color:#E5E5EA}
+  .jr-sub{font-size:14.5px;color:#6D6D72;margin-top:3px;line-height:1.4;
+    overflow-wrap:anywhere}
+  body.dark .jr-sub{color:#AEAEB2}
+  .jr-name{font-size:16.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 </style>
 
 <style>
@@ -1737,7 +1767,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '231-load-lien-chu-ky';
+var VERSION = '232-nhat-ky-phan-tang';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3415,8 +3445,8 @@ function panelHtml() {
       var ageOn = state.sort === 'ageAsc' || state.sort === 'ageDesc';
       return '<div class="card group-card panel-card">' +
         panelRow('Tên', state.sort === 'nameDesc' ? 'Z→A' : 'A→Z', nameOn, 'toggleSortName()') +
-        panelRow('Tuổi', state.sort === 'ageDesc' ? 'Già → trẻ' : 'Trẻ → già', ageOn, 'toggleSortAge()') +
-        panelRow('Theo hộ', state.sort === 'householdAgeAsc' ? 'Trẻ → già' : 'Già → trẻ', state.sort.indexOf('household') === 0, 'toggleSortHousehold()') +
+        panelRow('Tuổi', state.sort === 'ageDesc' ? 'Già → Trẻ' : 'Trẻ → Già', ageOn, 'toggleSortAge()') +
+        panelRow('Theo hộ', state.sort === 'householdAgeAsc' ? 'Trẻ → Già' : 'Già → Trẻ', state.sort.indexOf('household') === 0, 'toggleSortHousehold()') +
         '</div>';
     }
     var cur = state.listSort[ctx] || '';
@@ -3487,6 +3517,9 @@ function renderSearch() {
   renderList();
 }
 function pagerHtmlFor(total, pos, page, goFn) {
+  /* Quy tắc v232: quá 100 bản ghi (sau lọc) mới hiện thanh trang;
+     từ 100 trở xuống ẩn hẳn, kể cả Trang 1/1 — áp mọi danh sách. */
+  if (!total || total <= state.perPage) return '';
   var pages = Math.max(1, Math.ceil(total / state.perPage));
   page = Math.min(Math.max(1, page || 1), pages);
   var maxNums = window.innerWidth >= 700 ? 9 : 3;
@@ -3523,8 +3556,8 @@ function pagerHtmlFor(total, pos, page, goFn) {
 function pagerHtml(total, pos) {
   return pagerHtmlFor(total, pos, state.page, 'goPage');
 }
-/* Thanh trang thẻ riêng cố định trên menu dưới, luôn hiển thị ở danh
-   sách có phân trang (kể cả 1 trang); màn khác ẩn. */
+/* Thanh trang thẻ riêng cố định trên menu dưới; chỉ hiện khi danh sách
+   quá 100 bản ghi (pagerHtmlFor trả rỗng khi từ 100 trở xuống). */
 function setPagerDock(html, narrow) {
   var dock = $('pagerDock'); if (!dock) return;
   dock.innerHTML = html || '';
@@ -3540,7 +3573,7 @@ function renderList() {
   var list = filteredResidents();
   var el = $('list'); if (!el) return;
   setPagerDock('');
-  document.body.classList.toggle('has-inline-pager', !!list.length);
+  document.body.classList.toggle('has-inline-pager', list.length > state.perPage);
   if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; toTopPagerCheck(); return; }
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.page > pages) state.page = pages;
@@ -4258,8 +4291,8 @@ function renderCleaningList(groups) {
     items.slice(start, start + state.perPage).map(function (it) {
       var cls = it.p.gioiTinh === 'Nam' ? ' name-nam'
         : (it.p.gioiTinh === 'Nữ' ? ' name-nu' : '');
-      return '<div class="jr-row" style="cursor:pointer" onclick="openCleanPerson(\'' +
-        esc(it.p.id) + '\')"><div class="jr-top"><span class="jr-action' + cls +
+      return '<div class="jr-row jr-block" style="cursor:pointer" onclick="openCleanPerson(\'' +
+        esc(it.p.id) + '\')"><div class="jr-top"><span class="jr-name' + cls +
         '">' + esc(it.p.hoTen) + '</span>' +
         '<span class="tk-status tk-wait">' + esc(it.group) + '</span>' +
         lockBadgeHtml(lockOfResident(it.p.id)) + '</div>' +
@@ -5217,7 +5250,7 @@ function renderHouseholdList() {
   var el = $('hhList'); if (!el) return;
   var list = filteredHouseholds();
   setPagerDock('');
-  document.body.classList.toggle('has-inline-pager', !!list.length);
+  document.body.classList.toggle('has-inline-pager', list.length > state.perPage);
   if (!list.length) { el.innerHTML = '<div class="empty">Không có hộ nào</div>'; toTopPagerCheck(); return; }
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.hhPage > pages) state.hhPage = pages;
@@ -7819,7 +7852,7 @@ function renderJournal() {
       sortFilterIcons('journal', !!state.journalFilter) + '</div>' + panelHtml()
     : '<div class="float-search"><input class="search" type="search" placeholder="Tìm kiếm..." value="' +
       esc(state.notifQuery) +
-      '" oninput="state.notifQuery=this.value;renderJournalList()"></div>';
+      '" oninput="state.notifQuery=this.value;state.journalPage=1;renderJournalList()"></div>';
   $('main').innerHTML = search + journalSegHtml() +
     '<div id="journalList"></div>';
   renderJournalList();
@@ -7831,6 +7864,39 @@ function ticketStatusClass(st) {
   if (st === 'Đã phê duyệt') return 'tk-ok';
   if (st === 'Từ chối' || st === 'Đã hoàn tác') return 'tk-bad';
   return '';
+}
+/* Thời gian ngắn gọn HH:mm•dd/mm/yyyy (Asia/Ho_Chi_Minh). Nhận mọi dạng
+   đã lưu: 'HH:mm•dd/mm/yyyy', 'dd/mm/yyyy HH:mm:ss', ISO, và chuỗi thô
+   kiểu 'Wed Dec 30 2026 01:03:25 GMT+0700 (Giờ Đông Dương)' do Sheet
+   tự đổi ô ngày khi đọc lại. Không đổi dữ liệu cũ, chỉ hiển thị. */
+function shortTime(v) {
+  var s = text(v); if (!s) return '';
+  var m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?•(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return pad2(m[1]) + ':' + m[2] + '•' + pad2(m[3]) + '/' + pad2(m[4]) + '/' + m[5];
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})/);
+  if (m) return pad2(m[4]) + ':' + m[5] + '•' + pad2(m[1]) + '/' + pad2(m[2]) + '/' + m[3];
+  var d = new Date(s);
+  if (isNaN(d.getTime())) return s;
+  try {
+    var parts = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh',
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(d).forEach(function (x) { parts[x.type] = x.value; });
+    return parts.hour + ':' + parts.minute + '•' + parts.day + '/' +
+      parts.month + '/' + parts.year;
+  } catch (e) {
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '•' +
+      pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+}
+function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
+function jrWhoHtml(name, extra) {
+  var n = text(name);
+  var ini = n ? n.replace(/[^A-Za-zÀ-ỹ0-9]/g, '').slice(0, 1).toUpperCase() : '?';
+  return '<span class="jr-who"><span class="jr-avatar">' + esc(ini) + '</span>' +
+    '<span><b>' + esc(n || 'Chưa đăng nhập') + '</b>' +
+    (extra ? ' · ' + esc(extra) : '') + '</span></span>';
 }
 function ticketRowHtml(t) {
   var open = state.ticketOpenId === t.id;
@@ -7850,14 +7916,14 @@ function ticketRowHtml(t) {
       actions = '<div class="tk-actions">' +
         '<button class="btn btn-light" style="color:#C62828" onclick="doTicketAction(\'' + t.id + '\',\'cancel\')">Huỷ phiếu</button></div>';
   }
-  return '<div class="jr-row" style="cursor:pointer" onclick="state.ticketOpenId=' +
+  return '<div class="jr-row jr-block" style="cursor:pointer" onclick="state.ticketOpenId=' +
     (open ? 'null' : '\'' + t.id + '\'') + ';renderJournalList()">' +
-    '<div class="jr-top"><span class="jr-action">' + esc(t.label) +
-    (t.target ? ' · ' + esc(t.target) : '') + '</span>' +
+    '<div class="jr-top"><span class="jr-kind">' + esc(t.label) + '</span>' +
     '<span class="tk-status ' + ticketStatusClass(t.status) + '">' +
-    esc(t.status) + '</span></div>' +
-    '<div class="jr-sub">' + esc(t.id) + ' · ' + esc(t.time) + ' · ' +
-    esc(t.actor) + (t.area ? ' · ' + esc(t.area) : '') + '</div>' +
+    esc(t.status) + '</span>' +
+    '<span class="jr-when">' + esc(shortTime(t.time)) + '</span></div>' +
+    (t.target ? '<span class="jr-target">' + esc(t.target) + '</span>' : '') +
+    jrWhoHtml(t.actor, [t.area, t.id].filter(Boolean).join(' · ')) +
     (open
       ? '<div class="jr-detail">' +
         text(t.details).split('\n').map(function (l) {
@@ -7866,7 +7932,7 @@ function ticketRowHtml(t) {
           (t.status === 'Từ chối' ? 'Từ chối' : t.status === 'Đã hoàn tác'
             ? 'Hoàn tác' : t.status === 'Đã huỷ' ? 'Huỷ' : 'Phê duyệt') +
           ' bởi ' + esc(t.decidedBy) +
-          (t.decidedAt ? ' · ' + esc(t.decidedAt) : '') + '</div>' : '') +
+          (t.decidedAt ? ' · ' + esc(shortTime(t.decidedAt)) : '') + '</div>' : '') +
         (t.reason ? '<div class="jr-line jr-reason">Lý do: ' +
           esc(t.reason) + '</div>' : '') +
         (busy ? '<div class="jr-line">Đang xử lý…</div>' : actions) +
@@ -7899,15 +7965,14 @@ function doTicketAction(id, action) {
   });
 }
 function notifRowHtml(n) {
-  return '<div class="jr-row" style="cursor:pointer" onclick="openNotification(\'' +
+  return '<div class="jr-row jr-block" style="cursor:pointer" onclick="openNotification(\'' +
     n.id + '\')"><div class="jr-top">' +
     (n.read ? '' : '<span class="notif-dot"></span>') +
-    '<span class="jr-action' + (n.read ? '' : ' notif-unread') + '">' +
-    esc(n.title) + '</span></div>' +
-    '<div class="jr-sub">' + esc(n.body) + '</div>' +
-    '<div class="jr-sub">' + esc(n.time) +
-    (n.from ? ' · ' + esc(n.from) : '') +
-    (n.area ? ' · ' + esc(n.area) : '') + '</div></div>';
+    '<span class="jr-target' + (n.read ? '' : ' notif-unread') +
+    '" style="margin-top:0">' + esc(n.title) + '</span>' +
+    '<span class="jr-when">' + esc(shortTime(n.time)) + '</span></div>' +
+    (n.body ? '<div class="jr-sub">' + esc(n.body) + '</div>' : '') +
+    (n.from || n.area ? jrWhoHtml(n.from, n.area) : '') + '</div>';
 }
 function openNotification(id) {
   var n = state.notifications.filter(function (x) { return x.id === id; })[0];
@@ -7950,18 +8015,24 @@ function journalRowHtml(e, idx) {
       }).join('') +
       (undone
         ? '<div class="jr-line jr-reason">Đã hoàn tác bởi ' + esc(e.undoneBy) +
-          (e.undoneAt ? ' · ' + esc(e.undoneAt) : '') + '</div>'
+          (e.undoneAt ? ' · ' + esc(shortTime(e.undoneAt)) : '') + '</div>'
         : (!e.undoable && e.undoReason
           ? '<div class="jr-line jr-reason">' + esc(e.undoReason) + '</div>' : '')) +
       '</div>';
   }
+  var content = text(e.summary);
+  if (e.action && content.indexOf(e.action + ': ') === 0)
+    content = content.slice(e.action.length + 2);
+  if (!content || content === e.action) content = text(e.target);
   var main = '<button type="button" class="jr-row" ' +
     'onclick="toggleJournalDetail(\'' + esc(e.id) + '\')">' +
     '<span class="stt">' + idx + '</span><span class="jr-main">' +
-    '<span class="jr-title">' + esc(e.summary || e.action) + badge + '</span>' +
-    '<span class="jr-meta" style="display:block">' +
-    esc([e.time, e.actor, e.group].filter(Boolean).join(' · ')) +
-    '</span></span></button>' + detail;
+    '<span class="jr-top"><span class="jr-kind">' +
+    esc(e.action || e.group || 'Thao tác') + '</span>' + badge +
+    '<span class="jr-when">' + esc(shortTime(e.time)) + '</span></span>' +
+    (content ? '<span class="jr-target">' + esc(content) + '</span>' : '') +
+    jrWhoHtml(e.actor, e.group) +
+    '</span></button>' + detail;
   if (!canSwipe) return '<div class="jr-swipe">' + main + '</div>';
   return '<div class="jr-swipe" data-jr-swipe="' + esc(e.id) + '" ' +
     'onpointerdown="jrSwipeDown(event,\'' + esc(e.id) + '\')">' +
@@ -7988,18 +8059,28 @@ function renderJournalList() {
       ? '<div class="actions" style="margin-bottom:12px">' +
         '<button class="btn btn-light" onclick="doMarkAllRead()">Đánh dấu tất cả đã đọc</button></div>'
       : '';
+    var tPages = Math.max(1, Math.ceil(items.length / state.perPage));
+    if (state.journalPage > tPages) state.journalPage = tPages;
+    var tStart = (state.journalPage - 1) * state.perPage;
+    var tPager = function (pos) {
+      return pagerHtmlFor(items.length, pos, state.journalPage, 'goJournalPage');
+    };
+    document.body.classList.toggle('has-inline-pager',
+      items.length > state.perPage);
     el.innerHTML = markAll + (items.length
-      ? '<div class="card jr-card">' + items.slice(0, 200).map(function (x) {
+      ? (state.journalPage > 1 ? tPager('top') : '') +
+        '<div class="card jr-card">' +
+        items.slice(tStart, tStart + state.perPage).map(function (x) {
           return state.journalMode === 'tickets'
             ? ticketRowHtml(x) : notifRowHtml(x);
-        }).join('') + '</div>'
+        }).join('') + '</div>' + tPager('bottom')
       : '<div class="empty">' + (state.journalMode === 'tickets'
           ? 'Chưa có phiếu thay đổi nào.'
           : 'Chưa có thông báo nào.') + '</div>');
     toTopPagerCheck();
     return;
   }
-  document.body.classList.toggle('has-inline-pager', true);
+  document.body.classList.toggle('has-inline-pager', false);
   if (state.journalLoading && !state.journalLoaded) {
     el.innerHTML = '<div class="empty">Đang tải nhật ký…</div>';
     return;
@@ -8010,6 +8091,8 @@ function renderJournalList() {
     return;
   }
   var list = journalVisible();
+  document.body.classList.toggle('has-inline-pager',
+    list.length > state.perPage);
   if (!list.length) {
     el.innerHTML = '<div class="empty">' +
       (state.journal.length
@@ -8122,7 +8205,7 @@ function confirmUndoJournal(id) {
   wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true">' +
     '<div class="sos-confirm-title">Hoàn tác thao tác này?</div>' +
     '<div class="sos-confirm-sub">' + esc(e.summary) + '<br>' +
-    esc(e.time) + ' · ' + esc(e.actor) + '</div>' +
+    esc(shortTime(e.time)) + ' · ' + esc(e.actor) + '</div>' +
     '<div class="warn" id="journalWarn"></div>' +
     '<div class="sos-confirm-btns">' +
     '<button type="button" class="sos-confirm-no" onclick="closeJournalConfirm()">Huỷ</button>' +
