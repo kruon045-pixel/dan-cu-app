@@ -1912,7 +1912,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '239-chi-tiet-ho-canh-bao-truong';
+var VERSION = '240-xac-nhan-chua-cai';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4993,7 +4993,7 @@ function confirmSosCai(id, value) {
       (value ? 'Chưa' : 'Giữ Đã cài') + '</button>' +
     '<button type="button" class="sos-confirm-yes" onclick="confirmSosCaiYes(this,\'' +
       esc(p.id) + '\',' + (value ? 'true' : 'false') + ')">' +
-      (value ? 'Xác nhận đã cài' : 'Xác nhận bỏ') + '</button></div></div>';
+      (value ? 'Xác nhận đã cài' : 'Xác nhận chưa cài') + '</button></div></div>';
   wrap.addEventListener('click', function (e) { if (e.target === wrap) closeSosConfirm(); });
   document.body.appendChild(wrap);
 }
@@ -5027,7 +5027,7 @@ function saveSosCai(btn, id, value) {
       : (value ? 'Đã cài.' : 'Đã bỏ Đã cài.'));
   }, function (e) {
     delete state.sosSaving[id];
-    if (btn) { btn.disabled = false; btn.textContent = value ? 'Xác nhận đã cài' : 'Xác nhận bỏ'; }
+    if (btn) { btn.disabled = false; btn.textContent = value ? 'Xác nhận đã cài' : 'Xác nhận chưa cài'; }
     var no = document.querySelector('.sos-confirm-no'); if (no) no.disabled = false;
     toast('Không lưu được Đã cài: ' + (e.message || 'lỗi không rõ'));
   });
