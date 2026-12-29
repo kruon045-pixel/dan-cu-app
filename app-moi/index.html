@@ -1420,6 +1420,23 @@ body.dark .addr-label{color:#AEAEB2}
   body.dark .warn-seg-icon.red{color:#FF6961}
   .warn-seg[data-level="yellow"] button[data-lv="yellow"] .warn-seg-icon,
   .warn-seg[data-level="red"] button[data-lv="red"] .warn-seg-icon{color:#FFFFFF}
+  /* v211 — đồng bộ màu icon thanh tìm kiếm, lấy Lọc làm mẫu:
+     nét đen/trung tính đậm, vòng tròn trắng sáng/đen tối, viền như Lọc */
+  .float-search .icon-btn,.float-search .back-in,.float-search .add-round,
+  .float-search .test-reset-btn{
+    background:#FFFFFF;color:#111111;border:1px solid rgba(60,60,67,.22);
+    box-shadow:inset 0 1px 0 #FFFFFF,0 2px 8px rgba(0,0,0,.06)}
+  body.dark .float-search .icon-btn,body.dark .float-search .back-in,
+  body.dark .float-search .add-round,body.dark .float-search .test-reset-btn{
+    background:#000000;color:#F2F2F7;border-color:rgba(255,255,255,.24);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.4)}
+  .float-search .icon-btn svg,.float-search .back-in svg{stroke-width:2.1}
+  .float-search .icon-btn.on,.float-search .sos-test-icon.on{
+    background:#EDEDF0;color:#111111;border-color:rgba(60,60,67,.38);
+    box-shadow:inset 0 0 0 1px rgba(60,60,67,.18),0 2px 8px rgba(0,0,0,.06)}
+  body.dark .float-search .icon-btn.on,body.dark .float-search .sos-test-icon.on{
+    background:#3A3A3C;color:#F2F2F7;border-color:rgba(255,255,255,.38);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 2px 8px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -1433,7 +1450,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '210-sos-icon-thanh-tim-kiem';
+var VERSION = '211-ten-chinh-mau-gioi-tinh';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2475,11 +2492,10 @@ function personCard(p, idx, onclickFn) {
     (p.canXacMinh ? '<span class="verify-badge">Cần xác minh</span>' : '') +
     '<span class="meta" style="display:block">' + esc(meta) + '</span>' +
     '</span></span>' +
-    '<span class="line" style="display:block">Hộ gia đình: <b class="' +
-      genderNameCls((householdHead(householdById(p.hoId)) || {}).gioiTinh ||
-        (text(p.mqhChuHo) === 'Chủ hộ' ? p.gioiTinh : '')).trim() + '">' +
-      esc(dash(p.tenChuHo)) + '</b></span>' +
-    '<span class="line" style="display:block">Thường trú: ' + esc(dash(addr)) + '</span>' +
+    '<span class="line" style="display:block">Hộ gia đình:' +
+      (text(p.tenChuHo) ? ' ' + esc(p.tenChuHo) : '') + '</span>' +
+    '<span class="line" style="display:block">Thường trú:' +
+      (addr ? ' ' + esc(addr) : '') + '</span>' +
     '</button>';
 }
 
@@ -3020,7 +3036,7 @@ function detailGroups(p) {
   g = group('Hộ khẩu');
   add(g, 'soHoKhau', 'Số hộ khẩu', p.soHoKhau);
   if (shownField('tenChuHo'))
-    g.rows.push(['Tên chủ hộ', p.tenChuHo, 'tenChuHo', headNameHtmlForPerson(p)]);
+    g.rows.push(['Tên chủ hộ', p.tenChuHo, 'tenChuHo']);
   add(g, 'mqhChuHo', 'Quan hệ với chủ hộ', p.mqhChuHo);
   g = group('Gia đình');
   add(g, 'hoTenCha', 'Họ và tên cha', p.hoTenCha);
@@ -3786,9 +3802,7 @@ function confirmSosCai(id) {
   var info = [['Họ và tên', p.hoTen, nameCls], ['Số căn cước', cccdText(p.cccd)],
     ['Giới tính', p.gioiTinh], ['Ngày sinh', dob],
     [addrInfo.label, addrInfo.value],
-    ['Hộ gia đình', p.tenChuHo, genderNameCls(
-      (householdHead(householdById(p.hoId)) || {}).gioiTinh ||
-      (text(p.mqhChuHo) === 'Chủ hộ' ? p.gioiTinh : ''))]];
+    ['Hộ gia đình', p.tenChuHo]];
   var miss5 = sosPayload(p).missing.filter(function (x, i, a) {
     return a.indexOf(x) === i;
   });
@@ -3843,11 +3857,9 @@ function sosListHtml() {
     var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
     var on = p.id === state.sosId && state.sosOpen;
     var addr = joinedAddr(p, 'ThuongTru');
-    var detail = '<span class="line">Hộ gia đình: <b class="' +
-        genderNameCls((householdHead(householdById(p.hoId)) || {}).gioiTinh ||
-          (text(p.mqhChuHo) === 'Chủ hộ' ? p.gioiTinh : '')).trim() + '">' +
-        esc(dash(p.tenChuHo)) + '</b></span>' +
-      '<span class="line">Thường trú: ' + esc(dash(addr)) + '</span>';
+    var detail = '<span class="line">Hộ gia đình:' +
+        (text(p.tenChuHo) ? ' ' + esc(p.tenChuHo) : '') + '</span>' +
+      '<span class="line">Thường trú:' + (addr ? ' ' + esc(addr) : '') + '</span>';
     var cai = !!p.sosDaCai;
     return '<div class="sos-row' + (on ? ' on' : '') +
       '" data-id="' + esc(p.id) + '">' +
@@ -4173,14 +4185,6 @@ function headNameHtml(h) {
   return '<span class="' + genderNameCls(head && head.gioiTinh).trim() + '">' +
     esc(h && h.tenChuHo ? h.tenChuHo : 'Chưa có chủ hộ') + '</span>';
 }
-function headNameHtmlForPerson(p) {
-  var h = p && p.hoId ? householdById(p.hoId) : null;
-  var head = householdHead(h);
-  var g = head ? head.gioiTinh
-    : (p && text(p.mqhChuHo) === 'Chủ hộ' ? p.gioiTinh : '');
-  return '<span class="' + genderNameCls(g).trim() + '">' +
-    esc(dash(p && p.tenChuHo)) + '</span>';
-}
 function householdThuongTru(h) {
   var head = householdHead(h);
   var addr = head ? joinedAddr(head, 'ThuongTru') : '';
@@ -4275,8 +4279,8 @@ function householdCard(h, idx) {
     esc(h.tenChuHo || 'Chưa có chủ hộ') + '</span>' +
     '<span class="meta" style="display:block">Số hộ khẩu: ' + esc(h.soHoKhau) +
     ' · ' + h.memberCount + ' nhân khẩu</span></span></span>' +
-    '<span class="line" style="display:block">Thường trú: ' +
-    esc(dash(householdThuongTru(h))) + '</span>' +
+    '<span class="line" style="display:block">Thường trú:' +
+    (householdThuongTru(h) ? ' ' + esc(householdThuongTru(h)) : '') + '</span>' +
     (warn ? '<span class="line hh-warn-line' + (warnLv === 'red' ? ' red' : '') + '" style="display:block">⚠ ' +
       esc(warnTexts.join('; ')) + '</span>' : '') +
     '</button>';
@@ -4531,7 +4535,7 @@ function renderHouseholdDetail() {
     '<div class="detail-row"><div class="detail-label">Số hộ khẩu</div>' +
     '<div class="detail-value">' + esc(h.soHoKhau) + '</div></div>' +
     '<div class="detail-row"><div class="detail-label">Chủ hộ</div>' +
-    '<div class="detail-value">' + headNameHtml(h) + '</div></div>' +
+    '<div class="detail-value">' + esc(h.tenChuHo || 'Chưa có chủ hộ') + '</div></div>' +
     '<div class="detail-row"><div class="detail-label">Thường trú</div>' +
     '<div class="detail-value">' + esc(dash(householdThuongTru(h))) + '</div></div>' +
     '<div class="detail-row"><div class="detail-label">Nhân khẩu</div>' +
