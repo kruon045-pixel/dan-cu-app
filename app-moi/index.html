@@ -2525,6 +2525,111 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
   .warn-info-lines p{margin:0 0 8px}
   .warn-info-lines p:last-child{margin-bottom:0}
 
+  /* v258 — ẩn thanh tìm kiếm + menu mượt như hiện: cùng một nhịp
+     transform 360ms, không mờ opacity làm cảm giác biến mất đột ngột;
+     SOS thu tại chỗ cùng nhịp, chỉ transform/opacity/height của thanh */
+  .float-search{will-change:transform;backface-visibility:hidden;
+    transition:transform 360ms cubic-bezier(.22,.61,.36,1),
+      background-color 200ms ease,border-color 200ms ease,
+      box-shadow 200ms ease}
+  /* SOS: không thu height/padding/margin (reflow 100 hàng mỗi khung
+     gây giật trên máy thật) — thanh trượt lên + danh sách trượt lên
+     đúng 62px bằng transform thuần, cùng nhịp 360ms với menu */
+  .sos-list-shell{position:relative}
+  .sos-wrap .float-search{position:relative;z-index:3;
+    will-change:transform,opacity;
+    transition:transform 360ms cubic-bezier(.22,.61,.36,1),
+      opacity 260ms ease,background-color 200ms ease,
+      border-color 200ms ease,box-shadow 200ms ease}
+  .sos-wrap .float-search.search-collapsed{height:54px;padding:6px;
+    margin:0 1px;transform:translateY(-70px);opacity:0;
+    border-width:1px;box-shadow:none;pointer-events:none}
+  .sos-list-scroll{will-change:transform;
+    transition:transform 360ms cubic-bezier(.22,.61,.36,1),
+      height 0s linear 360ms}
+  .sos-list-shell.search-collapsed .sos-list-scroll{flex:none;
+    height:calc(100% + 8px);transform:translateY(-62px);
+    transition:transform 360ms cubic-bezier(.22,.61,.36,1),
+      height 0s linear 0s}
+  @media (prefers-reduced-motion:reduce){
+    .sos-list-scroll{transition:none}}
+  nav{will-change:transform;backface-visibility:hidden;
+    transition:transform 360ms cubic-bezier(.22,.61,.36,1)}
+  nav.nav-hidden,body.kb-open nav{opacity:1}
+  @media (prefers-reduced-motion:reduce){
+    .float-search,.sos-wrap .float-search,nav{transition:none}}
+  /* v258 — Quản lý: Nhân khẩu | + | Hộ khẩu, + ở giữa thanh chọn */
+  .manage-seg{display:grid;grid-template-columns:1fr 46px 1fr;align-items:stretch}
+  .manage-seg>button{min-width:0}
+  .manage-seg .manage-add{width:46px;height:100%;min-height:40px;
+    border-radius:999px;font-size:24px;line-height:1;font-weight:500;
+    display:flex;align-items:center;justify-content:center;color:#111111;
+    -webkit-tap-highlight-color:transparent}
+  body.dark .manage-seg .manage-add{color:#F2F2F7}
+  .manage-seg .manage-add:active{transform:scale(.92)}
+  .manage-seg .manage-add:disabled{opacity:.32;transform:none}
+  /* v258 — bộ lọc đầy đủ: nhóm xổ/thu, chân Xoá bộ lọc | Áp dụng
+     dính đáy bảng, chọn là nháp tới khi Áp dụng */
+  .filter-panel{padding-bottom:0;overscroll-behavior:contain}
+  .filter-group-btn{width:100%;border:0;background:transparent;
+    display:flex;align-items:center;gap:6px;padding:15px 16px 5px;
+    font-size:13px;font-weight:700;letter-spacing:.2px;color:#8A8A8E;
+    text-transform:uppercase;text-align:left;
+    -webkit-tap-highlight-color:transparent}
+  body.dark .filter-group-btn{color:#98989F}
+  .filter-group-btn .fg-chev{width:16px;height:16px;flex:none;
+    display:flex;align-items:center;justify-content:center}
+  .filter-group-btn .fg-chev svg{width:14px;height:14px;display:block;
+    transition:transform 280ms cubic-bezier(.32,.72,.24,1)}
+  .filter-group-btn.open .fg-chev svg{transform:rotate(90deg)}
+  .filter-group-btn .fg-name{flex:1;min-width:0}
+  .filter-group-btn .fg-count{flex:none;min-width:22px;height:22px;
+    padding:0 7px;border-radius:999px;background:rgba(120,120,128,.16);
+    color:#111111;font-size:13px;font-weight:700;letter-spacing:0;
+    display:flex;align-items:center;justify-content:center}
+  body.dark .filter-group-btn .fg-count{background:rgba(120,120,128,.32);
+    color:#F2F2F7}
+  .filter-group-body{display:grid;grid-template-rows:0fr;
+    transition:grid-template-rows 280ms cubic-bezier(.32,.72,.24,1)}
+  .filter-group-body.open{grid-template-rows:1fr}
+  .filter-group-inner{overflow:hidden;min-height:0}
+  .filter-footer{position:sticky;bottom:0;z-index:3;display:flex;gap:10px;
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));
+    margin-top:10px;background:#FFFFFF;
+    box-shadow:0 -1px 0 rgba(60,60,67,.16)}
+  body.dark .filter-footer{background:#1C1C1E;
+    box-shadow:0 -1px 0 rgba(255,255,255,.14)}
+  .filter-footer button{flex:1;border:0;border-radius:999px;
+    padding:13px 8px;font-size:16px;font-weight:700;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .filter-footer .filter-clear2{background:rgba(120,120,128,.16);
+    color:#D70015}
+  body.dark .filter-footer .filter-clear2{background:rgba(120,120,128,.30);
+    color:#FF6961}
+  .filter-footer .filter-apply{background:#111111;color:#FFFFFF}
+  body.dark .filter-footer .filter-apply{background:#F2F2F7;color:#111111}
+  .filter-footer button:active{transform:scale(.97)}
+  .picker-footer{display:flex;gap:10px;margin:10px 16px 0}
+  .picker-footer button{flex:1;border:0;border-radius:999px;padding:13px 8px;
+    font-size:16px;font-weight:700;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .picker-footer .picker-cancel2{background:rgba(120,120,128,.18);
+    color:#D70015}
+  body.dark .picker-footer .picker-cancel2{background:rgba(120,120,128,.30);
+    color:#FF6961}
+  .picker-footer .picker-done{background:#111111;color:#FFFFFF}
+  body.dark .picker-footer .picker-done{background:#F2F2F7;color:#111111}
+  .picker-range{padding:6px 16px 4px;display:grid;gap:10px}
+  .picker-range label{display:flex;align-items:center;gap:12px;font-size:16px}
+  .picker-range label span{flex:0 0 52px;color:#6D6D72}
+  body.dark .picker-range label span{color:#AEAEB2}
+  .picker-range input{flex:1;min-width:0;font-size:16px;padding:11px 12px;
+    border:1px solid rgba(60,60,67,.18);border-radius:14px;
+    background:rgba(120,120,128,.12);color:inherit}
+  body.dark .picker-range input{border-color:rgba(255,255,255,.16)}
+  @media (prefers-reduced-motion:reduce){
+    .filter-group-btn .fg-chev svg,.filter-group-body{transition:none}}
+
 </style>
 </head>
 <body>
@@ -2538,7 +2643,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '257-tai-khoan-canh-bao-gon';
+var VERSION = '258-loc-day-du-vuot-canh-trai';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2651,9 +2756,10 @@ var state = {
   sosTestMode: false, sosListScroll: 0, featureQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
   listSort: {}, listFilter: {}, sort: 'nameAsc',
   filterGender: '', filterAgeGroup: '', filterWarn: false, filterAddr: {}, filterOv: null,
+  filterWarnLevels: [], filterFields: {}, filterDraft: null,
   theme: localStorage.getItem('dc-theme') || 'auto', busy: false,
   households: [], manageMode: 'residents', hhQuery: '', hhPage: 1,
-  hhSort: 'name', hhFilter: '', hhView: 'compact', householdId: null, hhFormMode: null,
+  hhSort: 'name', hhFilter: '', hhWarnLevels: [], hhFilters: {}, hhStatus: '', hhView: 'compact', householdId: null, hhFormMode: null,
   hhCreateOpen: false, hhCreateMode: 'existing', hhCreateHeadId: '', hhNewSo: '',
   hhEditChuHoId: '', hhAddMode: 'existing', hhAddResidentId: '',
   hhMemberId: null, hhMoveTargetId: '', hhMoveMqh: '', hhListScroll: 0, hhDetailScroll: 0,
@@ -3511,7 +3617,8 @@ var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'sosShown','sosPage','sosWarnPage','vneidPage','sosQuery','sosTab','sosTestMode','sosListScroll','sosTest',
   'featureQuery','infoQuery','panel','panelCtx','listSort',
   'listFilter','sort','filterGender','filterAgeGroup','filterWarn','filterAddr','filterOv',
-  'formPhoto','detailScroll','manageMode','hhQuery','hhPage','hhSort','hhFilter',
+  'filterWarnLevels','filterFields',
+  'formPhoto','detailScroll','manageMode','hhQuery','hhPage','hhSort','hhFilter','hhWarnLevels','hhFilters','hhStatus',
   'householdId','hhFormMode','hhView','hhCreateOpen','hhCreateMode','hhCreateHeadId','hhNewSo',
   'hhEditChuHoId','hhAddMode','hhAddResidentId','hhMemberId','hhMoveTargetId','hhMoveMqh',
   'hhListScroll','hhDetailScroll','detailReturn','journalQuery','journalPage',
@@ -3943,16 +4050,18 @@ function openOverviewList(kind, key) {
   state.query = ''; state.page = 1;
   state.filterGender = ''; state.filterAgeGroup = '';
   state.filterWarn = false; state.filterAddr = {};
+  state.filterWarnLevels = []; state.filterFields = {}; state.filterDraft = null;
   state.filterOv = { kind: kind, key: key };
   render(); window.scrollTo(0, 0);
 }
 function openOvFilter() {
-  var cur = state.filterOv;
+  var d = filterDraftEnsure('search');
+  var cur = d.ov;
   openPicker('Tổng quan', [{ value: '', label: 'Tất cả' }].concat(
     cur ? [{ value: 'cur', label: ovFilterLabel(cur) }] : []),
     cur ? 'cur' : '', function (v) {
-      if (!v) state.filterOv = null;
-      state.page = 1; renderSearch();
+      if (!v) d.ov = null;
+      rerenderFilterPanel('search');
     });
 }
 function ovDonutTap(ev, kind) {
@@ -4125,10 +4234,16 @@ function ageGroupLabel(v) {
 function filteredResidents(query, ctx) {
   var list = mainResidents().filter(function (p) {
     if (!matches(p, query == null ? state.query : query)) return false;
+    if (ctx === 'search') {
+      if (state.filterWarnLevels && state.filterWarnLevels.length &&
+          state.filterWarnLevels.indexOf(warnLevelKey(personWarnLevel(p))) === -1)
+        return false;
+      if (!personFieldsMatch(p, state.filterFields || {})) return false;
+      if (state.filterOv && !ovMatch(p, state.filterOv)) return false;
+      return true;
+    }
     if (state.filterGender && text(p.gioiTinh) !== state.filterGender) return false;
     if (ctx === 'sos' && state.filterAgeGroup && ageGroupOf(p) !== state.filterAgeGroup) return false;
-    if (ctx !== 'sos' && ctx !== 'vneid' && state.filterWarn && !missingWarnLabels(p).length) return false;
-    if (ctx === 'search' && state.filterOv && !ovMatch(p, state.filterOv)) return false;
     var addrTypes = ['ThuongTru','TamTru','NoiOHienNay'];
     for (var ti = 0; ti < addrTypes.length; ti++) {
       var f = state.filterAddr[addrTypes[ti]] || {};
@@ -4202,9 +4317,16 @@ function addrOptions(type, level) {
   }).map(function (v) { return { value: v, label: v, count: counts[v] }; });
 }
 function filteringActive(ctx) {
-  if (ctx === 'search' && state.filterOv) return true;
+  if (ctx === 'search') {
+    return !!state.filterOv ||
+      !!(state.filterWarnLevels && state.filterWarnLevels.length) ||
+      !!Object.keys(state.filterFields || {}).length;
+  }
+  if (ctx === 'household') {
+    return !!(state.hhWarnLevels && state.hhWarnLevels.length) ||
+      !!Object.keys(state.hhFilters || {}).length || !!state.hhStatus;
+  }
   if (ctx === 'sos' && state.filterAgeGroup) return true;
-  if (ctx !== 'sos' && ctx !== 'vneid' && state.filterWarn) return true;
   if (state.filterGender) return true;
   var types = ['ThuongTru','TamTru','NoiOHienNay'];
   for (var i = 0; i < types.length; i++) {
@@ -4225,8 +4347,13 @@ function rerenderCtx(ctx) {
 }
 function togglePanel(name, ctx) {
   ctx = ctx || 'search';
-  state.panel = (state.panel === name && state.panelCtx === ctx) ? null : name;
+  var closing = state.panel === name && state.panelCtx === ctx;
+  state.panel = closing ? null : name;
   state.panelCtx = ctx;
+  if (name === 'filter' && (ctx === 'search' || ctx === 'household')) {
+    if (closing) filterDraftDiscard();
+    else filterDraftEnsure(ctx);
+  }
   rerenderCtx(ctx);
 }
 /* Bảng phụ sắp xếp/lọc đang hiện: vuốt danh sách/nội dung thì ẩn đi (toàn app).
@@ -4236,6 +4363,7 @@ function hidePanelBySwipe(suppressClick) {
   if (!state.panel) return;
   var was = state.panel, ctx = state.panelCtx;
   state.panel = null;
+  if (was === 'filter') filterDraftDiscard();
   panelSwipe = null;
   panelSwipeHidden = suppressClick !== false;
   panelSwipeAt = suppressClick !== false ? Date.now() : 0;
@@ -4249,7 +4377,7 @@ function hidePanelBySwipe(suppressClick) {
     var label = btn.getAttribute('aria-label');
     if (was === 'sort' && label === 'Sắp xếp') btn.classList.remove('on');
     if (was === 'filter' && label === 'Lọc') {
-      var keep = ['search','sos','vneid'].indexOf(ctx) !== -1
+      var keep = ['search','sos','vneid','household'].indexOf(ctx) !== -1
         ? filteringActive(ctx) : !!state.listFilter[ctx];
       if (!keep) btn.classList.remove('on');
     }
@@ -4365,6 +4493,7 @@ function saveFilter() {
 }
 function clearFilter() {
   state.filterGender = ''; state.filterAddr = {}; state.filterWarn = false;
+  state.filterWarnLevels = []; state.filterFields = {}; state.filterDraft = null;
   state.filterOv = null;
   if (state.panelCtx === 'sos') {
     state.filterAgeGroup = '';
@@ -4373,11 +4502,15 @@ function clearFilter() {
   rerenderCtx(state.panelCtx);
 }
 var pickerPick = null, pickerOptions = [], pickerCurrent = '';
+var pickerOpts = null, pickerMultiSel = [];
 function openPicker(title, options, current, onPick, opts) {
   var oldPicker = $('picker');
   if (oldPicker) oldPicker.remove();
   pickerPick = null;
   pickerOptions = options; pickerCurrent = current || ''; pickerPick = onPick;
+  pickerOpts = opts || null;
+  pickerMultiSel = pickerOpts && pickerOpts.multi
+    ? (Array.isArray(current) ? current.slice() : []) : [];
   var wrap = document.createElement('div');
   wrap.className = 'picker'; wrap.id = 'picker';
   wrap.innerHTML = '<div class="picker-box" role="dialog" aria-modal="true">' +
@@ -4387,7 +4520,13 @@ function openPicker(title, options, current, onPick, opts) {
         esc((opts && opts.placeholder) || 'Tìm…') + '" ' +
         'oninput="renderPickerList(this.value)">' : '') +
     '<div class="picker-list" id="pickerList"></div>' +
-    '<button type="button" class="picker-cancel" onclick="closePicker()">Huỷ</button></div>';
+    (opts && (opts.multi || opts.range)
+      ? '<div class="picker-footer">' +
+        '<button type="button" class="picker-cancel2" onclick="closePicker()">Huỷ</button>' +
+        '<button type="button" class="picker-done" onclick="donePicker()">' +
+        (opts.range ? 'Áp dụng' : 'Xong') + '</button></div>'
+      : '<button type="button" class="picker-cancel" onclick="closePicker()">Huỷ</button>') +
+    '</div>';
   wrap.addEventListener('click', function (e) { if (e.target === wrap) closePicker(); });
   document.body.appendChild(wrap);
   document.body.style.overflow = 'hidden';
@@ -4395,6 +4534,14 @@ function openPicker(title, options, current, onPick, opts) {
 }
 function renderPickerList(q) {
   var el = $('pickerList'); if (!el) return;
+  if (pickerOpts && pickerOpts.range) {
+    el.innerHTML = '<div class="picker-range">' +
+      '<label><span>Từ ngày</span><input type="date" id="pickerRangeFrom" value="' +
+      esc(pickerOpts.range.from || '') + '"></label>' +
+      '<label><span>Đến ngày</span><input type="date" id="pickerRangeTo" value="' +
+      esc(pickerOpts.range.to || '') + '"></label></div>';
+    return;
+  }
   var needle = noAccent(q || '');
   var pinned = pickerOptions.filter(function (o) { return o.pinned; });
   var rest = pickerOptions.filter(function (o) { return !o.pinned; });
@@ -4402,7 +4549,8 @@ function renderPickerList(q) {
     return !needle || noAccent(o.label).indexOf(needle) !== -1;
   });
   var rowHtml = function (o, stt) {
-    var on = o.value === pickerCurrent;
+    var on = pickerOpts && pickerOpts.multi
+      ? pickerMultiSel.indexOf(o.value) !== -1 : o.value === pickerCurrent;
     if (o.hhNumber !== undefined || o.pinned) {
       return '<button type="button" class="ios-row picker-row picker-hh-row" ' +
         'onclick="pickOption(\'' + esc(o.value).replace(/'/g, "\\'") + '\')">' +
@@ -4423,18 +4571,60 @@ function renderPickerList(q) {
     ? '<div class="picker-pinned">' +
       pinned.map(function (o) { return rowHtml(o, ''); }).join('') + '</div>'
     : '';
-  el.innerHTML = pinnedHtml + (list.length
-    ? list.map(function (o, i) { return rowHtml(o, i + 1); }).join('')
-    : '<div class="empty">Không tìm thấy</div>');
+  var containsHtml = '';
+  if (pickerOpts && pickerOpts.containsPick && text(q)) {
+    var cq = text(q);
+    containsHtml = '<button type="button" class="ios-row picker-row" ' +
+      'onclick="pickOption(\'__contains__' +
+      esc(cq).replace(/'/g, "\\'") + '\')">' +
+      '<span class="row-title">Chứa “' + esc(cq) + '”</span>' +
+      '<span class="picker-check"></span></button>';
+  }
+  var limit = pickerOpts && pickerOpts.limit ? pickerOpts.limit : 0;
+  var shown = limit && list.length > limit ? list.slice(0, limit) : list;
+  el.innerHTML = pinnedHtml + containsHtml + (shown.length
+    ? shown.map(function (o, i) { return rowHtml(o, i + 1); }).join('') +
+      (shown.length < list.length
+        ? '<div class="empty">Gõ để tìm thêm trong ' + list.length +
+          ' mục</div>' : '')
+    : (containsHtml ? '' : '<div class="empty">Không tìm thấy</div>'));
 }
 function pickOption(value) {
+  if (pickerOpts && pickerOpts.multi) {
+    var i = pickerMultiSel.indexOf(value);
+    if (i !== -1) pickerMultiSel.splice(i, 1);
+    else if (pickerOpts.max && pickerMultiSel.length >= pickerOpts.max) {
+      toast('Chọn tối đa ' + pickerOpts.max + ' mục.');
+      return;
+    } else pickerMultiSel.push(value);
+    var input = document.querySelector('.picker-search');
+    renderPickerList(input ? input.value : '');
+    return;
+  }
   var fn = pickerPick;
   closePicker();
   if (fn) fn(value);
 }
+function donePicker() {
+  var fn = pickerPick;
+  if (pickerOpts && pickerOpts.range) {
+    var from = ($('pickerRangeFrom') || {}).value || '';
+    var to = ($('pickerRangeTo') || {}).value || '';
+    if (from && to && from > to) {
+      toast('Ngày bắt đầu phải trước ngày kết thúc.');
+      return;
+    }
+    closePicker();
+    if (fn) fn({ from: from, to: to });
+    return;
+  }
+  var sel = pickerMultiSel.slice();
+  closePicker();
+  if (fn) fn(sel);
+}
 function closePicker() {
   var el = $('picker');
-  pickerPick = null;
+  pickerPick = null; pickerOpts = null; pickerMultiSel = [];
   if (!el || !el.parentNode || el.classList.contains('closing')) return;
   /* v255 — đóng bảng chọn mờ/trượt xuống cùng nhịp mở, không biến
      mất đột ngột; mở bảng mới ngay thì bảng cũ gỡ tức thì ở openPicker */
@@ -4445,6 +4635,393 @@ function closePicker() {
       document.body.style.overflow = '';
   }, 230);
 }
+/* v258 — lọc Quản lý đầy đủ trường, chọn nháp, Áp dụng mới lọc.
+   Cảnh báo chọn 1–2 trong Không cảnh báo/Cảnh báo vàng/Cảnh báo đỏ
+   (theo cấp cao nhất trên thẻ). Xoá bộ lọc xoá sạch + áp dụng ngay;
+   đóng bảng không Áp dụng thì giữ nguyên lọc cũ. */
+var WARN_LEVEL_DEFS = [['none','Không cảnh báo'],['yellow','Cảnh báo vàng'],
+  ['red','Cảnh báo đỏ']];
+function warnLevelKey(lv) { return lv === 'red' ? 'red' : (lv === 'yellow' ? 'yellow' : 'none'); }
+function warnLevelsLabel(levels) {
+  if (!levels || !levels.length) return '';
+  return WARN_LEVEL_DEFS.filter(function (d) {
+    return levels.indexOf(d[0]) !== -1;
+  }).map(function (d) { return d[1]; }).join(' · ');
+}
+function cloneFilterObj(v) { return JSON.parse(JSON.stringify(v || {})); }
+function filterDraftEnsure(ctx) {
+  if (state.filterDraft && state.filterDraft.ctx === ctx) return state.filterDraft;
+  var d;
+  if (ctx === 'household') {
+    d = { ctx: ctx, warnLevels: (state.hhWarnLevels || []).slice(),
+      fields: cloneFilterObj(state.hhFilters),
+      status: state.hhStatus || (state.hhFilter === 'missing' ? 'missing' : ''), openGroups: {} };
+  } else {
+    var fields = cloneFilterObj(state.filterFields);
+    if (!Object.keys(fields).length) {
+      if (state.filterGender)
+        fields.gioiTinh = { kind: 'value', value: state.filterGender };
+      [['ThuongTru','thuongTru'],['TamTru','tamTru'],
+       ['NoiOHienNay','noiOHienNay']].forEach(function (t) {
+        var f = state.filterAddr[t[0]] || {};
+        ADDR_LEVELS.forEach(function (l) {
+          if (f[l[0]]) fields[t[1] + '_' + l[0]] =
+            { kind: 'value', value: f[l[0]] };
+        });
+      });
+    }
+    d = { ctx: ctx, warnLevels: (state.filterWarnLevels || []).slice(),
+      fields: fields, ov: state.filterOv ? cloneFilterObj(state.filterOv) : null,
+      openGroups: {} };
+    if (!d.warnLevels.length && state.filterWarn) d.warnLevels = ['yellow','red'];
+  }
+  state.filterDraft = d;
+  return d;
+}
+function filterDraftDiscard() { state.filterDraft = null; }
+function rerenderFilterPanel(ctx) {
+  var panel = document.querySelector('.panel-card');
+  var top = panel ? panel.scrollTop : 0;
+  rerenderCtx(ctx);
+  var next = document.querySelector('.panel-card');
+  if (next) next.scrollTop = top;
+}
+function toggleFilterGroup(ctx, group) {
+  var d = filterDraftEnsure(ctx);
+  d.openGroups[group] = !filterGroupOpen(ctx, group);
+  rerenderFilterPanel(ctx);
+}
+function filterGroupOpen(ctx, group) {
+  var d = filterDraftEnsure(ctx);
+  if (Object.prototype.hasOwnProperty.call(d.openGroups, group))
+    return !!d.openGroups[group];
+  if (group === 'Chung') return true;
+  var groups = ctx === 'household'
+    ? householdFilterGroups() : personFilterGroups();
+  var found = groups.filter(function (g) { return g.name === group; })[0];
+  return !!(found && found.fields.some(function (f) {
+    return !!d.fields[f[0]];
+  }));
+}
+function filterGroupHtml(ctx, group, rowsHtml, setCount) {
+  var open = filterGroupOpen(ctx, group);
+  return '<button type="button" class="filter-group-btn' + (open ? ' open' : '') +
+    '" aria-expanded="' + open + '" onclick="toggleFilterGroup(\'' + ctx +
+    '\',\'' + esc(group).replace(/'/g, "\\'") + '\')">' +
+    '<span class="fg-chev"><svg viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.4" stroke-linecap="round" ' +
+    'stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>' +
+    '<span class="fg-name">' + esc(group) + '</span>' +
+    (setCount ? '<span class="fg-count">' + setCount + '</span>' : '') +
+    '</button><div class="filter-group-body' + (open ? ' open' : '') +
+    '"><div class="filter-group-inner">' + rowsHtml + '</div></div>';
+}
+function filterFooterHtml(ctx) {
+  return '<div class="filter-footer">' +
+    '<button type="button" class="filter-clear2" onclick="clearManageFilter(\'' +
+    ctx + '\')">Xoá bộ lọc</button>' +
+    '<button type="button" class="filter-apply" onclick="applyManageFilter(\'' +
+    ctx + '\')">Áp dụng</button></div>';
+}
+function applyManageFilter(ctx) {
+  var d = filterDraftEnsure(ctx);
+  if (ctx === 'household') {
+    state.hhWarnLevels = d.warnLevels.slice();
+    state.hhFilters = cloneFilterObj(d.fields);
+    state.hhStatus = d.status || '';
+    state.hhFilter = d.status === 'missing' ? 'missing'
+      : (d.warnLevels.length ? 'warning' : '');
+    state.hhPage = 1;
+  } else {
+    state.filterWarnLevels = d.warnLevels.slice();
+    state.filterFields = cloneFilterObj(d.fields);
+    state.filterOv = d.ov ? cloneFilterObj(d.ov) : null;
+    state.filterWarn = d.warnLevels.indexOf('yellow') !== -1 ||
+      d.warnLevels.indexOf('red') !== -1;
+    var g = d.fields.gioiTinh;
+    state.filterGender = g && g.kind === 'value' ? g.value : '';
+    state.filterAddr = {};
+    [['ThuongTru','thuongTru'],['TamTru','tamTru'],
+     ['NoiOHienNay','noiOHienNay']].forEach(function (t) {
+      ADDR_LEVELS.forEach(function (l) {
+        var spec = d.fields[t[1] + '_' + l[0]];
+        if (spec && spec.kind === 'value') {
+          state.filterAddr[t[0]] = state.filterAddr[t[0]] || {};
+          state.filterAddr[t[0]][l[0]] = spec.value;
+        }
+      });
+    });
+    state.page = 1;
+  }
+  state.panel = null; state.filterDraft = null;
+  rerenderCtx(ctx);
+  window.scrollTo(0, 0);
+}
+function clearManageFilter(ctx) {
+  if (ctx === 'household') {
+    state.hhWarnLevels = []; state.hhFilters = {}; state.hhFilter = ''; state.hhStatus = '';
+    state.hhPage = 1;
+  } else {
+    state.filterWarnLevels = []; state.filterFields = {};
+    state.filterWarn = false; state.filterGender = '';
+    state.filterAddr = {}; state.filterOv = null; state.page = 1;
+  }
+  state.panel = null; state.filterDraft = null;
+  rerenderCtx(ctx);
+  window.scrollTo(0, 0);
+}
+function openWarnLevelFilter(ctx) {
+  var d = filterDraftEnsure(ctx);
+  var counts = { none: 0, yellow: 0, red: 0 };
+  if (ctx === 'household') {
+    state.households.forEach(function (h) {
+      counts[warnLevelKey(householdWarnLevel(h))]++;
+    });
+  } else {
+    mainResidents().forEach(function (p) {
+      counts[warnLevelKey(personWarnLevel(p))]++;
+    });
+  }
+  openPicker('Cảnh báo', WARN_LEVEL_DEFS.map(function (x) {
+    return { value: x[0], label: x[1], count: counts[x[0]] };
+  }), d.warnLevels.slice(), function (sel) {
+    d.warnLevels = sel.slice();
+    rerenderFilterPanel(ctx);
+  }, { multi: true, max: 2 });
+}
+function personFilterValue(p, key) {
+  if (key === 'sosDaCai') return p.sosDaCai ? 'Đã cài' : 'Chưa cài';
+  if (key.indexOf('vneid_') === 0)
+    return (p.vneid && p.vneid[key.slice(6)]) ? 'Đã tích' : 'Chưa tích';
+  if (key === 'ngaySinh') {
+    if (!p.namSinh) return '';
+    var pad = function (v) { return ('0' + v).slice(-2); };
+    return (p.ngaySinh && p.thangSinh)
+      ? pad(p.ngaySinh) + '/' + pad(p.thangSinh) + '/' + p.namSinh
+      : String(p.namSinh);
+  }
+  return fieldValueOf(p, key);
+}
+function personFilterGroups() {
+  var groups = [], byName = {};
+  WARN_FIELDS.forEach(function (def) {
+    if (!byName[def[2]]) {
+      byName[def[2]] = { name: def[2], fields: [] };
+      groups.push(byName[def[2]]);
+    }
+    var kind = def[0] === 'ngaySinh' ? 'date'
+      : /_viTri$/.test(def[0]) ? 'location'
+      : (OPTION_KEYS.indexOf(def[0]) !== -1 ? 'choice' : 'text');
+    byName[def[2]].fields.push([def[0], def[1], kind]);
+  });
+  groups.push({ name: 'Tính năng', fields:
+    VNEID.map(function (v) { return ['vneid_' + v[0], 'VNeID · ' + v[1], 'bool']; })
+      .concat([['sosDaCai', 'SOS', 'bool']]) });
+  return groups;
+}
+function householdAddrPart(h, level) {
+  var people = [];
+  var head = householdHead(h); if (head) people.push(head);
+  householdMembers(h).forEach(function (p) {
+    if (!head || p.id !== head.id) people.push(p);
+  });
+  for (var i = 0; i < people.length; i++) {
+    var a = people[i].diaChi && people[i].diaChi.ThuongTru
+      ? people[i].diaChi.ThuongTru : {};
+    if (text(a[level])) return text(a[level]);
+  }
+  return '';
+}
+function householdFilterValue(h, key) {
+  if (key === 'hh_so') return text(h.soHoKhau);
+  if (key === 'hh_head') return text(h.tenChuHo);
+  if (key === 'hh_members') return String(h.memberCount || 0);
+  if (key === 'hh_memberName')
+    return householdMembers(h).map(function (p) { return p.hoTen; }).join(', ');
+  if (key.indexOf('hh_addr_') === 0)
+    return householdAddrPart(h, key.slice(8));
+  return '';
+}
+function householdFilterGroups() {
+  return [
+    { name: 'Hộ khẩu', fields: [
+      ['hh_so','Số hộ khẩu','text'],['hh_head','Tên chủ hộ','text'],
+      ['hh_members','Số nhân khẩu','members'],
+      ['hh_memberName','Tên nhân khẩu','contains']] },
+    { name: 'Địa chỉ thường trú', fields:
+      ADDR_LEVELS.map(function (l) {
+        return ['hh_addr_' + l[0], l[1], 'choice'];
+      }).concat([['hh_addr_viTri','Vị trí','location']]) }
+  ];
+}
+function filterSpecLabel(spec) {
+  if (!spec) return '';
+  if (spec.kind === 'empty') return 'Trống';
+  if (spec.kind === 'nonempty') return 'Không trống';
+  if (spec.kind === 'contains') return 'Chứa “' + spec.value + '”';
+  if (spec.kind === 'year') return 'Năm ' + spec.value;
+  if (spec.kind === 'age') return ageGroupLabel(spec.value);
+  if (spec.kind === 'range')
+    return (spec.from ? spec.from.split('-').reverse().join('/') : '…') +
+      ' – ' + (spec.to ? spec.to.split('-').reverse().join('/') : '…');
+  return spec.value;
+}
+function filterSpecMatch(value, spec, person) {
+  if (!spec) return true;
+  var v = text(value);
+  if (spec.kind === 'empty') return !v;
+  if (spec.kind === 'nonempty') return !!v;
+  if (spec.kind === 'contains') {
+    if (noAccent(v).indexOf(noAccent(spec.value)) !== -1) return true;
+    var qd = String(spec.value).replace(/\D/g, '');
+    return qd.length >= 3 && v.replace(/\D/g, '').indexOf(qd) !== -1;
+  }
+  if (spec.kind === 'year')
+    return !!person && String(person.namSinh || '') === String(spec.value);
+  if (spec.kind === 'age')
+    return !!person && ageGroupOf(person) === spec.value;
+  if (spec.kind === 'range') {
+    if (!person || !person.namSinh || !person.thangSinh || !person.ngaySinh)
+      return false;
+    var iso = person.namSinh + '-' + ('0' + person.thangSinh).slice(-2) +
+      '-' + ('0' + person.ngaySinh).slice(-2);
+    return (!spec.from || iso >= spec.from) && (!spec.to || iso <= spec.to);
+  }
+  if (spec.value === '5+') return Number(v) >= 5;
+  return v === spec.value;
+}
+function personFieldsMatch(p, fields) {
+  return Object.keys(fields || {}).every(function (key) {
+    return filterSpecMatch(personFilterValue(p, key), fields[key], p);
+  });
+}
+function householdFieldsMatch(h, fields) {
+  return Object.keys(fields || {}).every(function (key) {
+    return filterSpecMatch(householdFilterValue(h, key), fields[key], null);
+  });
+}
+function filterFieldRow(ctx, def) {
+  var d = filterDraftEnsure(ctx);
+  var spec = d.fields[def[0]];
+  var label = filterSpecLabel(spec);
+  return '<button type="button" class="ios-row filter-row" ' +
+    'onclick="openFieldFilter(\'' + ctx + '\',\'' + def[0] + '\')">' +
+    '<span class="row-title">' + esc(def[1]) + '</span>' +
+    '<span class="row-status' + (label ? ' set' : '') + '">' +
+    esc(label || 'Tất cả') + '</span><span class="chev">›</span></button>';
+}
+function openFieldFilter(ctx, key) {
+  var groups = ctx === 'household'
+    ? householdFilterGroups() : personFilterGroups();
+  var def = null, groupName = '';
+  groups.forEach(function (g) {
+    g.fields.forEach(function (f) {
+      if (f[0] === key) { def = f; groupName = g.name; }
+    });
+  });
+  if (!def) return;
+  var d = filterDraftEnsure(ctx);
+  var cur = d.fields[key];
+  var curValue = !cur ? ''
+    : cur.kind === 'empty' ? '__empty__'
+    : cur.kind === 'nonempty' ? '__nonempty__'
+    : cur.kind === 'contains' ? '__contains__' + cur.value
+    : cur.kind === 'year' ? '__year__' + cur.value
+    : cur.kind === 'age' ? '__age__' + cur.value
+    : cur.kind === 'range' ? '__range__' : cur.value;
+  var items = ctx === 'household' ? state.households : mainResidents();
+  var valueOf = ctx === 'household'
+    ? function (h) { return householdFilterValue(h, key); }
+    : function (p) { return personFilterValue(p, key); };
+  var counts = {}, emptyN = 0;
+  items.forEach(function (it) {
+    var v = valueOf(it);
+    if (!v) emptyN++;
+    else counts[v] = (counts[v] || 0) + 1;
+  });
+  var options = [{ value: '', label: 'Tất cả', count: items.length }];
+  if (def[2] !== 'bool' && def[2] !== 'members') {
+    options.push({ value: '__empty__', label: 'Trống', count: emptyN });
+    options.push({ value: '__nonempty__', label: 'Không trống',
+      count: items.length - emptyN });
+  }
+  if (def[2] === 'date') {
+    options.push({ value: '__range__', label: 'Khoảng ngày sinh…' });
+    AGE_GROUPS.forEach(function (g) {
+      options.push({ value: '__age__' + g[0], label: 'Nhóm tuổi · ' + g[1],
+        count: items.filter(function (p) {
+          return ageGroupOf(p) === g[0];
+        }).length });
+    });
+    var years = {};
+    items.forEach(function (p) {
+      if (p.namSinh) years[p.namSinh] = (years[p.namSinh] || 0) + 1;
+    });
+    Object.keys(years).sort(function (a, b) { return b - a; })
+      .forEach(function (y) {
+        options.push({ value: '__year__' + y, label: 'Năm ' + y,
+          count: years[y] });
+      });
+  } else if (def[2] === 'members') {
+    ['1','2','3','4','5+'].forEach(function (n) {
+      options.push({ value: n, label: n === '5+' ? 'Từ 5 người' : n + ' người',
+        count: items.filter(function (h) {
+          return n === '5+' ? h.memberCount >= 5
+            : String(h.memberCount) === n;
+        }).length });
+    });
+  } else if (def[2] !== 'location' && def[2] !== 'contains') {
+    Object.keys(counts).sort(function (a, b) {
+      return a.localeCompare(b, 'vi', { numeric: true });
+    }).forEach(function (v) {
+      options.push({ value: v, label: v, count: counts[v] });
+    });
+  }
+  var title = (['Thường trú','Tạm trú','Nơi ở hiện nay','Địa chỉ thường trú']
+    .indexOf(groupName) !== -1 ? groupName + ' · ' : '') + def[1];
+  openPicker(title, options, curValue, function (v) {
+    if (!v) delete d.fields[key];
+    else if (v === '__empty__') d.fields[key] = { kind: 'empty' };
+    else if (v === '__nonempty__') d.fields[key] = { kind: 'nonempty' };
+    else if (v.indexOf('__contains__') === 0)
+      d.fields[key] = { kind: 'contains', value: v.slice(12) };
+    else if (v.indexOf('__year__') === 0)
+      d.fields[key] = { kind: 'year', value: v.slice(8) };
+    else if (v.indexOf('__age__') === 0)
+      d.fields[key] = { kind: 'age', value: v.slice(7) };
+    else if (v === '__range__') { openDateRangeFilter(ctx, key, cur); return; }
+    else d.fields[key] = { kind: 'value', value: v };
+    rerenderFilterPanel(ctx);
+  }, { search: options.length > 8 || def[2] === 'text' ||
+      def[2] === 'contains' || def[2] === 'location',
+    placeholder: 'Tìm ' + def[1].toLowerCase() + '…',
+    containsPick: def[2] === 'text' || def[2] === 'contains' ||
+      def[2] === 'location', limit: 140 });
+}
+function openDateRangeFilter(ctx, key, cur) {
+  var d = filterDraftEnsure(ctx);
+  openPicker('Khoảng ngày sinh', [], '', function (range) {
+    if (!range.from && !range.to) delete d.fields[key];
+    else d.fields[key] = { kind: 'range', from: range.from, to: range.to };
+    rerenderFilterPanel(ctx);
+  }, { range: { from: cur && cur.kind === 'range' ? cur.from : '',
+      to: cur && cur.kind === 'range' ? cur.to : '' } });
+}
+function openHouseholdStatusFilter() {
+  var d = filterDraftEnsure('household');
+  var missing = state.households.filter(function (h) {
+    return !h.chuHoId;
+  }).length;
+  openPicker('Chủ hộ', [
+    { value: '', label: 'Tất cả', count: state.households.length },
+    { value: 'has', label: 'Có chủ hộ', count: state.households.length - missing },
+    { value: 'missing', label: 'Thiếu chủ hộ', count: missing }
+  ], d.status || '', function (v) {
+    d.status = v === 'missing' ? 'missing' : (v === 'has' ? 'has' : '');
+    rerenderFilterPanel('household');
+  });
+}
+
 function openGenderFilter() {
   var counts = {};
   mainResidents().forEach(function (p) {
@@ -4458,14 +5035,7 @@ function openGenderFilter() {
     state.filterGender,
     function (v) { state.filterGender = v; saveFilter(); });
 }
-function openWarnFilter() {
-  var n = mainResidents().filter(function (p) { return missingWarnLabels(p).length; }).length;
-  openPicker('Cảnh báo (Cài đặt Thông báo)',
-    [{ value: '', label: 'Tất cả', count: mainResidents().length },
-     { value: '1', label: 'Có cảnh báo', count: n }],
-    state.filterWarn ? '1' : '',
-    function (v) { state.filterWarn = v === '1'; saveFilter(); });
-}
+function openWarnFilter() { openWarnLevelFilter('search'); }
 function openAgeGroupFilter() {
   var counts = {};
   mainResidents().forEach(function (p) {
@@ -4570,13 +5140,33 @@ function panelHtml() {
         panelRow('Đầy đủ', '', state.hhView === 'full', "setHouseholdView('full')") +
         '</div>';
     }
-    var missingN = state.households.filter(function (h) { return !h.chuHoId; }).length;
-    var warnN2 = state.households.filter(function (h) { return householdWarnLevel(h); }).length;
-    return '<div class="card group-card panel-card">' +
-      panelRow('Tất cả', state.households.length + ' hộ', !state.hhFilter, "pickHouseholdPanel('')") +
-      panelRow('Thiếu chủ hộ', missingN + ' hộ', state.hhFilter === 'missing', "pickHouseholdPanel('missing')") +
-      panelRow('Có cảnh báo', warnN2 + ' hộ', state.hhFilter === 'warning', "pickHouseholdPanel('warning')") +
-      '</div>';
+    var hd = filterDraftEnsure('household');
+    var hChung = '<button type="button" class="ios-row filter-row" ' +
+      'onclick="openWarnLevelFilter(\'household\')">' +
+      '<span class="row-title">Cảnh báo</span>' +
+      '<span class="row-status' + (hd.warnLevels.length ? ' set' : '') + '">' +
+      esc(warnLevelsLabel(hd.warnLevels) || 'Tất cả') + '</span>' +
+      '<span class="chev">›</span></button>' +
+      '<button type="button" class="ios-row filter-row" ' +
+      'onclick="openHouseholdStatusFilter()">' +
+      '<span class="row-title">Chủ hộ</span>' +
+      '<span class="row-status' + (hd.status ? ' set' : '') + '">' +
+      esc(hd.status === 'missing' ? 'Thiếu chủ hộ'
+        : hd.status === 'has' ? 'Có chủ hộ' : 'Tất cả') + '</span>' +
+      '<span class="chev">›</span></button>';
+    var hHtml = '<div class="card group-card panel-card filter-panel">' +
+      filterGroupHtml('household', 'Chung', hChung,
+        (hd.warnLevels.length ? 1 : 0) + (hd.status ? 1 : 0));
+    householdFilterGroups().forEach(function (g) {
+      var setN = g.fields.filter(function (f) {
+        return !!hd.fields[f[0]];
+      }).length;
+      hHtml += filterGroupHtml('household', g.name,
+        g.fields.map(function (f) {
+          return filterFieldRow('household', f);
+        }).join(''), setN);
+    });
+    return hHtml + filterFooterHtml('household') + '</div>';
   }
   var residentCtx = ['search','sos','vneid','overview'].indexOf(ctx) !== -1;
   if (state.panel === 'sort') {
@@ -4600,6 +5190,33 @@ function panelHtml() {
     return '<div class="card group-card panel-card">' + rows + '</div>';
   }
   if (state.panel === 'filter') {
+    if (ctx === 'search') {
+      var d = filterDraftEnsure('search');
+      var chung = '<button type="button" class="ios-row filter-row" ' +
+        'onclick="openOvFilter()"><span class="row-title">Tổng quan</span>' +
+        '<span class="row-status' + (d.ov ? ' set' : '') + '">' +
+        esc(d.ov ? ovFilterLabel(d.ov) : 'Tất cả') + '</span>' +
+        '<span class="chev">›</span></button>' +
+        '<button type="button" class="ios-row filter-row" ' +
+        'onclick="openWarnLevelFilter(\'search\')">' +
+        '<span class="row-title">Cảnh báo</span>' +
+        '<span class="row-status' + (d.warnLevels.length ? ' set' : '') + '">' +
+        esc(warnLevelsLabel(d.warnLevels) || 'Tất cả') + '</span>' +
+        '<span class="chev">›</span></button>';
+      var sHtml = '<div class="card group-card panel-card filter-panel">' +
+        filterGroupHtml('search', 'Chung', chung,
+          (d.ov ? 1 : 0) + (d.warnLevels.length ? 1 : 0));
+      personFilterGroups().forEach(function (g) {
+        var setN = g.fields.filter(function (f) {
+          return !!d.fields[f[0]];
+        }).length;
+        sHtml += filterGroupHtml('search', g.name,
+          g.fields.map(function (f) {
+            return filterFieldRow('search', f);
+          }).join(''), setN);
+      });
+      return sHtml + filterFooterHtml('search') + '</div>';
+    }
     if (residentCtx) {
       var fRow = function (label, value, fn) {
         return '<button type="button" class="ios-row filter-row" onclick="' + fn + '">' +
@@ -4651,8 +5268,7 @@ function renderSearch() {
     '<div class="search-row float-search">' +
     '<input class="search" id="q" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.query) + '" oninput="state.query=this.value;state.page=1;renderList()">' +
-    sortFilterIcons('search', filtering) +
-    '<button class="add-round" onclick="openForm(null)" aria-label="Thêm người">+</button></div>' +
+    sortFilterIcons('search', filtering) + '</div>' +
     manageSegHtml() +
     panelHtml() + '<div id="list"></div>';
   renderList();
@@ -6416,16 +7032,39 @@ function refreshData(done) {
   }, function (e) { toast(e.message || 'Không tải lại được dữ liệu.'); if (done) done(); });
 }
 function manageSegHtml() {
+  var hh = state.manageMode === 'households';
+  var canAdd = !hh || canEditHousehold();
   return '<div class="seg manage-seg" role="tablist" aria-label="Quản lý">' +
-    '<button class="' + (state.manageMode !== 'households' ? 'on' : '') +
+    '<button class="' + (!hh ? 'on' : '') +
     '" onclick="setManageMode(\'residents\')">Nhân khẩu</button>' +
-    '<button class="' + (state.manageMode === 'households' ? 'on' : '') +
-    '" onclick="setManageMode(\'households\')">Hộ gia đình</button></div>';
+    '<button type="button" class="manage-add" ' +
+    (canAdd ? '' : 'disabled ') +
+    'aria-label="' + (hh ? 'Tạo hộ khẩu' : 'Thêm nhân khẩu') +
+    '" title="' + (hh
+      ? (canAdd ? 'Tạo hộ khẩu' : 'Chưa có quyền sửa hộ gia đình')
+      : 'Thêm nhân khẩu') + '" onclick="manageAdd()">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2.2" stroke-linecap="round" aria-hidden="true" ' +
+    'style="width:22px;height:22px;display:block">' +
+    '<path d="M12 5v14M5 12h14"/></svg></button>' +
+    '<button class="' + (hh ? 'on' : '') +
+    '" onclick="setManageMode(\'households\')">Hộ khẩu</button></div>';
+}
+function manageAdd() {
+  if (state.manageMode === 'households') {
+    if (!canEditHousehold()) {
+      toast('Chưa có quyền sửa hộ gia đình.');
+      return;
+    }
+    toggleCreateHousehold();
+  } else {
+    openForm(null);
+  }
 }
 function setManageMode(mode) {
   if (state.manageMode === mode) return;
   state.manageMode = mode;
-  state.panel = null;
+  state.panel = null; filterDraftDiscard();
   render();
   window.scrollTo(0, mode === 'households' ? (state.hhListScroll || 0) : 0);
 }
@@ -6436,8 +7075,13 @@ function householdNameKey(h) {
 function filteredHouseholds() {
   var q = noAccent(state.hhQuery);
   var list = state.households.filter(function (h) {
-    if (state.hhFilter === 'missing' && h.chuHoId) return false;
-    if (state.hhFilter === 'warning' && !householdWarnLevel(h)) return false;
+    if (state.hhStatus === 'missing' && h.chuHoId) return false;
+    if (state.hhStatus === 'has' && !h.chuHoId) return false;
+    if (!state.hhStatus && state.hhFilter === 'missing' && h.chuHoId) return false;
+    if (state.hhWarnLevels && state.hhWarnLevels.length &&
+        state.hhWarnLevels.indexOf(warnLevelKey(householdWarnLevel(h))) === -1)
+      return false;
+    if (!householdFieldsMatch(h, state.hhFilters || {})) return false;
     if (!q) return true;
     var memberNames = householdMembers(h).map(function (p) { return p.hoTen; }).join(' ');
     return noAccent([h.soHoKhau, h.tenChuHo, memberNames].join(' ')).indexOf(q) !== -1;
@@ -6510,14 +7154,12 @@ function householdCard(h, idx) {
 }
 function renderHouseholds() {
   header('Quản lý');
-  var filtering = !!state.hhFilter;
+  var filtering = filteringActive('household');
   var html =
     '<div class="search-row float-search">' +
     '<input class="search" id="hhQ" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.hhQuery) + '" oninput="state.hhQuery=this.value;state.hhPage=1;renderHouseholdList()">' +
     sortFilterIcons('household', filtering) +
-    (canEditHousehold()
-      ? '<button class="add-round" onclick="toggleCreateHousehold()" aria-label="Thêm hộ">+</button>' : '') +
     '</div>' + manageSegHtml() + panelHtml() +
     (!canEditHousehold()
       ? '<div class="verify-banner"><span class="grow">Chỉ xem hộ gia đình. ' +
@@ -6872,7 +7514,7 @@ document.addEventListener('pointermove', function (e) {
   }
   if (d.axis !== 'x') return;
   e.preventDefault();
-  if (typeof edgeSwipe !== 'undefined') edgeSwipe = null;
+  if (typeof edgeSwipe !== 'undefined' && d.x > 24) edgeSwipe = null;
   if (Math.abs(dx) > 8) d.moved = true;
   var x = Math.max(-HH_SWIPE_W, Math.min(0, d.base + dx));
   d.cur = x;
@@ -7254,7 +7896,11 @@ function importHouseholdWarningsFrontend(batch, p) {
 }
 function pickHouseholdPanel(value) {
   if (state.panel === 'sort') state.hhSort = value;
-  else state.hhFilter = value;
+  else {
+    state.hhFilter = value;
+    state.hhStatus = value === 'missing' ? 'missing' : '';
+    state.hhWarnLevels = value === 'warning' ? ['yellow','red'] : [];
+  }
   state.hhPage = 1;
   state.panel = null;
   renderHouseholds();
@@ -9701,27 +10347,78 @@ function saveField(done) {
   });
 }
 
-/* Vuốt cạnh trái sang phải: trở lại trong phạm vi 1 tab */
-var edgeSwipe = null;
+/* v258 — vuốt cạnh trái sang phải trở về trong phạm vi 1 tab, mọi
+   màn con/form/bảng: lớp trên cùng đóng trước (bảng chọn, bảng nổi
+   Nhật ký, hộp xác nhận, bảng Sắp xếp/Lọc), rồi form con (tạo/sửa hộ,
+   thêm/chuyển nhân khẩu, tài khoản), rồi màn trước theo nút quay lại.
+   Form chưa lưu hỏi Không lưu | Lưu. Bảng Lưu trước khi thoát phải
+   chọn nút, không vuốt bỏ qua. Xem ảnh giữ cử chỉ riêng; bắt đầu
+   trong vùng bản đồ thì kéo bản đồ, không trở về. */
+var edgeSwipe = null, edgeSwipeAt = 0;
+function edgeBackAvailable() {
+  return !!(document.querySelector('.picker:not(.closing)') ||
+    document.querySelector('.jr-overlay.show') ||
+    document.querySelector('.sos-confirm:not(.leave-confirm)') ||
+    state.panel || state.hhCreateOpen || state.hhFormMode ||
+    state.passFormOpen || state.acctAddOpen || state.acctEditUser ||
+    currentBack);
+}
+function edgeBackRun() {
+  if (document.querySelector('.leave-confirm')) return;
+  if (document.querySelector('.picker:not(.closing)')) { closePicker(); return; }
+  if (document.querySelector('.jr-overlay.show')) { closeJrDetail(); return; }
+  if (document.querySelector('.sos-confirm:not(.leave-confirm)')) {
+    closeSosConfirm(); return;
+  }
+  if (state.panel) { hidePanelBySwipe(false); return; }
+  var fn = null;
+  if (state.hhFormMode) {
+    fn = function () { state.hhFormMode = null; renderHouseholdDetail(); };
+  } else if (state.hhCreateOpen) {
+    fn = function () {
+      state.hhCreateOpen = false; state.hhNewSo = '';
+      state.hhCreateHeadId = ''; renderHouseholds();
+    };
+  } else if (state.passFormOpen || state.acctAddOpen) {
+    fn = function () {
+      state.passFormOpen = false; state.acctAddOpen = false; render();
+    };
+  } else if (state.acctEditUser) {
+    fn = function () { state.acctEditUser = null; render(); };
+  } else if (currentBack) {
+    var back = currentBack;
+    fn = function () { currentBack = null; eval(back); };
+  }
+  if (fn) confirmLeaveDirty(fn);
+}
 document.addEventListener('touchstart', function (e) {
   var t = e.touches && e.touches[0];
-  edgeSwipe = (t && t.clientX <= 24 && currentBack && !document.querySelector('.photo-viewer'))
-    ? { x: t.clientX, y: t.clientY } : null;
+  var target = e.target;
+  var inMap = target && target.closest &&
+    target.closest('.map-view,#mapView,.map-overlay');
+  edgeSwipe = (t && e.touches.length === 1 && t.clientX <= 24 && !inMap &&
+      !document.querySelector('.photo-viewer') &&
+      !document.querySelector('.leave-confirm') && edgeBackAvailable())
+    ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
 }, { passive: true });
 document.addEventListener('touchend', function (e) {
-  if (!edgeSwipe || !currentBack) { edgeSwipe = null; return; }
+  if (!edgeSwipe) return;
+  var start = edgeSwipe; edgeSwipe = null;
   var t = e.changedTouches && e.changedTouches[0];
-  var dx = t ? t.clientX - edgeSwipe.x : 0;
-  var dy = t ? Math.abs(t.clientY - edgeSwipe.y) : 999;
-  edgeSwipe = null;
-  if (dx > 70 && dy < 60) {
-    var fn = currentBack;
-    confirmLeaveDirty(function () {
-      currentBack = null;
-      eval(fn);
-    });
+  var dx = t ? t.clientX - start.x : 0;
+  var dy = t ? Math.abs(t.clientY - start.y) : 999;
+  if (dx >= 64 && dy <= 56 && dx > dy * 1.4 &&
+      Date.now() - start.at < 900) {
+    edgeSwipeAt = Date.now();
+    edgeBackRun();
   }
 }, { passive: true });
+document.addEventListener('click', function (e) {
+  if (edgeSwipeAt && Date.now() - edgeSwipeAt < 450) {
+    edgeSwipeAt = 0;
+    e.preventDefault(); e.stopPropagation();
+  }
+}, true);
 
 /* Mọi ô tìm kiếm có nút × xoá từ khoá: chỉ hiện khi có chữ, bấm xoá
    sạch + kích hoạt lại oninput gốc (danh sách về trang 1/đầy đủ theo
@@ -9855,8 +10552,15 @@ function setNavHidden(on) {
 }
 function setSearchCollapsed(on) {
   var bar = searchBarEl(); if (!bar) { setNavHidden(false); return; }
+  /* v258: trạng thái không đổi thì không chạm class lại, tránh
+     khởi động lại chuyển động ẩn/hiện mỗi khung cuộn */
+  var nav0 = document.querySelector('nav');
+  if (bar.classList.contains('search-collapsed') === !!on &&
+      (!nav0 || nav0.classList.contains('nav-hidden') === !!on)) return;
   enhanceSearchCollapse();
   bar.classList.toggle('search-collapsed', !!on);
+  var sosShell = document.querySelector('.sos-list-shell');
+  if (sosShell) sosShell.classList.toggle('search-collapsed', !!on);
   /* v254 — menu dưới ẩn/hiện cùng thanh tìm kiếm mọi tab/màn có thanh */
   setNavHidden(!!on);
   searchCollapse.acc = 0;
@@ -10863,7 +11567,7 @@ document.addEventListener('pointermove', function (e) {
   }
   if (d.axis !== 'x') return;
   e.preventDefault();
-  if (typeof edgeSwipe !== 'undefined') edgeSwipe = null;
+  if (typeof edgeSwipe !== 'undefined' && d.x > 24) edgeSwipe = null;
   if (Math.abs(dx) > 8) d.moved = true;
   var x = Math.max(-JR_SWIPE_W, Math.min(0, d.base + dx));
   d.cur = x;
