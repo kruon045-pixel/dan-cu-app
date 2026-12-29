@@ -1130,7 +1130,7 @@ body.dark .addr-label{color:#AEAEB2}
   .back,.float-search .back-in{display:flex;align-items:center;justify-content:center;padding:0}
   .back svg,.float-search .back-in svg{width:22px;height:22px;display:block;flex:none}
   /* v198 — Hộ gia đình */
-  .manage-seg{margin:0 0 12px}
+  .manage-seg{margin:12px 0 10px}
   .seg-warn{color:#B25E00;font-weight:700}
   body.dark .seg-warn{color:#FFB340}
   .hh-warn-line{color:#B25E00}
@@ -1912,7 +1912,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '241-loc-sap-xep-khong-luu-neo-thanh';
+var VERSION = '242-thanh-tim-kiem-tren-nhan-khau-ho';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3702,12 +3702,13 @@ function panelHtml() {
 function renderSearch() {
   header('Quản lý');
   var filtering = filteringActive('search');
-  $('main').innerHTML = manageSegHtml() +
+  $('main').innerHTML =
     '<div class="search-row float-search">' +
     '<input class="search" id="q" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.query) + '" oninput="state.query=this.value;state.page=1;renderList()">' +
     sortFilterIcons('search', filtering) +
     '<button class="add-round" onclick="openForm(null)" aria-label="Thêm người">+</button></div>' +
+    manageSegHtml() +
     panelHtml() + '<div id="list"></div>';
   renderList();
 }
@@ -5528,14 +5529,14 @@ function householdCard(h, idx) {
 function renderHouseholds() {
   header('Quản lý');
   var filtering = !!state.hhFilter;
-  var html = manageSegHtml() +
+  var html =
     '<div class="search-row float-search">' +
     '<input class="search" id="hhQ" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.hhQuery) + '" oninput="state.hhQuery=this.value;state.hhPage=1;renderHouseholdList()">' +
     sortFilterIcons('household', filtering) +
     (canEditHousehold()
       ? '<button class="add-round" onclick="toggleCreateHousehold()" aria-label="Thêm hộ">+</button>' : '') +
-    '</div>' + panelHtml() +
+    '</div>' + manageSegHtml() + panelHtml() +
     (!canEditHousehold()
       ? '<div class="verify-banner"><span class="grow">Chỉ xem hộ gia đình. ' +
         'Sửa hộ cần đăng nhập admin hoặc cộng tác viên được cấp quyền Sửa hộ gia đình.</span>' +
