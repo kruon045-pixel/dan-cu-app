@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dân cư">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=187">
+<link rel="manifest" href="manifest.webmanifest?v=188">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -841,9 +841,7 @@ body.dark .verify-badge{color:#FFD60A}
   background:rgba(255,149,0,.18);color:#B25E00;font-size:16px;font-weight:800;line-height:1;
   pointer-events:none}
 body.dark .warn-icon{color:#FFB340;background:rgba(255,149,0,.24)}
-.person.has-warn .name,.vneid-card.has-warn .person-title{padding-right:34px}
-.sos-row .warn-icon{top:7px;right:8px}
-.sos-row.has-warn .sos-cai{margin-top:20px}
+.person.has-warn .name{padding-right:34px}
 .acct-form label.field{flex-direction:column;align-items:stretch;gap:1px;padding:10px 16px}
 .acct-form label.field>span{flex:none;font-size:13px;color:#6D6D72}
 body.dark .acct-form label.field>span{color:#AEAEB2}
@@ -926,8 +924,7 @@ body.dark .addr-label{color:#AEAEB2}
   /* Icon cảnh báo: cách viền trên = viền phải, hình SVG cân tâm */
   .warn-icon{top:10px;right:10px;width:24px;height:24px}
   .warn-icon svg{width:15px;height:15px;display:block}
-  .sos-row .warn-icon{top:10px;right:10px}
-  .sos-row.has-warn .sos-cai{margin-top:0}
+  /* Tab Chức năng (SOS/VNeID) không hiện cảnh báo Cài đặt Thông báo */
   /* Ô Đã cài hạ cân với mục (trước margin-top:-8px bị cao) */
   .sos-cai{margin-top:-3px}
   /* Điện thoại: mục cao bằng mục khác, icon cuối phải căn giữa mục */
@@ -988,11 +985,33 @@ body.dark .addr-label{color:#AEAEB2}
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
 <button type="button" class="to-top" id="toTop" aria-label="Về đầu trang" onclick="goTop()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-<script src="qrcode.js?v=187"></script>
+<script src="qrcode.js?v=188"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '187-dot-sua-test-ma';
+var VERSION = '188-bo-canh-bao-chuc-nang';
+/* Tự nhận bản mới: máy còn giữ HTML cũ trong bộ nhớ đệm thì tải lại
+   đúng bản mới nhất một lần, không kẹt ở bản cũ. */
+(function () {
+  try {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    var cur = parseInt(VERSION, 10);
+    var key = 'dc-ver-check-' + VERSION;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    fetch('index.html?check=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var m = t.match(/var VERSION = '([^']+)'/);
+        if (!m) return;
+        var next = parseInt(m[1], 10);
+        if (!isNaN(next) && !isNaN(cur) && next > cur) {
+          location.replace(location.pathname + '?v=' + next);
+        }
+      })
+      .catch(function () {});
+  } catch (e) {}
+})();
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
   document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
