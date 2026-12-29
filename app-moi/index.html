@@ -1756,6 +1756,21 @@ body.dark .login-setup .note-row{color:#AEAEB2}
  padding:12px 16px 4px}
 .clean-dup-head .clean-dup-val{font-weight:700;font-size:15.5px}
 .clean-dup-head .clean-count{font-size:13.5px}
+/* v233 — thẻ QR SOS cố định chiều cao mọi trạng thái (chưa chọn, thiếu
+   thông tin, địa chỉ 2 hay 3 dòng, Kiểm tra mã QR): chip Chưa/Đã cài và
+   danh sách dưới không xê dịch khi đổi người; đổi người chỉ đổi nội dung
+   một lớp, không animation co giãn/chồng chữ */
+.sos-wrap .sos-qr-card{height:196px}
+.sos-qr-main{height:100%}
+.sos-qr-info{height:100%;display:flex;flex-direction:column;
+ justify-content:center;overflow:hidden}
+.sos-qr-card .sos-name{overflow:hidden}
+.sos-qr-card .sos-addr{display:-webkit-box;-webkit-line-clamp:3;
+ -webkit-box-orient:vertical;overflow:hidden}
+.sos-row,.sos-detail{transition:none}
+@media (max-width:380px){.sos-wrap .sos-qr-card{height:184px}}
+@media (min-width:700px){.sos-wrap .sos-qr-card{height:232px}
+ .sos-qr-card .sos-addr{-webkit-line-clamp:3}}
 .lock-badge{background:rgba(245,158,11,.22);color:#B45309;font-weight:700}
 body.dark .lock-badge{color:#FBBF24}
 .btn-locked{opacity:.45}
@@ -1904,6 +1919,7 @@ var state = {
   areas: [], noArea: false, approvalModes: null, approvalFeatures: [],
   approvalBusy: false, areaEditUser: null, areaEditSel: {}, areaQuery: '',
   cleanTab: 'missing', cleanQuery: '', cleanPage: 1, cleanSort: 'nameAsc',
+  acctMineOnly: false, passFormOpen: false,
   cleanPreview: null, cleanBusy: false,
   pendingLocks: { residents: {}, households: {} }
 };
@@ -6560,8 +6576,7 @@ function savePerson() {
 
 /* ---------- Cài đặt ---------- */
 var SETTINGS_SECTIONS = [['general','Cài đặt chung',''],
-  ['account','Tài khoản',''],
-  ['permissions','Phân quyền','Phê duyệt phiếu thay đổi'],
+  ['account','Tài khoản & phân quyền','Phê duyệt phiếu thay đổi'],
   ['notify','Thông báo',''],
   ['data','Dữ liệu',''],['other','Khác','']];
 function isAdminUser() {
@@ -6570,7 +6585,7 @@ function isAdminUser() {
 function settingsListHtml() {
   var q = noAccent(state.settingsQuery);
   var items = SETTINGS_SECTIONS.filter(function (s) {
-    if (!isAdminUser() && (s[0] === 'permissions' || s[0] === 'notify')) return false;
+    if (!isAdminUser() && (s[0] === 'account' || s[0] === 'notify')) return false;
     var has = s[0] !== 'other';
     return (!q || noAccent(s[1] + ' ' + (s[2] || '')).indexOf(q) !== -1) &&
       (!state.listFilter.settings || (state.listFilter.settings === 'has') === has);
@@ -6590,7 +6605,7 @@ function settingsListHtml() {
 function myAccountChipHtml() {
   if (!auth || !auth.account) return '';
   var a = auth.account;
-  var name = a.displayName || a.fullName || a.hoTen || a.username || '';
+  var name = a.username || '';
   var parts = String(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   var initials = parts.length >= 2
     ? (parts[0].charAt(0) + parts[parts.length - 1].charAt(0))
@@ -6599,9 +6614,7 @@ function myAccountChipHtml() {
     'onclick="state.settingsSection=\'myAccount\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)" ' +
     'aria-label="Tài khoản của tôi">' +
     '<span class="my-account-avatar" aria-hidden="true">' + esc(initials.toUpperCase()) + '</span>' +
-    '<span class="my-account-text"><span class="my-account-name">' + esc(name) + '</span>' +
-    '<span class="my-account-sub">' + esc(a.username) + ' · ' +
-    (a.role === 'admin' ? 'Admin' : 'Cộng tác viên') + '</span></span>' +
+    '<span class="my-account-text"><span class="my-account-name">' + esc(name) + '</span></span>' +
     '<span class="chev">›</span></button>';
 }
 function renderSettings() {
@@ -6661,17 +6674,8 @@ function renderSettingsSection() {
     header('Tài khoản', "state.screen=null;state.settingsSection=null;render();window.scrollTo(0,0)");
     renderAccountPage(true); return;
   }
-  if (section === 'account') { renderAccountPage(); return; }
-  if (section === 'permissions') {
-    if (!isAdminUser()) {
-      $('main').innerHTML = '<div class="empty">Chỉ admin cài được mục này.</div>';
-      return;
-    }
-    $('main').innerHTML = '<div class="card group-card">' +
-      '<button class="ios-row" onclick="state.settingsSection=\'approval\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
-      '<span class="row-title">Phê duyệt phiếu thay đổi</span>' +
-      '<span class="chev">›</span></button></div>';
-    return;
+  if (section === 'account' || section === 'permissions') {
+    renderAccountPage(false); return;
   }
   if (section === 'approval') { renderApprovalSettings(); return; }
   if (section !== 'info') {
@@ -6835,7 +6839,7 @@ function setWarnLevel(key, level, btn) {
 /* ---------- Tài khoản admin + cộng tác viên ---------- */
 var accountDraft = null;
 function renderApprovalSettings() {
-  header('Phê duyệt phiếu thay đổi', "state.settingsSection='permissions';state.screen='settingsSection';render()");
+  header('Phê duyệt phiếu thay đổi', "state.settingsSection='account';state.screen='settingsSection';render()");
   if (!isAdminUser()) {
     $('main').innerHTML = '<div class="empty">Chỉ admin cài được mục này.</div>';
     return;
@@ -6903,6 +6907,8 @@ function doSaveApproval() {
   });
 }
 function renderAccountPage(mineOnly) {
+  if (mineOnly !== undefined) state.acctMineOnly = !!mineOnly;
+  mineOnly = state.acctMineOnly;
   var html = '<div class="warn" id="acctWarn"></div>';
   if (!auth) {
     html += '<h2 class="group">Đăng nhập</h2><div class="card form-card acct-form">' +
@@ -6914,27 +6920,39 @@ function renderAccountPage(mineOnly) {
       '<div class="actions"><button class="btn btn-light" id="acctSetup" onclick="doSetupAdmin()">Tạo tài khoản admin</button></div>';
   } else {
     var a = auth.account;
+    /* v233 — trang tài khoản của mình: chỉ tên tài khoản + Đăng xuất;
+       Đổi mật khẩu là chip, bấm mới mở form (chưa bấm không hiện ô nhập).
+       Mục Tài khoản & phân quyền không hiện thông tin admin, chỉ danh
+       sách cộng tác viên + Phân quyền. */
+    if (!mineOnly && a.role !== 'admin') {
+      html += '<div class="empty">Chỉ admin cài được mục này.</div>';
+    } else if (mineOnly) {
     html += '<div class="card group-card"><div class="acct-row"><div class="grow"><b>' +
-      esc(a.username) + '</b><small>' +
-      (a.role === 'admin' ? 'Admin · toàn quyền' :
-        'Cộng tác viên · xác minh: ' + (a.canVerify ? 'có' : 'chưa') +
-        ' · sửa hộ: ' + (a.canEditHousehold ? 'có' : 'chưa') +
-        '<br>Địa bàn: ' + ((a.areas && a.areas.length) ? esc(a.areas.join(', ')) : 'chưa gán') +
-        ' · Xem: ' + (a.viewScope === 'all' ? 'toàn bộ' : 'chỉ địa bàn') +
-        ' · Thao tác: ' + (a.actionScope === 'all' ? 'toàn bộ' : 'chỉ địa bàn')) +
-      '</small></div><button class="btn btn-light" id="acctLogout" onclick="doLogout(this)">Đăng xuất</button></div></div>' +
-      '<h2 class="group">Đổi mật khẩu</h2><div class="card form-card acct-form">' +
-      '<label class="field"><span>Mật khẩu hiện tại</span><input id="curPass" type="password" autocomplete="current-password"></label>' +
-      '<label class="field"><span>Mật khẩu mới</span><input id="newPass2" type="password" autocomplete="new-password"></label></div>' +
-      '<div class="actions"><button class="btn btn-light" id="acctChangePass" onclick="doChangePassword()">Đổi mật khẩu</button></div>';
+      esc(a.username) + '</b></div>' +
+      '<button class="btn btn-light" id="acctLogout" onclick="doLogout(this)">Đăng xuất</button></div></div>' +
+      (state.passFormOpen
+        ? '<h2 class="group">Đổi mật khẩu</h2><div class="card form-card acct-form">' +
+          '<label class="field"><span>Mật khẩu cũ</span><input id="curPass" type="password" autocomplete="current-password"></label>' +
+          '<label class="field"><span>Mật khẩu mới</span><input id="newPass2" type="password" autocomplete="new-password"></label>' +
+          '<label class="field"><span>Nhập lại mật khẩu mới</span><input id="newPass3" type="password" autocomplete="new-password"></label>' +
+          '<div class="note-row" style="color:var(--muted)">Mật khẩu mới tối thiểu 8 ký tự, khác mật khẩu cũ.</div></div>' +
+          '<div class="tk-actions"><button class="btn btn-light" onclick="closePassForm()">Huỷ</button>' +
+          '<button class="btn" id="acctChangePass" onclick="doChangePassword()">Đổi mật khẩu</button></div>'
+        : '<div class="actions"><button class="btn btn-light" id="passChip" ' +
+          'onclick="state.passFormOpen=true;renderAccountPage()">Đổi mật khẩu</button></div>');
+    }
     if (a.role === 'admin' && !mineOnly) {
-      html += '<h2 class="group">Thêm cộng tác viên</h2><div class="card form-card acct-form">' +
+      html += '<h2 class="group">Phân quyền</h2><div class="card group-card">' +
+        '<button class="ios-row" onclick="state.settingsSection=\'approval\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
+        '<span class="row-title">Phê duyệt phiếu thay đổi</span>' +
+        '<span class="chev">›</span></button></div>' +
+        '<h2 class="group">Thêm cộng tác viên</h2><div class="card form-card acct-form">' +
         '<label class="field"><span>Tên đăng nhập</span><input id="newUser" autocomplete="off"></label>' +
         '<label class="field"><span>Mật khẩu</span><input id="newPass" type="password" autocomplete="new-password"></label>' +
         '<label class="check-row"><input type="checkbox" id="newCanVerify"><span class="grow">Quyền xác minh nhập liệu</span></label>' +
         '<label class="check-row"><input type="checkbox" id="newCanHousehold"><span class="grow">Quyền sửa hộ gia đình</span></label></div>' +
         '<div class="actions"><button class="btn" id="acctCreate" onclick="doCreateAccount()">Thêm cộng tác viên</button></div>' +
-        '<h2 class="group">Tài khoản</h2><div class="card group-card" id="acctList">' +
+        '<h2 class="group">Cộng tác viên</h2><div class="card group-card" id="acctList">' +
         (accountDraft ? accountListHtml(accountDraft) : '<div class="note-row">Đang tải…</div>') + '</div>';
     }
   }
@@ -6949,7 +6967,10 @@ function renderAccountPage(mineOnly) {
   }
 }
 function accountListHtml(list) {
-  return list.map(function (a) {
+  var ctv = list.filter(function (a) { return a.role !== 'admin'; });
+  if (!ctv.length)
+    return '<div class="note-row">Chưa có cộng tác viên nào.</div>';
+  return ctv.map(function (a) {
     var isAdmin = a.role === 'admin';
     var html = '<div class="acct-row"><div class="grow"><b>' + esc(a.username) +
       '</b><small>' + (isAdmin ? 'Admin · xem tất cả'
@@ -7064,18 +7085,44 @@ function doLogout(btn) {
   if (!token) { done(); return; }
   run('logout', [token], done, done);
 }
+function closePassForm() {
+  ['curPass', 'newPass2', 'newPass3'].forEach(function (id) {
+    if ($(id)) $(id).value = '';
+  });
+  state.passFormOpen = false;
+  renderAccountPage();
+}
 function doChangePassword() {
+  var cur = $('curPass') ? $('curPass').value : '';
+  var next = $('newPass2') ? $('newPass2').value : '';
+  var again = $('newPass3') ? $('newPass3').value : '';
+  var w = $('acctWarn');
+  var fail = function (msg) {
+    if (w) w.textContent = msg;
+    ['newPass2', 'newPass3'].forEach(function (id) {
+      if ($(id)) $(id).value = '';
+    });
+  };
+  if (!cur) { fail('Nhập mật khẩu cũ.'); return; }
+  if (next.length < 8) { fail('Mật khẩu mới tối thiểu 8 ký tự.'); return; }
+  if (next !== again) { fail('Hai lần nhập mật khẩu mới chưa khớp.'); return; }
+  if (next === cur) { fail('Mật khẩu mới phải khác mật khẩu cũ.'); return; }
+  if (w) w.textContent = '';
   var b = acctBusy('acctChangePass', 'Đang đổi…');
-  run('changePassword',
-    [auth.token, $('curPass').value, $('newPass2').value],
+  run('changePassword', [auth.token, cur, next, again],
     function (res) {
+      /* Xoá mọi ô mật khẩu, thu form; phiên mới thay phiên cũ,
+         backend đã thu hồi mọi phiên khác. */
+      ['curPass', 'newPass2', 'newPass3'].forEach(function (id) {
+        if ($(id)) $(id).value = '';
+      });
+      state.passFormOpen = false;
       setAuthFromSession(res);
       renderAccountPage();
       toast(res.message || 'Đã đổi mật khẩu.');
     }, function (e) {
       if (b) { b.disabled = false; b.textContent = 'Đổi mật khẩu'; }
-      var w = $('acctWarn');
-      if (w) w.textContent = e.message || 'Không đổi được mật khẩu.';
+      fail(e.message || 'Không đổi được mật khẩu.');
     });
 }
 function doLogin() {
@@ -7108,6 +7155,10 @@ function doSetupAdmin() {
     loginError('Nhập tên đăng nhập và mật khẩu.');
     return;
   }
+  if (pass.length < 8) {
+    loginError('Mật khẩu tối thiểu 8 ký tự.');
+    return;
+  }
   loginError('');
   setLoginBusy(true, 'Đang tạo…');
   run('setupAdmin', [user, pass], function (res) {
@@ -7122,6 +7173,10 @@ function doSetupAdmin() {
   });
 }
 function doCreateAccount() {
+  if (($('newPass') ? $('newPass').value : '').length < 8) {
+    $('acctWarn').textContent = 'Mật khẩu tối thiểu 8 ký tự.';
+    return;
+  }
   var b = acctBusy('acctCreate', 'Đang thêm…');
   run('createAccount', [auth.token, $('newUser').value, $('newPass').value,
     $('newCanVerify').checked,
