@@ -1358,6 +1358,53 @@ body.dark .addr-label{color:#AEAEB2}
   body.dark .picker-row .row-title .name-nam{color:#8FB9E6}
   body.dark .detail-value .name-nu,body.dark .choice-btn .cv .name-nu,
   body.dark .picker-row .row-title .name-nu{color:#DE93AB}
+
+  /* v208 — bỏ hẳn kiểu mờ: không dải tan dần mép trên/dưới, không
+     backdrop-blur quanh thanh nổi/segmented/menu. Nền đặc đúng màu nền
+     app, mép cắt sạch, bóng gọn không tràn thành vệt xám. */
+  .edge-top{height:calc(max(env(safe-area-inset-top,0px),11px) + 8px);
+    background:#F5F5F7;pointer-events:none}
+  body.dark .edge-top{background:#000000}
+  .float-search,nav,.seg,.panel-card,.pager,.sos-search,.card,header,
+  .chip,.search,label.field input,label.field select,.btn,.toast,
+  .photo-viewer-close{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .float-search{background:#FFFFFF;
+    box-shadow:0 4px 14px rgba(15,23,42,.10),inset 0 1px 0 #FFFFFF}
+  body.dark .float-search{background:#1C1C1E;
+    box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14)}
+  nav{background:#FFFFFF;box-shadow:0 4px 16px rgba(15,23,42,.12),
+    inset 0 1px 0 #FFFFFF}
+  body.dark nav{background:#1C1C1E;box-shadow:0 4px 16px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.14)}
+  .seg{background:#E9E9EC;box-shadow:none}
+  body.dark .seg{background:#2C2C2E}
+  .seg button.on,.seg button:nth-child(n).on,.sos-tab.on,
+  .sos-tab:nth-child(2).on{box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  body.dark .seg button.on,body.dark .seg button:nth-child(n).on,
+  body.dark .sos-tab.on,body.dark .sos-tab:nth-child(2).on{
+    box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .panel-card,.pager{background:#FFFFFF;
+    box-shadow:0 6px 18px rgba(15,23,42,.12)}
+  body.dark .panel-card,body.dark .pager{background:#1C1C1E;
+    box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  .photo-viewer-top{background:rgba(0,0,0,.55)}
+
+  /* v208b — Cảnh báo: icon đầu hàng không màu; Vàng/Đỏ thay bằng icon */
+  .warn-kind-icon,.warn-legend-icon,.warn-kind-icon.check.lv-yellow,
+  .warn-kind-icon.check.lv-red,.warn-legend-icon.check{color:#8E8E93}
+  body.dark .warn-kind-icon,body.dark .warn-legend-icon,body.dark .warn-kind-icon.check.lv-yellow,
+  body.dark .warn-kind-icon.check.lv-red,body.dark .warn-legend-icon.check{color:#98989F}
+  .warn-seg button{display:flex;align-items:center;justify-content:center;
+    min-height:34px}
+  .warn-seg-icon{display:flex;align-items:center;justify-content:center;
+    width:20px;height:20px;pointer-events:none}
+  .warn-seg-icon svg{width:18px;height:18px;display:block}
+  .warn-seg-icon.yellow{color:#E8890C}
+  .warn-seg-icon.red{color:#FF3B30}
+  body.dark .warn-seg-icon.yellow{color:#FFB340}
+  body.dark .warn-seg-icon.red{color:#FF6961}
+  .warn-seg[data-level="yellow"] button[data-lv="yellow"] .warn-seg-icon,
+  .warn-seg[data-level="red"] button[data-lv="red"] .warn-seg-icon{color:#FFFFFF}
 </style>
 </head>
 <body>
@@ -1371,7 +1418,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '207-icon-dau-hang-canh-bao';
+var VERSION = '208-bo-dai-mo';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -5616,7 +5663,9 @@ function warnLevelRowHtml(key, label, countText, ariaLabel, kind) {
       return '<button type="button" data-lv="' + o[0] + '" aria-pressed="' +
         (lv === o[0]) + '" aria-label="' + esc(ariaLabel) + ': ' + o[1] +
         '" onclick="setWarnLevel(\'' + key + '\',\'' + o[0] + '\',this)">' +
-        o[1] + '</button>';
+        (o[0] === 'off' ? o[1]
+          : '<span class="warn-seg-icon ' + o[0] + '" aria-hidden="true">' +
+            warnKindIconSvg('check') + '</span>') + '</button>';
     }).join('') + '</span></div>';
 }
 function warnStatus(text) {
