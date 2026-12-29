@@ -1077,9 +1077,9 @@ body.dark .addr-label{color:#AEAEB2}
     border-bottom-color:rgba(235,235,245,.16)}
   .perm-matrix tr:last-child th,.perm-matrix tr:last-child td{border-bottom:0}
   .perm-matrix thead th{font-size:14px;font-weight:600;padding:12px 8px;
-    white-space:nowrap}
+    min-width:76px;max-width:104px;line-height:1.25;vertical-align:bottom}
   .perm-matrix .perm-name{position:sticky;left:0;z-index:1;text-align:left;
-    font-size:15px;font-weight:400;padding:9px 10px 9px 14px;min-width:150px;
+    font-size:15px;font-weight:400;padding:9px 10px 9px 14px;width:168px;min-width:168px;max-width:168px;
     background:#FFFFFF}
   body.dark .perm-matrix .perm-name{background:#1C1C1E}
   .perm-matrix .perm-group th{position:sticky;left:0;text-align:left;
@@ -1089,6 +1089,17 @@ body.dark .addr-label{color:#AEAEB2}
   .perm-cell{display:flex;align-items:center;justify-content:center;
     width:56px;height:48px;margin:0 auto;cursor:pointer}
   .perm-cell input{width:22px;height:22px;margin:0}
+  .perm-locked-cell{display:flex;align-items:center;justify-content:center;
+    width:44px;height:44px;margin:0 auto;color:var(--muted)}
+  .perm-locked-cell svg,.lock-ico svg{width:17px;height:17px;display:block}
+  .lock-ico{display:inline-flex;align-items:center;justify-content:center;
+    flex:none;color:var(--muted)}
+  .is-locked{opacity:.55}
+  button.is-locked{cursor:default}
+  #nav button{position:relative}
+  #nav .nav-lock{position:absolute;top:3px;right:calc(50% - 22px);
+    display:inline-flex;color:var(--muted)}
+  #nav .nav-lock svg{width:13px;height:13px;display:block}
   .clean-extra{margin-top:6px;color:var(--muted,#6D6D72);font-size:14.5px;
     line-height:1.45;text-align:left}
   @media (prefers-reduced-motion:reduce){.to-top{transition:none}}
@@ -3093,7 +3104,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '271-sos-can-cuoc-mot-dong-khong-do';
+var VERSION = '272-phan-quyen-ma-tran-day-du';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3717,10 +3728,33 @@ function guardTicketLock(lock) {
   openLockedTicket(lock.ticketId);
   return true;
 }
-function canVerifyImport() {
-  return !!(auth && auth.account &&
-    (auth.account.role === 'admin' || auth.account.canVerify));
+function hasPerm(key) {
+  if (!auth || !auth.account) return false;
+  if (auth.account.role === 'admin') return true;
+  var p = auth.account.permissions || {};
+  if (p[key] !== undefined) return !!p[key];
+  if (key === 'settings.verify' || key === 'settings.verifyView' ||
+      key === 'settings.verifyReject') return !!auth.account.canVerify;
+  if (key.indexOf('manage.household.') === 0 &&
+      key !== 'manage.household.view' &&
+      key !== 'manage.household.delete')
+    return !!auth.account.canEditHousehold;
+  return ['overview.view','overview.drill','feature.vneid.view',
+    'feature.vneid.edit','feature.sos.view','feature.sos.test',
+    'feature.sos.installed','feature.clean.view','feature.clean.edit',
+    'feature.clean.bulk','manage.person.view','manage.person.add',
+    'manage.person.edit','manage.household.view','journal.view',
+    'journal.cancelOwn','settings.general','settings.ownAccount',
+    'settings.import','settings.other'].indexOf(key) !== -1;
 }
+function lockIcoHtml(cls) {
+  return '<span class="lock-ico ' + (cls || '') + '" aria-hidden="true">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/>' +
+    '<path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>';
+}
+function canVerifyImport() { return hasPerm('settings.verify'); }
 function shownField(key) {
   var cfg = state.settings[key];
   return !cfg || cfg.show !== false;
@@ -4087,7 +4121,11 @@ function closePageInfo() { var el = $('pageInfo'); if (el) el.remove(); }
 var PENCIL_ICON_HTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
   'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M17 3.5a2.8 2.8 0 0 1 4 4L8.5 20H4v-4.5L17 3.5z"/><path d="m14.5 6 3.5 3.5"/></svg>';
-function editIconBtnHtml(onclick, locked) {
+function editIconBtnHtml(onclick, locked, permLocked) {
+  if (permLocked)
+    return '<button type="button" class="edit-icon-btn is-locked" ' +
+      'aria-disabled="true" aria-label="Sửa — khoá" title="Sửa" ' +
+      'onclick="return false">' + lockIcoHtml() + '</button>';
   return '<button type="button" class="edit-icon-btn' + (locked ? ' btn-locked' : '') +
     '" onclick="' + onclick + '" aria-label="Sửa" title="Sửa">' +
     PENCIL_ICON_HTML + '</button>';
@@ -4107,6 +4145,20 @@ var TAB_ICONS = {
   manage:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'
 };
+function tabPermitted(tab) {
+  if (!auth || !auth.account || auth.account.role === 'admin') return true;
+  if (tab === 'overview') return hasPerm('overview.view');
+  if (tab === 'features') return hasPerm('feature.vneid.view') ||
+    hasPerm('feature.sos.view') || hasPerm('feature.clean.view');
+  if (tab === 'manage') return hasPerm('manage.person.view') ||
+    hasPerm('manage.household.view');
+  if (tab === 'journal') return hasPerm('journal.view');
+  if (tab === 'settings') return hasPerm('settings.general') ||
+    hasPerm('settings.ownAccount') || hasPerm('settings.accounts.view') ||
+    hasPerm('settings.notify') || hasPerm('settings.dataInfo') ||
+    hasPerm('settings.import') || hasPerm('settings.other');
+  return true;
+}
 function renderNav() {
   $('nav').innerHTML = TABS.map(function (t) {
     var badge = '';
@@ -4115,10 +4167,14 @@ function renderNav() {
         (state.inboxCounts.unread || 0);
       if (n) badge = '<span class="nav-badge">' + (n > 99 ? '99+' : n) + '</span>';
     }
+    var locked = !tabPermitted(t[0]);
     return '<button class="' + (state.tab === t[0] ? 'on' : '') +
-      '" onclick="goTab(\'' + t[0] + '\')"><span class="ic">' +
+      (locked ? ' is-locked' : '') + '" data-tab="' + t[0] + '"' +
+      (locked ? ' aria-disabled="true"' : '') +
+      ' onclick="goTab(\'' + t[0] + '\')"><span class="ic">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
-      TAB_ICONS[t[0]] + '</svg></span>' + t[1] + badge + '</button>';
+      TAB_ICONS[t[0]] + '</svg></span>' + t[1] + badge +
+      (locked ? lockIcoHtml('nav-lock') : '') + '</button>';
   }).join('');
 }
 /* Nhớ vị trí từng tab: rời tab thì lưu màn con + trạng thái + cuộn +
@@ -4431,6 +4487,7 @@ document.addEventListener('click', function (e) {
   confirmLeaveDirty(function () { el.click(); });
 }, true);
 function goTab(tab) {
+  if (!tabPermitted(tab)) return;
   if (tab !== state.tab && !leaveBypass && formIsDirty()) {
     confirmLeaveDirty(function () {
       /* Rời đi không lưu: bỏ form của tab hiện tại, không khôi phục
@@ -4583,6 +4640,7 @@ function ovFilterLabel(f) {
   return '';
 }
 function openOverviewList(kind, key) {
+  if (!hasPerm('overview.drill')) return;
   /* v257 — bấm biểu đồ Tổng quan: sang thẳng Quản lý → Nhân khẩu với
      lọc tương ứng áp sẵn, dùng nguyên tìm kiếm/sắp xếp/lọc/thanh
      trang/thẻ Quản lý; bỏ lọc được trong bảng Lọc của Quản lý */
@@ -4647,7 +4705,7 @@ function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
         esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',\'' +
         esc(it.key) + '\')"><span class="lab">' +
         '<span class="ov-dot" style="background:' + it.color + '"></span>' +
-        esc(it.label) + '<span class="ov-chev">›</span></span>' +
+        esc(it.label) + (hasPerm('overview.drill') ? '<span class="ov-chev">›</span>' : lockIcoHtml()) + '</span>' +
         '<span class="val" style="display:block">' + fmtNum(it.value) +
         ' <span class="pct">· ' + fmtPct(it.value, total) + '</span></span></button>';
     }).join('');
@@ -6361,7 +6419,10 @@ function renderDetail() {
         ? "state.tab='settings';state.screen='settingsSection';state.settingsSection='import';render()"
         : (state.detailReturn === 'household'
           ? "backToHousehold()" : "state.screen=null;render()")),
-    editIconBtnHtml("openForm('" + esc(p.id) + "')", lockOfResident(p.id)));
+    editIconBtnHtml("openForm('" + esc(p.id) + "')", lockOfResident(p.id),
+      !(p.canXacMinh ? hasPerm('settings.verify')
+        : state.detailReturn === 'cleaning' ? hasPerm('feature.clean.edit')
+        : hasPerm('manage.person.edit'))));
   var groups = detailGroups(p);
   detailWarnMap = personFieldWarnings(p);
   var personal = groups.filter(function (g) { return g.title === 'Thông tin cá nhân'; })[0];
@@ -6375,7 +6436,9 @@ function renderDetail() {
       (canVerifyImport()
         ? '<button class="btn' + (lockOfResident(p.id) ? ' btn-locked' : '') +
           '" id="verifyBtn" onclick="verifyPerson(\'' + esc(p.id) + '\')">Xác nhận đúng</button>'
-        : '<span>Chưa có quyền xác minh</span>') + '</div>' : '') +
+        : '<button class="btn is-locked" aria-disabled="true" ' +
+          'onclick="return false">Xác nhận đúng ' + lockIcoHtml() +
+          '</button>') + '</div>' : '') +
     '<h2 class="group">Thông tin cá nhân</h2>' +
     '<div class="card detail-merged">' +
     photoHtml(p.anhChanDung, 'detail-photo detail-photo-static') +
@@ -6440,6 +6503,9 @@ function verifyPerson(id) {
   });
 }
 function deletePerson() {
+  var _dp = byId(state.formId || state.detailId);
+  if (!isAdminUser() && !(_dp && _dp.canXacMinh &&
+      hasPerm('settings.verifyReject'))) return;
   var p = byId(state.formId || state.detailId); if (!p || state.busy) return;
   if (guardTicketLock(lockOfResident(p.id))) return;
   var h = p.hoId ? householdById(p.hoId) : null;
@@ -6489,10 +6555,16 @@ function featureListHtml() {
     ['sos','sos-icon.jpg','SOS An ninh trật tự CATP HCM','Mã QR và danh sách đã cài','sos'],
     ['cleaning','quoc-huy-icon.png','Làm sạch dữ liệu','Thiếu, trùng và nhân khẩu mới','clean']
   ];
+  var featPerm = { vneid:'feature.vneid.view', sos:'feature.sos.view',
+    cleaning:'feature.clean.view' };
   return '<div class="card group-card">' + items.map(function (it) {
-    return '<button class="ios-row feature-row" onclick="' +
+    var locked = !hasPerm(featPerm[it[0]]);
+    return '<button class="ios-row feature-row' + (locked ? ' is-locked' : '') +
+      '" data-feature="' + it[0] + '"' +
+      (locked ? ' aria-disabled="true" onclick="return false">' :
+      ' onclick="' +
       (it[0] === 'cleaning' ? 'state.cleanGroup=null;' : '') +
-      'state.screen=\'' + it[0] + '\';render();window.scrollTo(0,0)">' +
+      'state.screen=\'' + it[0] + '\';render();window.scrollTo(0,0)">') +
       (it[1]
         ? '<img class="app-icon" src="' + it[1] + '" alt="" width="40" height="40" decoding="sync" fetchpriority="high">'
         : '<span class="app-icon" style="display:flex;align-items:center;justify-content:center;background:rgba(120,120,128,.14)">' +
@@ -6500,7 +6572,7 @@ function featureListHtml() {
           '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>') +
       '<span style="flex:1;min-width:0;text-align:left"><span class="row-title" style="display:block">' + it[2] + '</span>' +
       (it[3] ? '<span class="feature-desc">' + esc(it[3]) + '</span>' : '') + '</span>' +
-      '<span class="chev">›</span></button>';
+      (locked ? lockIcoHtml() : '<span class="chev">›</span>') + '</button>';
   }).join('') + '</div>';
 }
 
@@ -6769,9 +6841,15 @@ function renderCleaningList(lists) {
       }).length;
   var bulk = formatN
     ? '<div class="actions" style="margin-bottom:12px">' +
-      '<button class="btn btn-light" id="cleanBulkBtn" ' +
-      'onclick="previewBulkNormalize()">Xem trước chuẩn hoá · ' +
-      formatN + ' người</button></div>'
+      '<button class="btn btn-light' +
+      (hasPerm('feature.clean.bulk') ? '' : ' is-locked') +
+      '" id="cleanBulkBtn" ' +
+      (hasPerm('feature.clean.bulk')
+        ? 'onclick="previewBulkNormalize()"'
+        : 'aria-disabled="true" onclick="return false"') +
+      '>Xem trước chuẩn hoá · ' + formatN + ' người' +
+      (hasPerm('feature.clean.bulk') ? '' : ' ' + lockIcoHtml()) +
+      '</button></div>'
     : '';
   if (!items.length) {
     el.innerHTML = bulk + '<div class="empty">Không có nhân khẩu nào ' +
@@ -6803,6 +6881,7 @@ function renderCleaningList(lists) {
     body + pager('bottom', total);
 }
 function previewBulkNormalize() {
+  if (!hasPerm('feature.clean.bulk')) return;
   var items = cleanVisible().filter(function (it) {
     return it.format && it.format.length; });
   var seen = {}, preview = [];
@@ -6816,6 +6895,7 @@ function previewBulkNormalize() {
   renderCleaningList(); window.scrollTo(0, 0);
 }
 function applyBulkNormalize() {
+  if (!hasPerm('feature.clean.bulk')) return;
   if (!state.cleanPreview || state.cleanBusy) return;
   var lockedOne = state.cleanPreview.filter(function (x) {
     return lockOfResident(x.id); })[0];
@@ -7161,6 +7241,7 @@ function setSosTab(tab) {
   var el = $('sosList'); if (el) el.innerHTML = sosListHtml();
 }
 function toggleSosCai(btn, id) {
+  if (!hasPerm('feature.sos.installed')) return;
   var p = byId(id);
   if (!p) { toast('Không tìm thấy người này. Tải lại app rồi thử lại.'); return; }
   if (state.sosSaving[id]) { toast('Đang lưu…'); return; }
@@ -7295,11 +7376,16 @@ function sosListHtml() {
       '<span class="meta">' + esc(meta) + '</span></span></span></button>' +
       '<button type="button" class="sos-cai' + (cai ? ' on' : '') +
       (lockOfResident(p.id) ? ' btn-locked' : '') +
+      (!hasPerm('feature.sos.installed') ? ' is-locked' : '') +
       (state.sosSaving[p.id] ? ' saving' : '') + '" aria-pressed="' + cai +
       '" aria-label="Đã cài: ' + esc(p.hoTen) + '"' +
-      (state.sosSaving[p.id] ? ' aria-disabled="true"' : '') +
-      ' onclick="toggleSosCai(this,\'' + esc(p.id) + '\')">' +
-      '<span class="box">' + (cai ? '✓' : '') + '</span><span>Đã cài</span></button>' +
+      (!hasPerm('feature.sos.installed') || state.sosSaving[p.id]
+        ? ' aria-disabled="true"' : '') +
+      (hasPerm('feature.sos.installed')
+        ? ' onclick="toggleSosCai(this,\'' + esc(p.id) + '\')">'
+        : ' onclick="return false">') +
+      '<span class="box">' + (cai ? '✓' : '') + '</span><span>Đã cài</span>' +
+      (hasPerm('feature.sos.installed') ? '' : lockIcoHtml()) + '</button>' +
       '<span class="sos-detail"><span class="sos-detail-inner">' +
         '<span class="sos-detail-lines" style="display:block">' + detail +
         '</span></span></span></div>';
@@ -7369,6 +7455,7 @@ function toggleSosTest() {
   renderSos();
 }
 function openSosTest() {
+  if (!hasPerm('feature.sos.test')) return;
   if (!state.sosTestMode) toggleSosTest();
 }
 function closeSosTest() {
@@ -7617,11 +7704,16 @@ function renderVneidList() {
       '</span></span></button></div>' +
       VNEID.map(function (v) {
         var on = !!(p.vneid && p.vneid[v[0]]);
+        var vLocked = !hasPerm('feature.vneid.edit');
         return '<div class="vm-cell"><button type="button" class="vm-doc' +
           (on ? ' on' : '') + (lockOfResident(p.id) ? ' btn-locked' : '') +
+          (vLocked ? ' is-locked' : '') +
           '" aria-pressed="' + on + '" aria-label="' + esc(v[1]) +
           (on ? ': đã tích hợp' : ': chưa tích hợp') +
-          '" onclick="toggleVneid(this,\'' + esc(p.id) + '\',\'' + v[0] + '\')">✓</button></div>';
+          (vLocked ? '" aria-disabled="true" onclick="return false">' +
+              lockIcoHtml()
+            : '" onclick="toggleVneid(this,\'' + esc(p.id) + '\',\'' + v[0] +
+              '\')">✓') + '</button></div>';
       }).join('') + '</div>';
   }).join('');
   el.innerHTML = '<div class="card group-card vneid-matrix-card">' +
@@ -7633,6 +7725,7 @@ function goVneidPage(n) {
   state.vneidPage = n; renderVneidList(); window.scrollTo(0, 0);
 }
 function toggleVneid(btn, id, key) {
+  if (!hasPerm('feature.vneid.edit')) return;
   var p = byId(id); if (!p || btn.disabled) return;
   if (guardTicketLock(lockOfResident(id))) return;
   var value = !(p.vneid && p.vneid[key]);
@@ -7662,8 +7755,9 @@ function toggleVneid(btn, id, key) {
 
 /* ---------- Hộ gia đình: Quản lý → Nhân khẩu | Hộ gia đình ---------- */
 function canEditHousehold() {
-  return !!(auth && auth.account &&
-    (auth.account.role === 'admin' || auth.account.canEditHousehold));
+  return hasPerm('manage.household.create') ||
+    hasPerm('manage.household.edit') || hasPerm('manage.household.head') ||
+    hasPerm('manage.household.member');
 }
 function householdById(hoId) {
   for (var i = 0; i < state.households.length; i++)
@@ -7712,31 +7806,40 @@ function refreshData(done) {
 }
 function manageSegHtml() {
   var hh = state.manageMode === 'households';
-  var canAdd = !hh || canEditHousehold();
+  var canAdd = hh ? hasPerm('manage.household.create')
+    : hasPerm('manage.person.add');
+  var personLocked = !hasPerm('manage.person.view');
+  var hhLocked = !hasPerm('manage.household.view');
   return '<div class="seg manage-seg" role="tablist" aria-label="Quản lý">' +
     '<button class="' + (!hh ? 'on' : '') +
-    '" onclick="setManageMode(\'residents\')">Nhân khẩu</button>' +
-    '<button type="button" class="manage-add" ' +
-    (canAdd ? '' : 'disabled ') +
+    (personLocked ? ' is-locked' : '') + '" data-manage="residents" ' +
+    (personLocked ? 'aria-disabled="true" onclick="return false"'
+      : 'onclick="setManageMode(\'residents\')"') +
+    '>Nhân khẩu' + (personLocked ? ' ' + lockIcoHtml() : '') + '</button>' +
+    '<button type="button" class="manage-add' + (canAdd ? '' : ' is-locked') + '" ' +
+    (canAdd ? '' : 'aria-disabled="true" ') +
     'aria-label="' + (hh ? 'Tạo hộ khẩu' : 'Thêm nhân khẩu') +
     '" title="' + (hh
       ? (canAdd ? 'Tạo hộ khẩu' : 'Chưa có quyền sửa hộ gia đình')
       : 'Thêm nhân khẩu') + '" onclick="manageAdd()">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2.2" stroke-linecap="round" aria-hidden="true" ' +
-    'style="width:22px;height:22px;display:block">' +
-    '<path d="M12 5v14M5 12h14"/></svg></button>' +
+    (canAdd
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.2" stroke-linecap="round" aria-hidden="true" ' +
+        'style="width:22px;height:22px;display:block">' +
+        '<path d="M12 5v14M5 12h14"/></svg>'
+      : lockIcoHtml()) + '</button>' +
     '<button class="' + (hh ? 'on' : '') +
-    '" onclick="setManageMode(\'households\')">Hộ khẩu</button></div>';
+    (hhLocked ? ' is-locked' : '') + '" data-manage="households" ' +
+    (hhLocked ? 'aria-disabled="true" onclick="return false"'
+      : 'onclick="setManageMode(\'households\')"') +
+    '>Hộ khẩu' + (hhLocked ? ' ' + lockIcoHtml() : '') + '</button></div>';
 }
 function manageAdd() {
   if (state.manageMode === 'households') {
-    if (!canEditHousehold()) {
-      toast('Chưa có quyền sửa hộ gia đình.');
-      return;
-    }
+    if (!hasPerm('manage.household.create')) return;
     toggleCreateHousehold();
   } else {
+    if (!hasPerm('manage.person.add')) return;
     openForm(null);
   }
 }
@@ -8088,8 +8191,11 @@ function renderHouseholdDetail() {
   var editor = canEditHousehold();
   header(h.tenChuHo || 'Hộ gia đình',
     state.hhReturnToPerson ? 'backToPersonFromHousehold()' : 'backToHouseholdList()',
-    (editor && state.hhFormMode !== 'edit'
-      ? editIconBtnHtml('openEditHousehold()', lockOfHousehold(h.hoId)) : '') +
+    (state.hhFormMode !== 'edit'
+      ? editIconBtnHtml('openEditHousehold()', lockOfHousehold(h.hoId),
+          !(hasPerm('manage.household.edit') ||
+            hasPerm('manage.household.head') ||
+            hasPerm('manage.household.member'))) : '') +
     infoBtnHtml('household'));
   var members = householdMembers(h);
   var html = lockBannerHtml(lockOfHousehold(h.hoId));
@@ -8608,6 +8714,9 @@ function pickHouseholdPanel(value) {
 
 /* ---------- Form Thêm/Sửa ---------- */
 function openForm(id) {
+  if (id ? !hasPerm('manage.person.edit') &&
+        !hasPerm('feature.clean.edit') && !hasPerm('settings.verify')
+      : !hasPerm('manage.person.add')) return;
   if (id && guardTicketLock(lockOfResident(id))) return;
   if (id && state.screen === 'detail') state.detailScroll = window.scrollY || 0;
   state.formId = id; state.screen = 'form'; render(); window.scrollTo(0, 0);
@@ -9326,7 +9435,10 @@ function renderForm() {
   '<button type="button" class="btn btn-light form-back" onclick="' + formBackFn + '">Quay lại</button>' +
   '<button class="btn form-save" id="saveBtn" onclick="savePerson()">' +
   (p ? 'Lưu thay đổi' : 'Lưu') + '</button>' +
-  (p && isAdminUser() ? '<button class="btn btn-danger form-del" id="delBtn" onclick="deletePerson()">Xoá</button>' : '') + '</div>';
+  (p ? ((isAdminUser() || (p.canXacMinh && hasPerm('settings.verifyReject')))
+      ? '<button class="btn btn-danger form-del" id="delBtn" onclick="deletePerson()">Xoá</button>'
+      : '<button class="btn btn-danger form-del is-locked" id="delBtn" aria-disabled="true" onclick="return false">Xoá ' + lockIcoHtml() + '</button>')
+    : '') + '</div>';
   $('main').innerHTML = html;
 }
 function collectForm() {
@@ -9530,19 +9642,31 @@ var SETTINGS_ICONS = {
   data:'<ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>',
   other:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
+function settingsSectionPermitted(key) {
+  if (key === 'general') return hasPerm('settings.general') ||
+    hasPerm('settings.geoapify');
+  if (key === 'account') return hasPerm('settings.accounts.view') ||
+    hasPerm('settings.matrix') || hasPerm('settings.approval');
+  if (key === 'notify') return hasPerm('settings.notify');
+  if (key === 'data') return hasPerm('settings.dataInfo') ||
+    hasPerm('settings.import') || hasPerm('settings.verifyView');
+  if (key === 'other') return hasPerm('settings.other');
+  return true;
+}
 function settingsListHtml() {
-  var items = SETTINGS_SECTIONS.filter(function (s) {
-    return isAdminUser() || (s[0] !== 'account' && s[0] !== 'notify');
-  });
+  var items = SETTINGS_SECTIONS;
   return '<div class="card group-card">' + items.map(function (s) {
-    return '<button class="ios-row settings-main-row" data-settings="' + s[0] +
-      '" onclick="state.settingsSection=\'' + s[0] +
-      '\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
+    var locked = !settingsSectionPermitted(s[0]);
+    return '<button class="ios-row settings-main-row' +
+      (locked ? ' is-locked' : '') + '" data-settings="' + s[0] + '"' +
+      (locked ? ' aria-disabled="true" onclick="return false">'
+        : ' onclick="state.settingsSection=\'' + s[0] +
+          '\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">') +
       '<span class="set-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" ' +
       'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
       SETTINGS_ICONS[s[0]] + '</svg></span>' +
       '<span class="row-title">' + s[1] + '</span>' +
-      '<span class="chev">›</span></button>';
+      (locked ? lockIcoHtml() : '<span class="chev">›</span>') + '</button>';
   }).join('') + '</div>';
 }
 function acctDisplayName(a) {
@@ -9556,12 +9680,15 @@ function myAccountChipHtml() {
   var initials = parts.length >= 2
     ? (parts[0].charAt(0) + parts[parts.length - 1].charAt(0))
     : String(name).slice(0, 2);
-  return '<button class="card group-card my-account-chip" ' +
-    'onclick="state.settingsSection=\'myAccount\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)" ' +
+  var locked = !hasPerm('settings.ownAccount');
+  return '<button class="card group-card my-account-chip' +
+    (locked ? ' is-locked' : '') + '" ' +
+    (locked ? 'aria-disabled="true" onclick="return false" '
+      : 'onclick="state.settingsSection=\'myAccount\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)" ') +
     'aria-label="Tài khoản của tôi">' +
     '<span class="my-account-avatar" aria-hidden="true">' + esc(initials.toUpperCase()) + '</span>' +
     '<span class="my-account-text"><span class="my-account-name">' + esc(name) + '</span></span>' +
-    '<span class="chev">›</span></button>';
+    (locked ? lockIcoHtml() : '<span class="chev">›</span>') + '</button>';
 }
 function renderSettings() {
   header('Cài đặt');
@@ -9578,18 +9705,25 @@ function renderSettingsSection() {
   if (section === 'general') {
     var themeLabel = { light:'Sáng', dark:'Tối', auto:'Tự động' }[state.theme] || 'Tự động';
     $('main').innerHTML = '<div class="card group-card">' +
-      '<button class="ios-row" onclick="state.screen=\'theme\';render();window.scrollTo(0,0)">' +
+      '<button class="ios-row' + (hasPerm('settings.general') ? '' : ' is-locked') +
+      '" ' + (hasPerm('settings.general')
+        ? 'onclick="state.screen=\'theme\';render();window.scrollTo(0,0)"'
+        : 'aria-disabled="true" onclick="return false"') + '>' +
       '<span class="row-title">Giao diện</span>' +
       '<span class="row-status">' + themeLabel + '</span>' +
-      '<span class="chev">›</span></button>' +
-      (isAdminUser()
-        ? '<button class="ios-row" onclick="state.settingsSection=\'maps\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
-          '<span class="row-title">Bản đồ Geoapify</span>' +
-          '<span class="row-status" id="mapsKeyStatus">' +
-          (mapsKeyStatusCache === null ? 'Khóa API'
-            : mapsKeyStatusCache ? 'Đã có khóa' : 'Chưa có khóa') + '</span>' +
-          '<span class="chev">›</span></button>' : '') + '</div>';
-    if (isAdminUser()) loadMapsKeyStatus(false, function () {
+      (hasPerm('settings.general') ? '<span class="chev">›</span>' : lockIcoHtml()) +
+      '</button>' +
+      '<button class="ios-row' + (hasPerm('settings.geoapify') ? '' : ' is-locked') +
+      '" ' + (hasPerm('settings.geoapify')
+        ? 'onclick="state.settingsSection=\'maps\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)"'
+        : 'aria-disabled="true" onclick="return false"') + '>' +
+      '<span class="row-title">Bản đồ Geoapify</span>' +
+      '<span class="row-status" id="mapsKeyStatus">' +
+      (mapsKeyStatusCache === null ? 'Khóa API'
+        : mapsKeyStatusCache ? 'Đã có khóa' : 'Chưa có khóa') + '</span>' +
+      (hasPerm('settings.geoapify') ? '<span class="chev">›</span>' : lockIcoHtml()) +
+      '</button></div>';
+    if (hasPerm('settings.geoapify')) loadMapsKeyStatus(false, function () {
       var el = $('mapsKeyStatus');
       if (el && mapsKeyStatusCache !== null)
         el.textContent = mapsKeyStatusCache ? 'Đã có khóa' : 'Chưa có khóa';
@@ -9598,7 +9732,10 @@ function renderSettingsSection() {
   }
   if (section === 'notify') {
     $('main').innerHTML = '<div class="card group-card">' +
-      '<button class="ios-row" onclick="state.settingsSection=\'warn\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
+      '<button class="ios-row' + (hasPerm('settings.notify') ? '' : ' is-locked') +
+      '" ' + (hasPerm('settings.notify')
+        ? 'onclick="state.settingsSection=\'warn\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)"'
+        : 'aria-disabled="true" onclick="return false"') + '>' +
       '<span class="row-title">Cảnh báo</span>' +
       '<span class="row-status">' + (function () {
         var n = WARN_FIELDS.filter(function (d) {
@@ -9606,7 +9743,8 @@ function renderSettingsSection() {
         }).length;
         return n ? n + ' trường' : 'Chưa cài';
       })() + '</span>' +
-      '<span class="chev">›</span></button></div>';
+      (hasPerm('settings.notify') ? '<span class="chev">›</span>' : lockIcoHtml()) +
+      '</button></div>';
     return;
   }
   if (section === 'maps') {
@@ -9616,16 +9754,24 @@ function renderSettingsSection() {
   if (section === 'warn') { renderWarnSettings(); return; }
   if (section === 'data') {
     var pendingN = pendingResidents().length;
+    var canInfo = hasPerm('settings.dataInfo');
+    var canImport = hasPerm('settings.import') ||
+      hasPerm('settings.verifyView');
     $('main').innerHTML = '<div class="card group-card">' +
-      (isAdminUser()
-        ? '<button class="ios-row" onclick="state.settingsSection=\'info\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
-          '<span class="row-title">Thông tin</span>' +
-          '<span class="row-status">32 trường</span>' +
-          '<span class="chev">›</span></button>' : '') +
-      '<button class="ios-row" onclick="state.settingsSection=\'import\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
+      '<button class="ios-row' + (canInfo ? '' : ' is-locked') + '" ' +
+      (canInfo
+        ? 'onclick="state.settingsSection=\'info\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)"'
+        : 'aria-disabled="true" onclick="return false"') + '>' +
+      '<span class="row-title">Thông tin</span>' +
+      '<span class="row-status">32 trường</span>' +
+      (canInfo ? '<span class="chev">›</span>' : lockIcoHtml()) + '</button>' +
+      '<button class="ios-row' + (canImport ? '' : ' is-locked') + '" ' +
+      (canImport
+        ? 'onclick="state.settingsSection=\'import\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)"'
+        : 'aria-disabled="true" onclick="return false"') + '>' +
       '<span class="row-title">Nhập dữ liệu</span>' +
       '<span class="row-status">' + (pendingN ? 'Cần xác minh · ' + pendingN : 'Excel/CSV') + '</span>' +
-      '<span class="chev">›</span></button></div>';
+      (canImport ? '<span class="chev">›</span>' : lockIcoHtml()) + '</button></div>';
     return;
   }
   if (section === 'import') {
@@ -9869,8 +10015,8 @@ function setWarnLevel(key, level, btn) {
 var accountDraft = null;
 function renderApprovalSettings() {
   header('Phê duyệt phiếu thay đổi', "state.tab='settings';state.settingsSection='account';state.screen='settingsSection';render()", infoBtnHtml('approval'));
-  if (!isAdminUser()) {
-    $('main').innerHTML = '<div class="empty">Chỉ admin cài được mục này.</div>';
+  if (!hasPerm('settings.approval')) {
+    $('main').innerHTML = '<div class="empty">Tài khoản chưa được cấp quyền mục này.</div>';
     return;
   }
   if (!state.approvalModes) {
@@ -10109,8 +10255,8 @@ function renderAccountPage(mineOnly) {
        Đổi mật khẩu là chip, bấm mới mở form (chưa bấm không hiện ô nhập).
        Mục Tài khoản & phân quyền không hiện thông tin admin, chỉ danh
        sách cộng tác viên + Phân quyền. */
-    if (!mineOnly && a.role !== 'admin') {
-      html += '<div class="empty">Chỉ admin cài được mục này.</div>';
+    if (!mineOnly && !settingsSectionPermitted('account')) {
+      html += '<div class="empty">Tài khoản chưa được cấp quyền mục này.</div>';
     } else if (mineOnly) {
       var myAreas = area4Norm(a.areaDetails, a.areas);
       var myAreaText = a.role === 'admin'
@@ -10158,7 +10304,7 @@ function renderAccountPage(mineOnly) {
         'id="acctLogout" onclick="doLogout(this)">' +
         '<span class="acct-a-label">Đăng xuất</span></button></div>';
     }
-    if (a.role === 'admin' && !mineOnly) {
+    if (!mineOnly && settingsSectionPermitted('account')) {
       /* v234 — đúng 2 nhóm: Tài khoản trên, Phân quyền dưới. */
       html += '<h2 class="group">Tài khoản</h2>' +
         '<div class="card group-card" id="acctList">' +
@@ -10173,22 +10319,33 @@ function renderAccountPage(mineOnly) {
             '<div class="warn" id="acctAddWarn"></div></div>' +
             '<div class="tk-actions"><button class="btn btn-light" onclick="state.acctAddOpen=false;renderAccountPage()">Huỷ</button>' +
             '<button class="btn" id="acctCreate" onclick="doCreateAccount()">Thêm cộng tác viên</button></div>'
-          : '<div class="actions"><button class="btn btn-light" id="acctAddOpen" ' +
-            'onclick="state.acctAddOpen=true;renderAccountPage()">+ Thêm cộng tác viên</button></div>') +
+          : '<div class="actions"><button class="btn btn-light' +
+            (hasPerm('settings.accounts.add') ? '' : ' is-locked') +
+            '" id="acctAddOpen" ' +
+            (hasPerm('settings.accounts.add')
+              ? 'onclick="state.acctAddOpen=true;renderAccountPage()"'
+              : 'aria-disabled="true" onclick="return false"') +
+            '>+ Thêm cộng tác viên' +
+            (hasPerm('settings.accounts.add') ? '' : ' ' + lockIcoHtml()) +
+            '</button></div>') +
         '<h2 class="group">Phân quyền</h2>' +
         '<div class="note-row" id="acctSaveStatus" style="padding:0 4px 8px;color:var(--muted)"></div>' +
         '<div class="card group-card" id="permMatrix">' +
         (accountDraft ? permMatrixHtml(accountDraft)
           : '<div class="note-row jr-skl"><span class="skl-line" style="display:block;width:55%;height:15px"></span></div>') + '</div>' +
         '<div class="card group-card" style="margin-top:10px">' +
-        '<button class="ios-row" onclick="state.settingsSection=\'approval\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
+        '<button class="ios-row' + (hasPerm('settings.approval') ? '' : ' is-locked') +
+        '" ' + (hasPerm('settings.approval')
+          ? 'onclick="state.settingsSection=\'approval\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)"'
+          : 'aria-disabled="true" onclick="return false"') + '>' +
         '<span class="row-title">Phê duyệt phiếu thay đổi</span>' +
-        '<span class="chev">›</span></button></div>';
+        (hasPerm('settings.approval') ? '<span class="chev">›</span>' : lockIcoHtml()) +
+        '</button></div>';
     }
   }
   $('main').innerHTML = html;
   markDirtyBaseline();
-  if (auth && auth.account.role === 'admin' && !mineOnly && !accountDraft) {
+  if (auth && settingsSectionPermitted('account') && !mineOnly && !accountDraft) {
     loadAccounts(false, function (err) {
       if (err) {
         var w = $('acctWarn');
@@ -10211,38 +10368,107 @@ function togglePermGroup(key, btn) {
   document.querySelectorAll('[data-perm-child="' + key + '"]')
     .forEach(function (el) { el.hidden = !permOpen[key]; });
 }
+var PERM_GROUPS = [
+  ['overview','Tổng quan',[['overview.view','Xem Tổng quan'],
+    ['overview.drill','Bấm biểu đồ xem danh sách']]],
+  ['features','Tính năng',[['feature.vneid.view','VNeID · xem'],
+    ['feature.vneid.edit','VNeID · tích / bỏ giấy tờ'],
+    ['feature.sos.view','SOS · xem danh sách / QR'],
+    ['feature.sos.test','SOS · Kiểm tra mã QR'],
+    ['feature.sos.installed','SOS · Đã cài / Chưa cài'],
+    ['feature.clean.view','Làm sạch · xem lỗi'],
+    ['feature.clean.edit','Làm sạch · sửa từng lỗi'],
+    ['feature.clean.bulk','Làm sạch · chuẩn hoá hàng loạt']]],
+  ['manage','Quản lý',[['manage.person.view','Nhân khẩu · xem'],
+    ['manage.person.add','Nhân khẩu · thêm'],
+    ['manage.person.edit','Nhân khẩu · sửa'],
+    ['manage.person.delete','Nhân khẩu · xoá'],
+    ['manage.household.view','Hộ khẩu · xem'],
+    ['manage.household.create','Hộ khẩu · tạo'],
+    ['manage.household.edit','Hộ khẩu · sửa'],
+    ['manage.household.head','Hộ khẩu · đổi chủ hộ'],
+    ['manage.household.member','Hộ khẩu · thêm / chuyển / rời nhân khẩu'],
+    ['manage.household.delete','Hộ khẩu · xoá hộ']]],
+  ['journal','Nhật ký',[['journal.view','Xem Nhật ký'],
+    ['journal.cancelOwn','Huỷ phiếu chờ của mình'],
+    ['journal.undo','Hoàn tác'],
+    ['journal.approve','Duyệt / từ chối phiếu']]],
+  ['settings','Cài đặt',[['settings.general','Cài đặt chung'],
+    ['settings.ownAccount','Tài khoản của mình'],
+    ['settings.accounts.view','Tài khoản & phân quyền · xem'],
+    ['settings.accounts.add','Tài khoản & phân quyền · thêm cộng tác viên'],
+    ['settings.accounts.edit','Tài khoản & phân quyền · sửa cộng tác viên'],
+    ['settings.accounts.toggle','Tài khoản & phân quyền · tắt / bật'],
+    ['settings.accounts.delete','Tài khoản & phân quyền · xoá cộng tác viên'],
+    ['settings.matrix','Sửa ma trận phân quyền'],
+    ['settings.approval','Phê duyệt · Chờ duyệt / Ghi ngay'],
+    ['settings.notify','Thông báo / Cảnh báo'],
+    ['settings.dataInfo','Dữ liệu · Thông tin'],
+    ['settings.import','Nhập Excel / CSV'],
+    ['settings.verifyView','Cần xác minh · xem'],
+    ['settings.verify','Cần xác minh · xác minh'],
+    ['settings.verifyReject','Cần xác minh · từ chối'],
+    ['settings.geoapify','Khóa Geoapify'],
+    ['settings.other','Khác']]]
+];
+var PERM_LOCKED_CTV = { 'manage.person.delete':1,
+  'manage.household.delete':1, 'journal.approve':1 };
+function permOfAccount(a, key) {
+  if (!a) return false;
+  if (a.role === 'admin') return true;
+  if (PERM_LOCKED_CTV[key]) return false;
+  var p = a.permissions || {};
+  if (p[key] !== undefined) return !!p[key];
+  if (key.indexOf('settings.verify') === 0) return !!a.canVerify;
+  if (key.indexOf('manage.household.') === 0 &&
+      key !== 'manage.household.view') return !!a.canEditHousehold;
+  return ['overview.view','overview.drill','feature.vneid.view',
+    'feature.vneid.edit','feature.sos.view','feature.sos.test',
+    'feature.sos.installed','feature.clean.view','feature.clean.edit',
+    'feature.clean.bulk','manage.person.view','manage.person.add',
+    'manage.person.edit','manage.household.view','journal.view',
+    'journal.cancelOwn','settings.general','settings.ownAccount',
+    'settings.import','settings.other'].indexOf(key) !== -1;
+}
 function permMatrixHtml(list) {
   var ctv = (list || []).filter(function (a) { return a.role !== 'admin'; });
   if (!ctv.length)
     return '<div class="note-row">Chưa có cộng tác viên nào.</div>';
-  var rows = [['Quản lý', 'household', 'Sửa hộ gia đình', 'canEditHousehold'],
-    ['Tính năng', 'verify', 'Xác minh nhập liệu', 'canVerify']];
+  var canMatrix = hasPerm('settings.matrix');
   var html = '<div class="perm-matrix-wrap"><table class="perm-matrix"><thead><tr>' +
     '<th class="perm-name"></th>' + ctv.map(function (a) {
       return '<th>' + esc(acctDisplayName(a)) + '</th>';
     }).join('') + '</tr></thead><tbody>';
-  rows.forEach(function (r) {
-    var open = permOpen[r[1]] !== false;
+  PERM_GROUPS.forEach(function (g) {
+    var open = permOpen[g[0]] !== false;
     html += '<tr class="perm-group"><th><button type="button" ' +
       'class="perm-group-btn' + (open ? ' open' : '') +
-      '" data-perm-group="' + r[1] + '" aria-expanded="' + open +
-      '" aria-label="Xổ mục con của ' + r[0] +
-      '" onclick="togglePermGroup(\'' + r[1] + '\',this)">' +
+      '" data-perm-group="' + g[0] + '" aria-expanded="' + open +
+      '" aria-label="Xổ mục con của ' + g[1] +
+      '" onclick="togglePermGroup(\'' + g[0] + '\',this)">' +
       '<span class="warn-chev' + (open ? ' open' : '') +
-      '" data-perm-group="' + r[1] + '" aria-hidden="true">' +
+      '" data-perm-group="' + g[0] + '" aria-hidden="true">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
       'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="m9 5 7 7-7 7"/></svg></span>' + r[0] + '</button></th>' +
+      '<path d="m9 5 7 7-7 7"/></svg></span>' + g[1] + '</button></th>' +
       ctv.map(function () { return '<td></td>'; }).join('') + '</tr>' +
-      '<tr class="perm-child" data-perm-child="' + r[1] + '"' +
-      (open ? '' : ' hidden') +
-      '><th class="perm-name"><span class="child-bullet" ' +
-      'aria-hidden="true">•</span>' + r[2] + '</th>' + ctv.map(function (a) {
-        return '<td><label class="perm-cell" aria-label="' + r[2] + ' — ' +
-          esc(a.username) + '"><input type="checkbox" ' +
-          (a[r[3]] ? 'checked' : '') + ' onchange="doSetPermission(this,\'' +
-          esc(a.username) + '\',\'' + r[1] + '\')"></label></td>';
-      }).join('') + '</tr>';
+      g[2].map(function (r) {
+        return '<tr class="perm-child" data-perm-child="' + g[0] + '"' +
+          (open ? '' : ' hidden') +
+          '><th class="perm-name"><span class="child-bullet" ' +
+          'aria-hidden="true">•</span>' + esc(r[1]) + '</th>' +
+          ctv.map(function (a) {
+            if (PERM_LOCKED_CTV[r[0]] || !canMatrix)
+              return '<td><span class="perm-locked-cell" role="img" ' +
+                'aria-label="' + esc(r[1]) + ' — ' + esc(a.username) +
+                ': khoá">' + lockIcoHtml() + '</span></td>';
+            return '<td><label class="perm-cell" aria-label="' + esc(r[1]) +
+              ' — ' + esc(a.username) + '"><input type="checkbox" ' +
+              (permOfAccount(a, r[0]) ? 'checked' : '') +
+              ' onchange="doSetPermission(this,\'' + esc(a.username) +
+              '\',\'' + r[0] + '\')"></label></td>';
+          }).join('') + '</tr>';
+      }).join('');
   });
   return html + '</tbody></table></div>';
 }
@@ -10324,11 +10550,11 @@ function renderAcctEditPage() {
   var username = state.acctEditUser;
   var a = acctOf(username);
   header(acctDisplayName(a) || username || 'Cộng tác viên', 'closeAcctEdit()', infoBtnHtml('account'));
-  if (!isAdminUser() || !a) {
+  if (!hasPerm('settings.accounts.view') || !a) {
     $('main').innerHTML = '<div class="empty">' +
-      (!isAdminUser() ? 'Chỉ admin cài được mục này.'
+      (!hasPerm('settings.accounts.view') ? 'Tài khoản chưa được cấp quyền mục này.'
         : '<span class="skl-line" style="display:block;width:55%;height:15px"></span>') + '</div>';
-    if (isAdminUser() && !accountDraft) {
+    if (hasPerm('settings.accounts.view') && !accountDraft) {
       loadAccounts(false, function (err) {
         if (err) { toast(err.message || 'Không tải được tài khoản.'); return; }
         var cur = acctOf(username);
@@ -10405,13 +10631,27 @@ function renderAcctEditPage() {
     '</div></div>' +
     '<div class="actions form-end-actions">' +
     '<button type="button" class="btn btn-light form-back" onclick="closeAcctEdit()">Quay lại</button>' +
-    '<button class="btn form-save" id="acctProfileSave" ' +
-    'onclick="doSaveAccountProfile()">Lưu thay đổi</button>' +
-    '<button class="btn btn-danger form-del" id="acctDelete" ' +
-    'onclick="doDeleteAccount(this,\'' + esc(username) + '\')">Xoá</button></div>';
+    '<button class="btn form-save' +
+    (hasPerm('settings.accounts.edit') || hasPerm('settings.accounts.toggle')
+      ? '' : ' is-locked') + '" id="acctProfileSave" ' +
+    (hasPerm('settings.accounts.edit') || hasPerm('settings.accounts.toggle')
+      ? 'onclick="doSaveAccountProfile()"'
+      : 'aria-disabled="true" onclick="return false"') +
+    '>Lưu thay đổi' +
+    (hasPerm('settings.accounts.edit') || hasPerm('settings.accounts.toggle')
+      ? '' : ' ' + lockIcoHtml()) + '</button>' +
+    '<button class="btn btn-danger form-del' +
+    (hasPerm('settings.accounts.delete') ? '' : ' is-locked') +
+    '" id="acctDelete" ' +
+    (hasPerm('settings.accounts.delete')
+      ? 'onclick="doDeleteAccount(this,\'' + esc(username) + '\')"'
+      : 'aria-disabled="true" onclick="return false"') + '>Xoá' +
+    (hasPerm('settings.accounts.delete') ? '' : ' ' + lockIcoHtml()) +
+    '</button></div>';
   markDirtyBaseline();
 }
 function toggleAcctActive() {
+  if (!hasPerm('settings.accounts.toggle')) return;
   var box = $('acctEditActive'), sw = $('acctActiveSwitch');
   var label = $('acctActiveLabel');
   if (!box || !sw) return;
@@ -10625,12 +10865,10 @@ function doCreateAccount(done) {
       fail(e.message || 'Không thêm được.');
     });
 }
-function doSetPermission(el, username, kind) {
-  var cur = acctOf(username) || {};
-  var canVerify = kind === 'verify' ? el.checked : !!cur.canVerify;
-  var canHousehold = kind === 'household' ? el.checked : !!cur.canEditHousehold;
+function doSetPermission(el, username, key) {
+  if (!hasPerm('settings.matrix')) { el.checked = !el.checked; return; }
   acctAutoSave(function (ok, fail) {
-    run('setAccountPermission', [auth.token, username, canVerify, canHousehold],
+    run('setAccountPermission', [auth.token, username, key, el.checked],
       function (res) {
         accountDraft = res.accounts || accountDraft; ok();
       }, fail);
@@ -10670,7 +10908,13 @@ function renderImportPage() {
         (pending.length > 100 ? '<div class="note-row">Còn ' + (pending.length - 100) + ' người nữa.</div>' : '')
       : '') +
     '<div class="card group-card">' +
-    '<div class="actions" style="padding:0 16px 16px"><button class="btn" id="importPick" onclick="document.getElementById(\'importFile\').click()">Chọn file</button></div>' +
+    '<div class="actions" style="padding:0 16px 16px"><button class="btn' +
+    (hasPerm('settings.import') ? '' : ' is-locked') + '" id="importPick" ' +
+    (hasPerm('settings.import')
+      ? 'onclick="document.getElementById(\'importFile\').click()"'
+      : 'aria-disabled="true" onclick="return false"') +
+    '>Chọn file' + (hasPerm('settings.import') ? '' : ' ' + lockIcoHtml()) +
+    '</button></div>' +
     '<input id="importFile" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="onImportFile(this)"></div>' +
     '<div class="warn" id="importWarn"></div><div id="importPreview">';
   if (d) {
@@ -10702,8 +10946,14 @@ function renderImportPage() {
         }).join('') + '</div>';
     }
     html += '<div class="actions"><button class="btn btn-light" id="importCancel" onclick="importDraft=null;renderImportPage()">Huỷ</button>' +
-      '<button class="btn" id="importConfirm" ' + (d.valid.length ? '' : 'disabled') +
-      ' onclick="confirmImport()">Nhập ' + d.valid.length + ' người</button></div>' +
+      '<button class="btn' + (hasPerm('settings.import') ? '' : ' is-locked') +
+      '" id="importConfirm" ' + (d.valid.length ? '' : 'disabled') +
+      (hasPerm('settings.import')
+        ? ' onclick="confirmImport()"'
+        : ' aria-disabled="true" onclick="return false"') +
+      '>Nhập ' + d.valid.length + ' người' +
+      (hasPerm('settings.import') ? '' : ' ' + lockIcoHtml()) +
+      '</button></div>' +
 '';
   }
   $('main').innerHTML = html + '</div>';
@@ -11126,8 +11376,8 @@ function setTheme(theme) {
 /* Bản đồ Geoapify: admin nhập khóa, lưu backend, không hiện cho cộng
    tác viên, không ghi Nhật ký giá trị khóa. Gói miễn phí không cần thẻ. */
 function renderMapsSettings() {
-  if (!isAdminUser()) {
-    $('main').innerHTML = '<div class="empty">Chỉ admin cài được mục này.</div>';
+  if (!hasPerm('settings.geoapify')) {
+    $('main').innerHTML = '<div class="empty">Tài khoản chưa được cấp quyền mục này.</div>';
     return;
   }
   $('main').innerHTML =
@@ -11713,7 +11963,7 @@ function schedulePreload() {
     loadInbox(false, function () {
       if (gen !== preloadGen) return;
       loadJournal(false, function () {
-        if (gen !== preloadGen || !isAdminUser()) return;
+        if (gen !== preloadGen || !settingsSectionPermitted('account')) return;
         loadAccounts(false, function () {
           if (gen !== preloadGen) return;
           loadApprovalSettings(false, function () {
@@ -11744,7 +11994,7 @@ function noteApiMutation(fn) {
   }, 600);
 }
 function loadAccounts(force, cb) {
-  if (!isAdminUser()) { if (cb) cb(null); return; }
+  if (!hasPerm('settings.accounts.view')) { if (cb) cb(null); return; }
   if (accountDraft && !force) { if (cb) cb(null); return; }
   if (cb) accountsWaiters.push(cb);
   if (accountsLoading) return;
@@ -11767,7 +12017,7 @@ function loadAccounts(force, cb) {
   });
 }
 function loadApprovalSettings(force, cb) {
-  if (!isAdminUser()) { if (cb) cb(null); return; }
+  if (!hasPerm('settings.approval')) { if (cb) cb(null); return; }
   if (state.approvalModes && !force) { if (cb) cb(null); return; }
   if (cb) approvalWaiters.push(cb);
   if (approvalLoading) return;
@@ -11787,7 +12037,7 @@ function loadApprovalSettings(force, cb) {
   });
 }
 function loadMapsKeyStatus(force, cb) {
-  if (!isAdminUser()) { if (cb) cb(null); return; }
+  if (!hasPerm('settings.geoapify')) { if (cb) cb(null); return; }
   if (mapsKeyStatusCache !== null && !force) { if (cb) cb(null); return; }
   if (cb) mapsStatusWaiters.push(cb);
   if (mapsStatusLoading) return;
@@ -12078,8 +12328,9 @@ function ticketRowHtml(t) {
         '<button class="btn" onclick="doTicketAction(\'' + t.id + '\',\'approve\')">Phê duyệt</button></div>';
     else if (!isAdminUser() && t.status === 'Chờ duyệt' &&
         auth && t.actor === auth.account.username)
-      actions = '<div class="tk-actions">' +
-        '<button class="btn btn-light" style="color:#C62828" onclick="doTicketAction(\'' + t.id + '\',\'cancel\')">Huỷ phiếu</button></div>';
+      actions = hasPerm('journal.cancelOwn')
+        ? '<div class="tk-actions"><button class="btn btn-light" style="color:#C62828" onclick="doTicketAction(\'' + t.id + '\',\'cancel\')">Huỷ phiếu</button></div>'
+        : '<div class="tk-actions"><button class="btn btn-light is-locked" aria-disabled="true" onclick="return false">Huỷ phiếu ' + lockIcoHtml() + '</button></div>';
   }
   return '<div class="jr-row jr-block" style="cursor:pointer" onclick="state.ticketOpenId=' +
     (open ? 'null' : '\'' + t.id + '\'') + ';renderJournalList()">' +
@@ -12107,6 +12358,9 @@ function ticketRowHtml(t) {
     '</div>';
 }
 function doTicketAction(id, action) {
+  if (action === 'cancel' && !hasPerm('journal.cancelOwn')) return;
+  if ((action === 'approve' || action === 'reject') &&
+      !hasPerm('journal.approve')) return;
   var reason = '';
   if (action === 'reject' || action === 'undo') {
     reason = prompt(action === 'reject'
@@ -12575,9 +12829,9 @@ function openJrDetail(kind, id) {
       (busy ? 'Đang xử lý…' : 'Đồng ý') + '</button></div>';
   } else if (kind === 'tickets' && !isAdminUser() &&
       d.status === 'Chờ duyệt' && auth && d.actor === auth.account.username) {
-    actions = '<div class="jr-sheet-actions">' +
-      '<button class="jr-act-no" onclick="doTicketAction(\'' + d.id +
-      '\',\'cancel\')">Huỷ phiếu</button></div>';
+    actions = hasPerm('journal.cancelOwn')
+      ? '<div class="jr-sheet-actions"><button class="jr-act-no" onclick="doTicketAction(\'' + d.id + '\',\'cancel\')">Huỷ phiếu</button></div>'
+      : '<div class="jr-sheet-actions"><button class="jr-act-no is-locked" aria-disabled="true" onclick="return false">Huỷ phiếu ' + lockIcoHtml() + '</button></div>';
   } else if (kind === 'journal' && d.undoable &&
       d.status !== 'Đã hoàn tác') {
     actions = '<div class="jr-sheet-actions">' +
