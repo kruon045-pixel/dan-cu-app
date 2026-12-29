@@ -1898,6 +1898,30 @@ body.dark .login-setup .note-row{color:#AEAEB2}
 body.dark .lock-badge{color:#FBBF24}
 .btn-locked{opacity:.45}
 .vneid-doc.btn-locked,.sos-cai.btn-locked{opacity:.45}
+
+/* v243 — thanh tìm kiếm cuộn xuống gom thành kính lúp mép phải,
+   cuộn lên hiện lại: giữ nguyên chiều cao + khoảng dưới nên nội dung
+   không nhảy; một chuyển động 280ms bề ngang + lề trái, ruột thanh
+   mờ dần, kính lúp hiện trong viên 54px đúng mép phải cũ */
+.float-search{width:calc(100% - 2px);overflow:hidden;
+ transition:width 280ms cubic-bezier(.32,.72,.24,1),
+  margin-left 280ms cubic-bezier(.32,.72,.24,1)}
+.float-search>*{transition:opacity 160ms ease}
+.float-search.search-collapsed{width:54px;margin-left:calc(100% - 55px)}
+.float-search.search-collapsed>*:not(.search-mag){opacity:0;pointer-events:none}
+.search-mag{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+ width:42px;height:42px;border-radius:50%;padding:0;cursor:pointer;
+ border:1px solid rgba(60,60,67,.22);background:#FFFFFF;color:#111111;
+ display:flex;align-items:center;justify-content:center;
+ box-shadow:inset 0 1px 0 #FFFFFF,0 2px 8px rgba(0,0,0,.06);
+ opacity:0;pointer-events:none;transition:opacity 160ms ease}
+body.dark .search-mag{background:#000000;color:#F2F2F7;
+ border-color:rgba(255,255,255,.24);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.4)}
+.search-mag svg{width:21px;height:21px;display:block}
+.float-search.search-collapsed .search-mag{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){
+ .float-search,.float-search>*,.search-mag{transition:none}}
 </style>
 </head>
 <body>
@@ -1912,7 +1936,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '242-thanh-tim-kiem-tren-nhan-khau-ho';
+var VERSION = '243-thanh-tim-kiem-gom-kinh-lup';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -8351,6 +8375,111 @@ new MutationObserver(function () {
   });
 }).observe(document.documentElement, { childList: true, subtree: true });
 enhanceSearchClear(document);
+
+
+/* v243 — thanh tìm kiếm ẩn khi cuộn xuống, hiện khi cuộn lên.
+   Ẩn kiểu gom cả thanh thành 1 icon kính lúp ở mép phải đúng vị trí
+   thanh; bấm kính lúp hiện lại thanh + đặt con trỏ vào ô tìm kiếm.
+   Áp mọi .float-search có ô tìm kiếm thật (Quản lý Nhân khẩu/Hộ,
+   Chức năng, SOS, VNeID, Nhật ký, Cài đặt, Thông tin, Làm sạch);
+   thanh tiêu đề không ô tìm kiếm (Kiểm tra QR, Cảnh báo SOS) giữ nguyên.
+   Bảng Sắp xếp/Lọc đang mở hoặc đang gõ (ô tìm kiếm đang focus)
+   thì không tự ẩn. Chiều cao thanh không đổi nên nội dung không nhảy. */
+var searchCollapse = { bar: null, source: '', lastY: 0, acc: 0, born: 0 };
+function searchBarEl() {
+  var bar = document.querySelector('#main .float-search');
+  if (!bar || !bar.querySelector('input[type="search"]')) return null;
+  return bar;
+}
+function enhanceSearchCollapse() {
+  var bar = searchBarEl();
+  if (!bar) return;
+  if (searchCollapse.bar !== bar) {
+    /* Thanh mới render: lấy vị trí cuộn hiện tại làm mốc, bỏ qua
+       cuộn khôi phục vị trí tab trong 350ms đầu để không tự gom */
+    searchCollapse.bar = bar;
+    searchCollapse.born = Date.now();
+    searchCollapse.acc = 0;
+    var sosList = document.getElementById('sosList');
+    if (bar.closest('.sos-wrap') && sosList) {
+      searchCollapse.source = 'sos';
+      searchCollapse.lastY = sosList.scrollTop || 0;
+    } else {
+      searchCollapse.source = 'window';
+      searchCollapse.lastY = window.scrollY || 0;
+    }
+  }
+  if (bar.querySelector(':scope > .search-mag')) return;
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'search-mag';
+  btn.setAttribute('aria-label', 'Hiện thanh tìm kiếm');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/>' +
+    '<path d="M20 20l-3.8-3.8"/></svg>';
+  btn.addEventListener('click', function () {
+    setSearchCollapsed(false);
+    var input = bar.querySelector('input[type="search"]');
+    if (input) input.focus({ preventScroll: true });
+  });
+  bar.appendChild(btn);
+}
+function setSearchCollapsed(on) {
+  var bar = searchBarEl(); if (!bar) return;
+  enhanceSearchCollapse();
+  bar.classList.toggle('search-collapsed', !!on);
+  searchCollapse.acc = 0;
+}
+function searchCollapseGuarded(bar) {
+  if (state.panel || document.querySelector('.panel-card')) return true;
+  var ae = document.activeElement;
+  if (ae && ae.type === 'search' && bar.contains(ae)) return true;
+  return false;
+}
+function searchCollapseOnScroll(y, source) {
+  var bar = searchBarEl(); if (!bar) return;
+  if (source === 'window' && bar.closest('.sos-wrap')) return;
+  enhanceSearchCollapse();
+  if (searchCollapse.bar !== bar || searchCollapse.source !== source) {
+    searchCollapse.bar = bar; searchCollapse.source = source;
+    searchCollapse.lastY = y; searchCollapse.acc = 0;
+    return;
+  }
+  if (Date.now() - searchCollapse.born < 350) {
+    searchCollapse.lastY = y; return;
+  }
+  var dy = y - searchCollapse.lastY;
+  searchCollapse.lastY = y;
+  if (y <= 70) { setSearchCollapsed(false); return; }
+  if (searchCollapseGuarded(bar)) {
+    setSearchCollapsed(false); return;
+  }
+  searchCollapse.acc += dy;
+  if (searchCollapse.acc > 28 && y > 150) setSearchCollapsed(true);
+  else if (searchCollapse.acc < -20) setSearchCollapsed(false);
+}
+window.addEventListener('scroll', function () {
+  searchCollapseOnScroll(window.scrollY || 0, 'window');
+}, { passive: true });
+document.addEventListener('scroll', function (e) {
+  var el = e.target;
+  if (el && el.classList && el.classList.contains('sos-list-card'))
+    searchCollapseOnScroll(el.scrollTop || 0, 'sos');
+}, { passive: true, capture: true });
+document.addEventListener('focusin', function (e) {
+  var bar = searchBarEl();
+  if (bar && e.target && e.target.type === 'search' && bar.contains(e.target))
+    setSearchCollapsed(false);
+});
+var searchCollapseQueued = false;
+new MutationObserver(function () {
+  if (searchCollapseQueued) return;
+  searchCollapseQueued = true;
+  requestAnimationFrame(function () {
+    searchCollapseQueued = false;
+    enhanceSearchCollapse();
+  });
+}).observe(document.documentElement, { childList: true, subtree: true });
+enhanceSearchCollapse();
 
 /* Nút về đầu trang: cuộn lên hiện, cuộn xuống ẩn, mượt.
    Mẫu C: thanh trang dưới chạm vùng nút thì nút tự ẩn để thanh trang
