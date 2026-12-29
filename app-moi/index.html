@@ -16,6 +16,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <!-- v199: tải trước icon Chức năng (120x120, ~5-6KB/icon) song song lúc mở app,
      service worker giữ cache nên các lần sau hiện ngay, không chớp/pop-in -->
+<!-- v228: tải nền an toàn lúc ở màn đăng nhập — chỉ giao diện/icon/
+     thư viện + làm ấm kết nối backend, không dữ liệu cư dân;
+     dữ liệu chỉ tải sau đăng nhập thành công -->
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.google.com">
+<link rel="preload" as="image" href="../icon-192.png" fetchpriority="high">
 <link rel="preload" as="image" href="vneid-icon.jpg" fetchpriority="high">
 <link rel="preload" as="image" href="sos-icon.jpg" fetchpriority="high">
 <link rel="preload" as="image" href="quoc-huy-icon.png" fetchpriority="high">
@@ -1707,7 +1714,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '227-dong-bo-hieu-ung-load-qr';
+var VERSION = '228-tai-nen-an-toan';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2048,6 +2055,9 @@ function renderLoginGate(message) {
       }, 250);
     });
   });
+  /* Làm ấm kết nối backend lúc chờ nhập liệu: authStatus chỉ trả
+     đã-có-admin hay chưa, không dữ liệu cư dân/hộ, không cache payload.
+     Dữ liệu (getResidents) chỉ gọi sau đăng nhập thành công. */
   if (loginHasAdmin === null) {
     run('authStatus', [], function (res) {
       loginHasAdmin = !!(res && res.hasAdmin);
