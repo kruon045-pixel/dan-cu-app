@@ -1452,6 +1452,45 @@ body.dark .addr-label{color:#AEAEB2}
   .sos-list-card .pager{margin:10px 12px}
   .sos-list-card .pager-top{margin-bottom:2px}
   .to-top.sos-hidden{display:none!important}
+  /* v213 — khung thành phần mờ ở cột thông tin QR khi chưa chọn/chưa nhập,
+     mô phỏng đúng vị trí dòng tên/căn cước/sinh-giới tính/địa chỉ/hộ */
+  .sos-info-skl .skl{display:block}
+  .sos-info-skl .i-name{height:17px;width:72%}
+  .sos-info-skl .i-cccd{height:13px;width:88%;margin-top:12px}
+  .sos-info-skl .i-sub{height:13px;width:62%;margin-top:8px}
+  .sos-info-skl .i-addr{height:13px;width:96%;margin-top:14px}
+  .sos-info-skl .i-addr2{height:13px;width:78%;margin-top:8px}
+  .sos-info-skl .i-house{height:13px;width:54%;margin-top:9px}
+  /* v213b — khung QR cân đều các mép thẻ: đệm 14 bốn phía, khe 14;
+     thanh SOS màn hẹp thu khe để chữ Tìm kiếm... hiện đủ, icon giữ cỡ */
+  .sos-wrap .sos-qr-card{padding:14px}
+  .sos-qr-main{gap:14px}
+  @media (max-width:380px){
+    .float-search.sos-bar{gap:2px;padding:6px 4px}
+    .float-search.sos-bar .search{padding:9px 2px}
+  }
+  /* v213c — tối ưu khoảng trắng màn SOS: QR gọn lại dành chỗ cho chữ
+     thông tin + danh sách dưới, địa chỉ dài hiện đủ không cắt dòng */
+  .sos-wrap{gap:10px}
+  .sos-qr-card .sos-qr{width:136px;height:136px}
+  .sos-qr-card .sos-addr{display:block;-webkit-line-clamp:unset;overflow:visible}
+  .sos-info-skl .i-cccd{margin-top:10px}
+  .sos-info-skl .i-sub{margin-top:7px}
+  .sos-info-skl .i-addr{margin-top:11px}
+  .sos-info-skl .i-addr2{margin-top:7px}
+  .sos-info-skl .i-house{margin-top:7px}
+  @media (min-width:700px){.sos-qr-card .sos-qr{width:176px;height:176px}}
+  @media (max-width:380px){
+    .sos-qr-card .sos-qr{width:120px;height:120px}
+    .sos-qr-card .sos-name{font-size:17px;line-height:1.2}
+    .sos-qr-card .sos-sub{font-size:13.5px;line-height:1.3;margin-top:3px}
+    .sos-qr-card .sos-addr{font-size:13px;line-height:1.25;margin-top:3px}
+    .sos-info-skl .i-cccd{margin-top:10px}
+    .sos-info-skl .i-sub{margin-top:8px}
+    .sos-info-skl .i-addr{margin-top:12px}
+    .sos-info-skl .i-addr2{margin-top:8px}
+    .sos-info-skl .i-house{margin-top:8px}
+  }
 </style>
 </head>
 <body>
@@ -1465,7 +1504,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '212-the-can-deu-thanh-trang-sos';
+var VERSION = '213-khung-mo-qr-sos';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1643,7 +1682,11 @@ function parseDobInput(v) {
   return { d: d, m: mo, y: y };
 }
 function personMeta(p) {
-  return [dash(p.namSinh), ageOf(p) || '—', dash(p.gioiTinh), text(p.cccd) ? cccdText(p.cccd) : '—'].join(' · ');
+  /* Thẻ cư dân: số căn cước trước, ngày tháng năm sinh sau;
+     thiếu phần nào bỏ phần đó, không dấu — trên thẻ. */
+  return [text(p.cccd) ? cccdText(p.cccd) : '',
+    dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) || text(p.namSinh),
+    ageOf(p), text(p.gioiTinh)].filter(Boolean).join(' · ');
 }
 function toast(msg) {
   $('toast').innerHTML = '<div class="toast">' + esc(msg) + '</div>';
@@ -2960,7 +3003,7 @@ function renderSearch(showAdd) {
   var filtering = filteringActive('search');
   $('main').innerHTML = (showAdd ? manageSegHtml() : '') +
     '<div class="search-row float-search">' +
-    '<input class="search" id="q" type="search" placeholder="Tìm tên, số căn cước…" value="' +
+    '<input class="search" id="q" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.query) + '" oninput="state.query=this.value;state.page=1;renderList()">' +
     sortFilterIcons('search', filtering) +
     (showAdd ? '<button class="add-round" onclick="openForm(null)" aria-label="Thêm người">+</button>' : '') + '</div>' +
@@ -3503,7 +3546,7 @@ function featureListHtml() {
 }
 function renderFeatures() {
   header('Chức năng');
-  $('main').innerHTML = '<div class="float-search"><input class="search" type="search" placeholder="Tìm chức năng…" value="' +
+  $('main').innerHTML = '<div class="float-search"><input class="search" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.featureQuery) + '" oninput="state.featureQuery=this.value;document.getElementById(\'featureList\').innerHTML=featureListHtml()">' +
     sortFilterIcons('feature', !!state.listFilter.feature) + '</div>' + panelHtml() +
     '<div id="featureList">' + featureListHtml() + '</div>';
@@ -3641,12 +3684,18 @@ function sosTestIconHtml() {
 var SOS_EMPTY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
   '<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>';
+function sosInfoSkeletonHtml() {
+  return '<div class="sos-info-skl" aria-hidden="true">' +
+    '<span class="skl i-name"></span><span class="skl i-cccd"></span>' +
+    '<span class="skl i-sub"></span><span class="skl i-addr"></span>' +
+    '<span class="skl i-addr2"></span><span class="skl i-house"></span></div>';
+}
 function sosQrHtml(p) {
   if (!p) {
     return '<div class="sos-qr-main">' +
       '<div class="sos-qr test-qr-empty" id="sosQr" data-payload="">' +
       SOS_EMPTY_ICON + '<span>Chọn để<br>hiển thị mã</span></div>' +
-      '<div class="sos-qr-info"></div></div>';
+      '<div class="sos-qr-info">' + sosInfoSkeletonHtml() + '</div></div>';
   }
   var data = sosPayload(p);
   var missing = data.missing.filter(function (x, i) {
@@ -3906,7 +3955,8 @@ function sosListHtml() {
   var start = (state.sosPage - 1) * state.perPage;
   return (state.sosPage > 1 ? pagerHtmlFor(list.length, 'top', state.sosPage, 'goSosPage') : '') +
     list.slice(start, start + state.perPage).map(function (p, i) {
-    var meta = [dash(p.namSinh), text(p.cccd) ? cccdText(p.cccd) : '—'].join(' · ');
+    var meta = [text(p.cccd) ? cccdText(p.cccd) : '',
+      dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) || text(p.namSinh)].filter(Boolean).join(' · ');
     var age = ageOf(p) || '— tuổi';
     var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
     var on = p.id === state.sosId && state.sosOpen;
@@ -3951,7 +4001,7 @@ function renderSos() {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>Làm mới</button></div>'
     : '<div class="float-search sos-bar">' + backInSearchHtml("state.screen=null;render()") +
-      '<input class="search" type="search" placeholder="Tìm…" aria-label="Tìm tên, số căn cước" value="' +
+      '<input class="search" type="search" placeholder="Tìm kiếm..." aria-label="Tìm tên, số căn cước" value="' +
       esc(state.sosQuery) + '" oninput="sosSearchInput(this)">' +
       sosTestIconHtml() + sosWarnIconHtml() +
       sortFilterIcons('sos', filteringActive('sos')) + '</div>' + panelHtml();
@@ -4136,7 +4186,7 @@ function updateTestQr() {
       '<canvas class="qr-cccd-canvas" id="testQrCanvas" role="img" aria-label="Mã QR test"></canvas></div>';
   }
   card.innerHTML = '<div class="sos-qr-main">' + head +
-    '<div class="sos-qr-info">' + (d.fullName
+    '<div class="sos-qr-info">' + (!hasInput ? sosInfoSkeletonHtml() : '') + (d.fullName
       ? '<div class="sos-name' + cls + '">' + esc(d.fullName) + '</div>' : '') +
     (hasInput && sub ? '<div class="sos-sub">' + sub + '</div>' : '') +
     (hasInput && d.address ? '<div class="sos-addr">' + esc(d.address) + '</div>' : '') +
@@ -4157,7 +4207,7 @@ function updateTestQr() {
 function renderVneid() {
   hideHeaderKeepBack("state.settingsSection='data';state.screen='settingsSection';render()");
   $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.settingsSection='data';state.screen='settingsSection';render()") +
-    '<input class="search" type="search" placeholder="Tìm tên, số căn cước…" value="' +
+    '<input class="search" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidPage=1;renderVneidList()">' +
     sortFilterIcons('vneid', filteringActive('vneid')) + '</div>' + panelHtml() +
     '<div id="vlist"></div>';
@@ -4356,7 +4406,7 @@ function renderHouseholds() {
   var filtering = !!state.hhFilter;
   var html = manageSegHtml() +
     '<div class="search-row float-search">' +
-    '<input class="search" id="hhQ" type="search" placeholder="Tìm số hộ, tên chủ hộ…" value="' +
+    '<input class="search" id="hhQ" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.hhQuery) + '" oninput="state.hhQuery=this.value;state.hhPage=1;renderHouseholdList()">' +
     sortFilterIcons('household', filtering) +
     (canEditHousehold()
@@ -5622,7 +5672,7 @@ function settingsListHtml() {
 }
 function renderSettings() {
   header('Cài đặt');
-  $('main').innerHTML = '<div class="float-search"><input class="search" type="search" placeholder="Tìm mục cài đặt…" value="' +
+  $('main').innerHTML = '<div class="float-search"><input class="search" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.settingsQuery) + '" oninput="state.settingsQuery=this.value;document.getElementById(\'settingsList\').innerHTML=settingsListHtml()">' +
     sortFilterIcons('settings', !!state.listFilter.settings) + '</div>' + panelHtml() +
     '<div id="settingsList">' + settingsListHtml() + '</div>';
@@ -5678,7 +5728,7 @@ function renderSettingsSection() {
   }
   hideHeaderKeepBack("state.settingsSection='data';state.screen='settingsSection';render()");
   $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.settingsSection='data';state.screen='settingsSection';render()") +
-    '<input class="search" type="search" placeholder="Tìm trường thông tin…" value="' +
+    '<input class="search" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.infoQuery) + '" oninput="state.infoQuery=this.value;document.getElementById(\'infoList\').innerHTML=infoListHtml()">' +
     sortFilterIcons('info', !!state.listFilter.info) + '</div>' + panelHtml() +
     '<div id="infoList">' + infoListHtml() + '</div>';
