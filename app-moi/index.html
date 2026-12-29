@@ -2917,6 +2917,90 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
   .hh-full-meta{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
   .name,.meta,.line,.hh-compact-line,.detail-value,.pi-value,.addr-value,
   .row-title,.row-sub{text-wrap:balance}
+
+  /* v267 — icon hiển thị không đánh dấu chọn: nền như nút Sắp xếp/Lọc
+     lúc chưa chọn ở cả hai kiểu, chỉ hình icon thay đổi */
+  /* v267 — thẻ Hộ khẩu Gọn: STT/tên/số hộ một trục giữa, chiều cao
+     đều bất kể dấu; Đầy đủ: icon người + số nhân khẩu cùng dòng số hộ */
+  .hh-compact-top{align-items:center;min-height:26px}
+  .hh-compact-top .stt{align-self:center}
+  .hh-compact-name{line-height:1.3}
+  .hh-compact-so{padding-top:0;margin-top:0;line-height:1.3;align-self:center}
+  .hh-member-count{display:inline-flex;align-items:center;gap:4px;
+    font-variant-numeric:tabular-nums}
+  .hh-member-count svg{width:16px;height:16px;flex:none;display:block}
+  .hh-full-meta{align-items:center}
+  /* v267 — thẻ Nhật ký phân cấp chữ: loại thao tác nhỏ hoa mờ,
+     mục con đậm rõ, đối tượng lớn nhất, chi tiết phụ, tài khoản nhỏ */
+  .jr2-cat{font-size:12.5px;font-weight:700;letter-spacing:.7px;
+    text-transform:uppercase;color:#8A8A8E;line-height:1.35}
+  body.dark .jr2-cat{color:#98989F}
+  .jr2-specific{font-size:16.5px;font-weight:650;color:#171C24;
+    line-height:1.32;margin-top:2px}
+  body.dark .jr2-specific{color:#F2F2F7}
+  .jr2-target{font-size:17.5px;font-weight:700;margin-top:12px;line-height:1.32}
+  .jr2-line{font-size:14.5px;color:#6D6D72;line-height:1.42;margin-top:2px}
+  body.dark .jr2-line{color:#AEAEB2}
+  .jr2-line.meta{font-size:14px;color:#8A8A8E}
+  body.dark .jr2-line.meta{color:#98989F}
+  .jr2-actor{font-size:13.5px;font-weight:600;color:#6D6D72}
+  body.dark .jr2-actor{color:#AEAEB2}
+  .jr2-stt{height:calc(12.5px*1.35 + 2px + 16.5px*1.32)}
+  @media (max-width:380px){.jr2-cat{font-size:12px}
+    .jr2-stt{height:calc(12px*1.35 + 2px + 16.5px*1.32)}}
+  /* v267 — gạch ngang ngăn cách mờ dần về hai đầu toàn app:
+     hairline ::before dùng gradient, divider border dùng border-image;
+     không đụng viền thẻ/thanh/menu/nút */
+  .ios-row+.ios-row::before,.detail-row+.detail-row::before,
+  label.field+label.field::before,.check-row+.check-row::before,
+  .chip+.chip::before,.sos-row+.sos-row::before,.sos-more::before,
+  .detail-subhead:not(:first-child)::before,
+  .form-card .field+.field::before,.addr-row+.addr-row::before,
+  .pi-row::before,.acct-one .acct-a-row+.acct-a-row::before,
+  .vm-row+.vm-row::before{
+    background:linear-gradient(90deg,transparent,
+      rgba(60,60,67,.20) 14%,rgba(60,60,67,.20) 86%,transparent)}
+  body.dark .ios-row+.ios-row::before,body.dark .detail-row+.detail-row::before,
+  body.dark label.field+label.field::before,body.dark .check-row+.check-row::before,
+  body.dark .chip+.chip::before,body.dark .sos-row+.sos-row::before,
+  body.dark .sos-more::before,
+  body.dark .detail-subhead:not(:first-child)::before,
+  body.dark .form-card .field+.field::before,body.dark .addr-row+.addr-row::before,
+  body.dark .pi-row::before,body.dark .acct-one .acct-a-row+.acct-a-row::before,
+  body.dark .vm-row+.vm-row::before{
+    background:linear-gradient(90deg,transparent,
+      rgba(255,255,255,.18) 14%,rgba(255,255,255,.18) 86%,transparent)}
+  .jr-day-sep::before{background:linear-gradient(90deg,transparent,
+    rgba(60,60,67,.22))}
+  .jr-day-sep::after{background:linear-gradient(90deg,
+    rgba(60,60,67,.22),transparent)}
+  body.dark .jr-day-sep::before{background:linear-gradient(90deg,transparent,
+    rgba(255,255,255,.18))}
+  body.dark .jr-day-sep::after{background:linear-gradient(90deg,
+    rgba(255,255,255,.18),transparent)}
+  .ov-leg+.ov-leg,.field-setting-card .switch-row+.switch-row,
+  .sos-confirm-info,.hh-swipe+.hh-swipe,.jr-swipe+.jr-swipe,
+  .jr-detail .jr-line,.jr-card .jr-row+.jr-row,.jr-kv,.jr-change,
+  .map-suggest button{
+    border-image:linear-gradient(90deg,transparent,
+      rgba(60,60,67,.20) 14%,rgba(60,60,67,.20) 86%,transparent) 1}
+  body.dark .ov-leg+.ov-leg,
+  body.dark .field-setting-card .switch-row+.switch-row,
+  body.dark .sos-confirm-info,body.dark .hh-swipe+.hh-swipe,
+  body.dark .jr-swipe+.jr-swipe,body.dark .jr-detail .jr-line,
+  body.dark .jr-card .jr-row+.jr-row,body.dark .jr-kv,
+  body.dark .jr-change,body.dark .map-suggest button{
+    border-image:linear-gradient(90deg,transparent,
+      rgba(255,255,255,.18) 14%,rgba(255,255,255,.18) 86%,transparent) 1}
+  .sos-confirm-row,.sos-warn-row,.acct-row,.import-map-row,
+  .perm-matrix th,.perm-matrix td{
+    border-image:linear-gradient(90deg,transparent,
+      rgba(60,60,67,.18) 14%,rgba(60,60,67,.18) 86%,transparent) 1}
+  body.dark .sos-confirm-row,body.dark .sos-warn-row,
+  body.dark .acct-row,body.dark .import-map-row,
+  body.dark .perm-matrix th,body.dark .perm-matrix td{
+    border-image:linear-gradient(90deg,transparent,
+      rgba(255,255,255,.16) 14%,rgba(255,255,255,.16) 86%,transparent) 1}
 </style>
 </head>
 <body>
@@ -2930,7 +3014,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '266-ho-ten-khung-cho-chuyen-trang-stt';
+var VERSION = '267-icon-hien-thi-the-ho-nhat-ky-gach-ngan';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4846,15 +4930,22 @@ function listViewMode(ctx) {
   if (ctx === 'household') return state.hhView === 'full' ? 'full' : 'compact';
   return (state.listView && state.listView[ctx]) || 'full';
 }
+/* v267 — bấm chỉ chuyển icon Gọn/Đầy đủ, không nền/viên đánh dấu chọn */
+function listViewIconHtml(full) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">' +
+    (full
+      ? '<path d="M9 4.5h11M9 8.5h7M9 13.5h11M9 17.5h7"/><path d="M4 4.5h.01M4 13.5h.01"/>'
+      : '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>') +
+    '</svg>';
+}
 function listViewBtnHtml(ctx) {
   var full = listViewMode(ctx) === 'full';
-  return '<button type="button" class="icon-btn list-view-btn' + (full ? ' on' : '') +
+  return '<button type="button" class="icon-btn list-view-btn' +
     '" data-list-view-btn="' + ctx + '" aria-pressed="' + full +
     '" aria-label="Kiểu hiển thị: ' + (full ? 'Đầy đủ' : 'Gọn') +
     '. Bấm để chuyển ' + (full ? 'Gọn' : 'Đầy đủ') + '" title="Kiểu hiển thị: ' +
     (full ? 'Đầy đủ' : 'Gọn') + '" onclick="toggleListView(\'' + ctx + '\')">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">' +
-    '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></button>';
+    listViewIconHtml(full) + '</button>';
 }
 function toggleListView(ctx) {
   var next = listViewMode(ctx) === 'full' ? 'compact' : 'full';
@@ -4866,7 +4957,8 @@ function toggleListView(ctx) {
   });
   document.querySelectorAll('[data-list-view-btn="' + ctx + '"]').forEach(function (btn) {
     var full = next === 'full';
-    btn.classList.toggle('on', full);
+    btn.classList.remove('on');
+    btn.innerHTML = listViewIconHtml(full);
     btn.setAttribute('aria-pressed', String(full));
     btn.setAttribute('aria-label', 'Kiểu hiển thị: ' + (full ? 'Đầy đủ' : 'Gọn') +
       '. Bấm để chuyển ' + (full ? 'Gọn' : 'Đầy đủ'));
@@ -5544,17 +5636,6 @@ function panelHtml() {
         panelRow('Cũ nhất', '', state.journalSort === 'old', "setJournalSort('old')") +
         '</div>';
     }
-    var typeRows = [['','Tất cả'],['tickets','Phiếu thay đổi'],
-      ['journal','Nhật ký'],['notifications','Thông báo']].map(function (t) {
-        var n = t[0] === 'tickets' ? state.tickets.length
-          : t[0] === 'journal' ? state.journal.length
-          : t[0] === 'notifications' ? state.notifications.length
-          : state.tickets.length + state.journal.length +
-            state.notifications.length;
-        return panelRow(t[1], n + ' mục',
-          (state.journalTypeFilter || '') === t[0],
-          "setJournalTypeFilter('" + t[0] + "')");
-      }).join('');
     var jrCount = function (f) {
       return state.journal.filter(function (e) {
         return jrGroupMatch(e, f);
@@ -5574,7 +5655,6 @@ function panelHtml() {
       return rows;
     }).join('');
     return '<div class="card group-card panel-card filter-panel">' +
-      '<div class="filter-group">Loại</div>' + typeRows +
       '<div class="filter-group">Nhóm thao tác</div>' + groupRows +
       '<div class="filter-footer">' +
       '<button type="button" class="filter-clear2" ' +
@@ -7602,7 +7682,7 @@ function householdCard(h, idx) {
     var warnC = householdWarnLevel(h);
     return '<button class="card person' + (warnC ? ' has-warn' : '') +
       '" onclick="openHousehold(\'' + esc(h.hoId) + '\')">' + hhWarnIconHtml(h) +
-      '<span class="person-top"><span class="stt">' + (idx + 1) + '</span>' +
+      '<span class="person-top hh-compact-top"><span class="stt">' + (idx + 1) + '</span>' +
       '<span class="name hh-compact-name' +
       genderNameCls(householdHead(h) && householdHead(h).gioiTinh) + '">' +
       esc(h.tenChuHo || 'Chưa có chủ hộ') + '</span>' +
@@ -7624,7 +7704,12 @@ function householdCard(h, idx) {
     lockBadgeHtml(lockOfHousehold(h.hoId)) +
     '<span class="meta hh-full-meta"><span class="nowrap-cluster">Số hộ khẩu: ' +
     esc(h.soHoKhau) + '</span><span class="meta-dot">·</span>' +
-    '<span class="nowrap-cluster">' + h.memberCount + ' nhân khẩu</span></span></span></span>' +
+    '<span class="nowrap-cluster hh-member-count" role="img" aria-label="' +
+    h.memberCount + ' nhân khẩu"><svg viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.1" stroke-linecap="round" ' +
+    'stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/>' +
+    '<path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg>' +
+    h.memberCount + '</span></span></span></span>' +
     '<span class="line" style="display:block">Thường trú:' +
     (householdThuongTru(h) ? ' ' + esc(householdThuongTru(h)) : '') + '</span>' +
 
@@ -11553,8 +11638,6 @@ function journalTimeline() {
       search: [n.title, n.body, n.from, n.area].join(' ') });
   });
   items = items.filter(function (it) {
-    if (state.journalTypeFilter && it.kind !== state.journalTypeFilter)
-      return false;
     if (state.journalFilter &&
         (it.kind !== 'journal' || !jrGroupMatch(it.data, state.journalFilter)))
       return false;
@@ -11638,7 +11721,7 @@ function renderJournal() {
     esc(state.journalQuery) +
     '" oninput="state.journalQuery=this.value;state.journalPage=1;renderJournalList()">' +
     sortFilterIcons('journal',
-      !!(state.journalFilter || state.journalTypeFilter)) + '</div>' + panelHtml();
+      !!state.journalFilter) + '</div>' + panelHtml();
   $('main').innerHTML = search + '<div id="journalList" data-list-view="journal" data-list-view-mode="' + listViewMode('journal') + '"></div>';
   renderJournalList();
   loadInbox(true);
