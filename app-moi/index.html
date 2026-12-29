@@ -3001,6 +3001,16 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
   body.dark .perm-matrix th,body.dark .perm-matrix td{
     border-image:linear-gradient(90deg,transparent,
       rgba(255,255,255,.16) 14%,rgba(255,255,255,.16) 86%,transparent) 1}
+  /* v268 — thẻ tài khoản đang đăng nhập gọn kiểu iOS: đệm riêng
+     thắng .group-card{padding:0}, avatar trọn trong thẻ, mũi tên
+     thẳng mép hàng Cài đặt dưới (đệm phải 16) */
+  .card.group-card.my-account-chip{min-height:68px;padding:12px var(--sp-x);
+    gap:12px;box-sizing:border-box}
+  .my-account-avatar{width:44px;height:44px;font-size:17px;font-weight:600}
+  .my-account-name{font-size:17px;font-weight:600;line-height:1.3;
+    white-space:normal;overflow:visible;text-overflow:clip;
+    overflow-wrap:anywhere;text-wrap:balance}
+  .my-account-chip .chev{flex:none;margin-left:0;font-size:20px;line-height:1}
 </style>
 </head>
 <body>
@@ -3014,7 +3024,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '267-icon-hien-thi-the-ho-nhat-ky-gach-ngan';
+var VERSION = '268-the-tai-khoan-dang-nhap-gon';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
