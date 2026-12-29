@@ -2116,6 +2116,98 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
     pointer-events:none}
   .float-search .search-mag{display:none!important}
   @media (prefers-reduced-motion:reduce){.float-search{transition:none}}
+  /* v254 — SOS: thanh tìm kiếm nằm ở đầu phần danh sách (dưới thẻ QR
+     và Chưa cài|Đã cài), không còn ở mép trên màn hình nên khi cuộn
+     danh sách xuống thanh thu chiều cao về 0 tại chỗ, nhường chỗ cho
+     danh sách, không đẩy lên che thẻ QR; cuộn lên mở lại đúng chỗ cũ */
+  .sos-wrap{top:calc(max(env(safe-area-inset-top,0px),11px) + 2px);gap:8px}
+  .sos-wrap .float-search{transition:height 280ms cubic-bezier(.32,.72,.24,1),
+    opacity 200ms ease,padding 280ms cubic-bezier(.32,.72,.24,1),
+    margin 280ms cubic-bezier(.32,.72,.24,1),
+    background-color 200ms ease,border-color 200ms ease,
+    box-shadow 200ms ease}
+  .sos-wrap .float-search.search-collapsed{transform:none;height:0;
+    padding-top:0;padding-bottom:0;margin-top:-8px;opacity:0;
+    border-width:0;box-shadow:none;overflow:hidden}
+  @media (prefers-reduced-motion:reduce){
+    .sos-wrap .float-search{transition:none}}
+  /* v254 — icon ghim gradient cầu vồng là link Google Maps; nền viên
+     trung tính để gradient rõ cả sáng/tối */
+  .maps-btn{text-decoration:none;background:rgba(120,120,128,.12)}
+  body.dark .maps-btn{background:rgba(120,120,128,.24)}
+  .maps-btn svg{width:22px;height:22px}
+  .location-actions{align-items:center}
+  /* v254 — hàng HỘ KHẨU bấm mở Hộ gia đình, dáng hàng giữ nguyên */
+  .hh-link{border:0;background:transparent;padding:0;font:inherit;
+    font-weight:600;color:inherit;display:inline-flex;align-items:center;
+    gap:3px;cursor:pointer;text-align:right}
+  .hh-link .chev{color:#8E8E93;font-weight:400}
+  /* v254 — Đang lưu/Đang xử lý: dấu chấm chạy . → .. → ... lặp,
+     khung chấm bề rộng cố định nên nút không nhảy/chồng chữ */
+  .busy-dots{display:inline-block;width:1.05em;text-align:left}
+  .busy-dots i{font-style:normal;opacity:.15;animation:busyDot 1.2s infinite}
+  .busy-dots i:nth-child(2){animation-delay:.2s}
+  .busy-dots i:nth-child(3){animation-delay:.4s}
+  @keyframes busyDot{0%,60%,100%{opacity:.15}30%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){
+    .busy-dots i{animation:none;opacity:1}}
+  /* v254 — thẻ QR SOS gọn: mã QR còn 2/3 (136→91, màn hẹp 120→80,
+     iPad 176→118) vẫn quét rõ, đệm trên/dưới 14→10, chiều cao thẻ
+     cố định thu theo (196→172, hẹp 184→150, iPad 232→194) không co
+     giãn khi đổi người địa chỉ dài/ngắn (địa chỉ vẫn cắt tối đa 3
+     dòng, cột thông tin vừa trong thẻ); phần dư cho danh sách */
+  .sos-wrap .sos-qr-card{height:172px;padding:10px 14px}
+  .sos-qr-card .sos-qr{width:91px;height:91px;padding:5px;border-radius:10px}
+  .sos-qr-card .sos-name{line-height:1.2}
+  .sos-qr-card .sos-sub,.sos-qr-card .sos-addr{margin-top:2px}
+  @media (max-width:380px){.sos-wrap .sos-qr-card{height:150px}
+    .sos-qr-card .sos-qr{width:80px;height:80px}}
+  @media (min-width:700px){.sos-wrap .sos-qr-card{height:194px;padding:12px 16px}
+    .sos-qr-card .sos-qr{width:118px;height:118px}}
+  /* v254 — thanh trang không ghim đè nội dung nữa: nằm cuối danh sách
+     trong dòng chảy (VNeID/SOS/Cảnh báo như Quản lý), cuộn xuống mới
+     thấy; bỏ dock cố định và khoảng chừa của nó */
+  .pager-dock{display:none!important}
+  body.has-pager-dock main{padding-bottom:calc(68px + var(--nav-bottom))}
+  body.has-pager-dock .sos-wrap{bottom:calc(78px + var(--nav-bottom))}
+  body.has-pager-dock .to-top{bottom:calc(100px + var(--nav-bottom))}
+  .sos-list-card .pager{margin:10px 12px 12px}
+  /* v254 — menu dưới ẩn/hiện đồng bộ thanh tìm kiếm: cuộn xuống đủ
+     biên độ menu trượt xuống khỏi cạnh dưới, cuộn lên đủ 160px hiện
+     lại cùng thanh; nội dung đứng yên không nhảy, không che thẻ */
+  nav{transition:transform 280ms cubic-bezier(.32,.72,.24,1),opacity 200ms ease}
+  nav.nav-hidden{transform:translateY(calc(100% + var(--nav-bottom) + 18px));
+    opacity:0;pointer-events:none}
+  @media (prefers-reduced-motion:reduce){nav{transition:none}}
+  /* v254 — STT thẻ Nhật ký căn giữa bốn phía: tâm ngang giữa cột STT,
+     tâm dọc khớp tâm hai dòng hành động/chi tiết bên cạnh */
+  .jr2-stt{justify-content:center;text-align:center}
+  /* v254 — thanh khung mờ trong thẻ Nhật ký/Phê duyệt không thừa
+     margin của khung mờ chung, chiều cao khớp thẻ thật */
+  .jr-skl .skl-line{margin-top:0}
+  /* v254 — bảng chọn (Dân tộc và mọi openPicker) thành bảng nổi căn
+     giữa như bảng nổi Nhật ký: cách đều 16px bốn mép, bo tròn bốn
+     góc, danh sách cuộn riêng trong bảng, nền khoá cuộn */
+  .picker,.sos-warn-sheet{align-items:center;padding:16px;
+    overscroll-behavior:contain}
+  .picker-box,.sos-warn-box{border-radius:28px;max-height:100%;
+    box-shadow:0 18px 50px rgba(0,0,0,.28)}
+  .picker-box{padding:16px 0 14px}
+  .picker-list{overscroll-behavior:contain}
+  .sos-warn-body{padding-bottom:18px;overscroll-behavior:contain}
+  /* v254 rà đồng bộ — STT mọi thẻ (Nhân khẩu/SOS/VNeID/Nhật ký) căn
+     giữa cột 40px như nhau; bảng chọn hiện một lớp mờ dần + trượt nhẹ
+     cùng nhịp 280ms với bảng nổi Nhật ký/menu/thanh tìm kiếm */
+  .stt,.vneid-head .stt{text-align:center}
+  .picker{animation:pickerFade 280ms ease}
+  .picker-box{animation:pickerIn 280ms cubic-bezier(.32,.72,.24,1)}
+  @keyframes pickerFade{from{opacity:0}to{opacity:1}}
+  @keyframes pickerIn{from{transform:translateY(10px) scale(.99)}
+    to{transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    .picker,.picker-box{animation:none}}
+  @media (max-width:380px){
+    .jr-skl .jr2-head-main .skl-line:last-child{height:41px!important}}
   /* v251 — khung xương Nhật ký khi tải: dáng thẻ jr2, shimmer,
      không chữ Đang tải */
   .jr-day-sep{display:flex;align-items:center;gap:12px;margin:16px 2px 10px;
@@ -2276,7 +2368,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '253-hoi-luu-truoc-khi-thoat';
+var VERSION = '254-sos-thanh-tim-dau-danh-sach';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4252,6 +4344,7 @@ function openPicker(title, options, current, onPick, opts) {
     '<button type="button" class="picker-cancel" onclick="closePicker()">Huỷ</button></div>';
   wrap.addEventListener('click', function (e) { if (e.target === wrap) closePicker(); });
   document.body.appendChild(wrap);
+  document.body.style.overflow = 'hidden';
   renderPickerList('');
 }
 function renderPickerList(q) {
@@ -4275,7 +4368,11 @@ function pickOption(value) {
   if (fn) fn(value);
 }
 function closePicker() {
-  var el = $('picker'); if (el && el.parentNode) el.parentNode.removeChild(el);
+  var el = $('picker');
+  if (el && el.parentNode) {
+    el.parentNode.removeChild(el);
+    document.body.style.overflow = '';
+  }
   pickerPick = null;
 }
 function openGenderFilter() {
@@ -4531,11 +4628,12 @@ function pagerHtml(total, pos) {
 /* Thanh trang thẻ riêng cố định trên menu dưới; chỉ hiện khi danh sách
    quá 100 bản ghi (pagerHtmlFor trả rỗng khi từ 100 trở xuống). */
 function setPagerDock(html, narrow) {
+  /* v254 — thanh trang nằm cuối danh sách trong dòng chảy, không ghim
+     cố định đè thẻ; dock cũ luôn ẩn */
   var dock = $('pagerDock'); if (!dock) return;
-  dock.innerHTML = html || '';
-  dock.hidden = !html;
-  dock.classList.toggle('narrow', !!narrow);
-  document.body.classList.toggle('has-pager-dock', !!html);
+  dock.innerHTML = '';
+  dock.hidden = true;
+  document.body.classList.remove('has-pager-dock');
 }
 function goPage(n) {
   state.page = n; renderList();
@@ -4589,9 +4687,18 @@ function detailGroups(p) {
         addrKeys: ADDR_LEVELS.map(function (l) { return t[1] + '_' + l[0]; }).concat([t[1] + '_viTri']) });
   });
   g = group('Hộ khẩu');
-  add(g, 'soHoKhau', 'Số hộ khẩu', p.soHoKhau);
+  /* v254 — có hộ thì bấm Số hộ khẩu / Tên chủ hộ mở Hộ gia đình */
+  var hhOfPerson = p.hoId ? householdById(p.hoId) : null;
+  function hhLink(value) {
+    return hhOfPerson && text(value)
+      ? '<button type="button" class="hh-link" onclick="openHouseholdFromPerson()">' +
+        esc(value) + '<span class="chev" aria-hidden="true">›</span></button>'
+      : null;
+  }
+  if (shownField('soHoKhau'))
+    g.rows.push(['Số hộ khẩu', p.soHoKhau, 'soHoKhau', hhLink(p.soHoKhau)]);
   if (shownField('tenChuHo'))
-    g.rows.push(['Tên chủ hộ', p.tenChuHo, 'tenChuHo']);
+    g.rows.push(['Tên chủ hộ', p.tenChuHo, 'tenChuHo', hhLink(p.tenChuHo)]);
   add(g, 'mqhChuHo', 'Quan hệ với chủ hộ', p.mqhChuHo);
   g = group('Gia đình');
   add(g, 'hoTenCha', 'Họ và tên cha', p.hoTenCha);
@@ -4606,11 +4713,19 @@ function mapsHref(v) {
   if (/^https:\/\//.test(s)) return s;
   return '';
 }
+var pinGradSeq = 0;
 function pinSvg() {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M12 21.5S5.5 15.8 5.5 10a6.5 6.5 0 1 1 13 0c0 5.8-6.5 11.5-6.5 11.5z"/>' +
-    '<circle cx="12" cy="10" r="2.6"/></svg>';
+  /* v254 — ghim gradient cầu vồng đỏ-cam-vàng-xanh lá-xanh dương-tím
+     quanh ghim, tâm trắng, như ghim Google Maps */
+  var gid = 'pinGrad' + (++pinGradSeq);
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#FF3B30"/><stop offset=".2" stop-color="#FF9500"/>' +
+    '<stop offset=".4" stop-color="#FFCC00"/><stop offset=".6" stop-color="#34C759"/>' +
+    '<stop offset=".8" stop-color="#007AFF"/><stop offset="1" stop-color="#AF52DE"/>' +
+    '</linearGradient></defs>' +
+    '<path fill="url(#' + gid + ')" d="M12 22S5 16.2 5 10a7 7 0 1 1 14 0c0 6.2-7 12-7 12z"/>' +
+    '<circle cx="12" cy="10" r="2.8" fill="#fff"/></svg>';
 }
 function parseCoords(v) {
   var s = text(v); if (!s) return null;
@@ -4621,14 +4736,19 @@ function parseCoords(v) {
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
   return { lat: lat, lng: lng };
 }
+function googleMapsHref(lat, lng) {
+  return 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;
+}
 function mapsBtnHtml(href, label, raw) {
   if (!href && !raw) return '';
   var c = parseCoords(raw || href);
   if (!c) return '';
-  return '<button type="button" class="maps-btn" ' +
-    'onclick="openMapViewer(' + c.lat + ',' + c.lng + ',\'' + esc(label) + '\')" ' +
-    'aria-label="Xem vị trí — ' + esc(label) + '" title="Xem vị trí">' +
-    pinSvg() + '</button>';
+  /* v254 — bấm icon ghim nhảy qua Google Maps đúng toạ độ; chọn vị
+     trí trong app giữ nguyên ở form. Màu icon giữ nguyên */
+  return '<a class="maps-btn" href="' + googleMapsHref(c.lat, c.lng) + '" ' +
+    'target="_blank" rel="noopener" ' +
+    'aria-label="Mở Google Maps — ' + esc(label) + '" title="Mở Google Maps">' +
+    pinSvg() + '</a>';
 }
 var detailWarnMap = {};
 function detailRowHtml(r) {
@@ -4895,9 +5015,12 @@ function pickPhoto(input) {
   var img = new Image();
   img.onload = function () {
     /* Nén thích ứng: ảnh lưu base64 trong ô Sheet (giới hạn 50.000
-       ký tự) nên hạ cỡ/chất lượng dần tới khi vừa 42.000 ký tự. */
-    var steps = [[270, 360, 0.72], [240, 320, 0.65], [210, 280, 0.6],
-      [180, 240, 0.55], [150, 200, 0.5]];
+       ký tự) nên hạ cỡ/chất lượng dần tới khi vừa 30.000 ký tự. */
+    /* v254 — nén gọn hơn: 240×320 chất lượng 0,68, trần 30.000 ký tự
+       (trước 270×360/42.000) vẫn rõ ở thẻ 3×4 và xem lớn, gửi/lưu
+       nhanh hơn */
+    var steps = [[240, 320, 0.68], [210, 280, 0.62], [180, 240, 0.56],
+      [150, 200, 0.5]];
     var dataUrl = '';
     for (var i = 0; i < steps.length; i++) {
       var W = steps[i][0], H = steps[i][1];
@@ -4907,7 +5030,7 @@ function pickPhoto(input) {
       ctx.drawImage(img, (W - img.width * scale) / 2, (H - img.height * scale) / 2,
         img.width * scale, img.height * scale);
       dataUrl = canvas.toDataURL('image/jpeg', steps[i][2]);
-      if (dataUrl.length <= 42000) break;
+      if (dataUrl.length <= 30000) break;
     }
     state.formPhoto = dataUrl;
     URL.revokeObjectURL(img.src);
@@ -5747,9 +5870,8 @@ function renderSosWarnings() {
     '<span class="search" style="display:flex;align-items:center">⚠ Cảnh báo SOS</span></div>' +
     '<h2 class="group">Trùng số căn cước · ' + w.dup + ' bản ghi</h2>' +
     '<h2 class="group">Thiếu thông tin · ' + w.missing + ' bản ghi</h2>' +
-    html;
+    html + pagerHtmlFor(total, 'bottom', state.sosWarnPage, 'goSosWarnPage');
   setToTopEligible(total);
-  setPagerDock(pagerHtmlFor(total, 'bottom', state.sosWarnPage, 'goSosWarnPage'));
 }
 function sosCounts() {
   var main = mainResidents();
@@ -5793,7 +5915,7 @@ function confirmSosCai(id, value) {
     return a.indexOf(x) === i;
   });
   wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true">' +
-    '<div class="sos-confirm-title">' + (value ? 'Đã cài SOS?' : 'Bỏ Đã cài SOS?') + '</div>' +
+    '<div class="sos-confirm-title">' + (value ? 'Đã cài SOS?' : 'Bỏ đã cài SOS?') + '</div>' +
     (value && miss5.length ? '<div class="sos-missing">Thiếu: ' + esc(miss5.join(', ')) +
       ' — chưa hiện mã</div>' : '') +
     '<div class="sos-confirm-info">' + info.map(function (r) {
@@ -5802,7 +5924,7 @@ function confirmSosCai(id, value) {
     }).join('') + '</div>' +
     '<div class="sos-confirm-btns">' +
     '<button type="button" class="sos-confirm-no" onclick="closeSosConfirm()">' +
-      (value ? 'Chưa' : 'Giữ Đã cài') + '</button>' +
+      (value ? 'Chưa' : 'Giữ đã cài') + '</button>' +
     '<button type="button" class="sos-confirm-yes" onclick="confirmSosCaiYes(this,\'' +
       esc(p.id) + '\',' + (value ? 'true' : 'false') + ')">' +
       (value ? 'Xác nhận đã cài' : 'Xác nhận chưa cài') + '</button></div></div>';
@@ -5836,12 +5958,12 @@ function saveSosCai(btn, id, value) {
     var tabs = $('sosTabs'); if (tabs) tabs.innerHTML = sosTabsHtml();
     var el = $('sosList'); if (el) el.innerHTML = sosListHtml();
     toast(res && res.ticketId ? res.message
-      : (value ? 'Đã cài.' : 'Đã bỏ Đã cài.'));
+      : (value ? 'Đã cài.' : 'Đã bỏ đã cài.'));
   }, function (e) {
     delete state.sosSaving[id];
     if (btn) { btn.disabled = false; btn.textContent = value ? 'Xác nhận đã cài' : 'Xác nhận chưa cài'; }
     var no = document.querySelector('.sos-confirm-no'); if (no) no.disabled = false;
-    toast('Không lưu được Đã cài: ' + (e.message || 'lỗi không rõ'));
+    toast('Không lưu được đã cài: ' + (e.message || 'lỗi không rõ'));
   });
 }
 function sosListHtml() {
@@ -5849,9 +5971,8 @@ function sosListHtml() {
   setToTopEligible(list.length);
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.sosPage > pages) state.sosPage = pages;
-  setPagerDock(pagerHtmlFor(list.length, 'bottom', state.sosPage, 'goSosPage'), true);
   if (!list.length) return '<div class="empty">' +
-    (state.sosTab === 'da' ? 'Chưa có người nào Đã cài' : 'Không còn người Chưa cài') + '</div>';
+    (state.sosTab === 'da' ? 'Chưa có người nào đã cài' : 'Không còn người chưa cài') + '</div>';
   var start = (state.sosPage - 1) * state.perPage;
   return list.slice(start, start + state.perPage).map(function (p, i) {
     var meta = [text(p.cccd) ? cccdText(p.cccd) : '',
@@ -5881,7 +6002,7 @@ function sosListHtml() {
       '<span class="sos-detail"><span class="sos-detail-inner">' +
         '<span class="sos-detail-lines" style="display:block">' + detail +
         '</span></span></span></div>';
-  }).join('');
+  }).join('') + pagerHtmlFor(list.length, 'bottom', state.sosPage, 'goSosPage');
 }
 function goSosPage(n) {
   state.sosPage = n;
@@ -5894,12 +6015,17 @@ function renderSos() {
   hideHeaderKeepBack(testMode ? 'closeSosTest()' : "state.tab='features';state.screen=null;render()");
   if (!testMode) sosSyncSelection();
   var p = state.sosId ? byId(state.sosId) : null;
+  /* v254 — thứ tự SOS: thẻ QR trên cùng, Chưa cài|Đã cài, thanh tìm
+     kiếm ở đầu phần danh sách, rồi danh sách. Chế độ Kiểm tra mã QR
+     giữ thanh tiêu đề + Làm mới trên cùng như cũ */
   var topBar = testMode
     ? '<div class="float-search sos-bar">' + backInSearchHtml('closeSosTest()') +
       '<span class="search" style="display:flex;align-items:center">Kiểm tra mã QR</span>' +
       '<button type="button" class="test-reset-btn" id="testReset" onclick="resetSosTest()">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>Làm mới</button></div>'
+    : '';
+  var searchBar = testMode ? ''
     : '<div class="float-search sos-bar">' + backInSearchHtml("state.tab='features';state.screen=null;render()") +
       '<input class="search" type="search" placeholder="Tìm kiếm..." aria-label="Tìm tên, số căn cước" value="' +
       esc(state.sosQuery) + '" oninput="sosSearchInput(this)">' +
@@ -5908,7 +6034,7 @@ function renderSos() {
   if (testMode) setPagerDock('');
   var lower = testMode
     ? '<div class="sos-test-scroll" id="sosTestScroll">' + sosTestFormHtml() + '</div>'
-    : '<div id="sosTabs">' + sosTabsHtml() + '</div>' +
+    : '<div id="sosTabs">' + sosTabsHtml() + '</div>' + searchBar +
       '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div>';
   var _tt = $('toTop');
   if (_tt) { _tt.classList.toggle('test-hidden', testMode);
@@ -6143,7 +6269,6 @@ function renderVneidList() {
   var list = filteredResidents(state.vneidQuery);
   var el = $('vlist'); if (!el) return;
   setToTopEligible(list.length);
-  setPagerDock(pagerHtmlFor(list.length, 'bottom', state.vneidPage, 'goVneidPage'));
   if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; return; }
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.vneidPage > pages) state.vneidPage = pages;
@@ -6168,7 +6293,8 @@ function renderVneidList() {
             return '<span>' + esc(ln) + '</span>'; }).join('') +
           '</span></button>';
       }).join('') + '</div></div>';
-  }).join('');
+  }).join('') +
+    pagerHtmlFor(list.length, 'bottom', state.vneidPage, 'goVneidPage');
 }
 function goVneidPage(n) {
   state.vneidPage = n; renderVneidList(); window.scrollTo(0, 0);
@@ -6390,12 +6516,36 @@ function goHouseholdPage(n) {
 }
 function openHousehold(hoId) {
   state.hhListScroll = window.scrollY || 0;
+  state.hhReturnToPerson = null;
   state.householdId = hoId;
   state.hhFormMode = null;
   state.screen = 'householdDetail';
   render(); window.scrollTo(0, 0);
 }
+/* v254 — từ chi tiết người bấm Số hộ khẩu/Tên chủ hộ mở Hộ gia đình,
+   quay lại đúng chi tiết người + vị trí cuộn + đường quay lại cũ */
+function openHouseholdFromPerson() {
+  var p = byId(state.detailId);
+  if (!p || !p.hoId || !householdById(p.hoId)) return;
+  state.hhReturnToPerson = { id: p.id, scroll: window.scrollY || 0,
+    detailReturn: state.detailReturn };
+  state.householdId = p.hoId;
+  state.hhFormMode = null;
+  state.screen = 'householdDetail';
+  render(); window.scrollTo(0, 0);
+}
+function backToPersonFromHousehold() {
+  var back = state.hhReturnToPerson;
+  state.hhReturnToPerson = null;
+  state.hhFormMode = null;
+  if (!back) return backToHouseholdList();
+  state.detailId = back.id;
+  state.detailReturn = back.detailReturn;
+  state.screen = 'detail';
+  render(); window.scrollTo(0, back.scroll || 0);
+}
 function backToHouseholdList() {
+  state.hhReturnToPerson = null;
   state.screen = null; state.manageMode = 'households'; state.hhFormMode = null;
   render(); window.scrollTo(0, state.hhListScroll || 0);
 }
@@ -6567,7 +6717,8 @@ function renderHouseholdDetail() {
   var h = householdById(state.householdId);
   if (!h) { state.screen = null; state.manageMode = 'households'; return render(); }
   var editor = canEditHousehold();
-  header(h.tenChuHo || 'Hộ gia đình', 'backToHouseholdList()',
+  header(h.tenChuHo || 'Hộ gia đình',
+    state.hhReturnToPerson ? 'backToPersonFromHousehold()' : 'backToHouseholdList()',
     editor && state.hhFormMode !== 'edit'
       ? '<button class="btn btn-light' + (lockOfHousehold(h.hoId) ? ' btn-locked' : '') +
         '" onclick="openEditHousehold()">Sửa</button>' : '');
@@ -6614,11 +6765,7 @@ function renderHouseholdDetail() {
       : '<div class="note-row">Chưa có nhân khẩu.</div>') + '</div>';
   if (editor && state.hhFormMode === 'addMember') html += addMemberFormHtml(h);
   else if (editor && state.hhFormMode === 'move') html += moveMemberFormHtml(h);
-  else if (editor) {
-    html += '<div class="actions"><button class="btn' +
-      (lockOfHousehold(h.hoId) ? ' btn-locked' : '') +
-      '" onclick="openAddMember()">+ Thêm nhân khẩu</button></div>';
-  }
+  /* v254 — nút + Thêm nhân khẩu chuyển vào Sửa hộ, màn xem không còn */
   html += '<div class="warn" id="hhWarn"></div>';
   $('main').innerHTML = html;
   markDirtyBaseline();
@@ -6784,7 +6931,13 @@ function editHouseholdFormHtml(h) {
     '<div class="note-row" style="color:var(--muted)">Đổi chủ hộ: chủ hộ cũ để trống ' +
     'Quan hệ với chủ hộ và hiện cảnh báo. Đổi số hộ cập nhật mọi nhân khẩu.</div></div>' +
     '<div class="actions"><button class="btn btn-light hh-cancel" onclick="state.hhFormMode=null;renderHouseholdDetail()">Huỷ</button>' +
-    '<button class="btn" id="hhEditBtn" onclick="submitEditHousehold()">Lưu</button></div>';
+    '<button class="btn" id="hhEditBtn" onclick="submitEditHousehold()">Lưu</button></div>' +
+    '<div class="actions"><button class="btn' +
+    (lockOfHousehold(h.hoId) ? ' btn-locked' : '') +
+    '" onclick="openAddMemberFromEdit()">+ Thêm nhân khẩu</button></div>';
+}
+function openAddMemberFromEdit() {
+  confirmLeaveDirty(function () { openAddMember(); });
 }
 function openEditHeadPicker() {
   var h = householdById(state.householdId);
@@ -7293,11 +7446,15 @@ function formField(p, def) {
   if (key === 'cccd') { extra = ' inputmode="numeric" maxlength="12"'; }
   if (key === 'soDienThoai') { type = 'tel'; extra = ' inputmode="tel"'; }
   if (/_viTri$/.test(key)) {
+    var vc = parseCoords(value);
     return '<label class="field" data-warn-row="' + key + '"><span>' + label + req + '</span>' +
       '<input id="f_' + key + '" type="text" placeholder="Chưa chọn vị trí" readonly ' +
       'autocapitalize="off" autocorrect="off" value="' + esc(value) + '">' +
       formWarnIcon(key, !!value, label, p) + '</label>' +
       '<div class="location-actions">' +
+      (vc ? '<a class="maps-btn" id="f_' + key + '_pin" href="' + googleMapsHref(vc.lat, vc.lng) + '" ' +
+        'target="_blank" rel="noopener" aria-label="Mở Google Maps — ' + esc(label) +
+        '" title="Mở Google Maps">' + pinSvg() + '</a>' : '') +
       '<button type="button" onclick="openMapPicker(\'' + key + '\')">Chọn vị trí trên bản đồ</button></div>';
   }
   var shownValue = key === 'soDienThoai' ? phoneText(value) : value;
@@ -7368,9 +7525,7 @@ function openMapOverlay(cfg) {
       'placeholder="Gõ địa chỉ để tìm gợi ý" autocomplete="off"></div>') +
     '<div class="map-note" id="mapNote">Đang kiểm tra khóa Geoapify…</div>' +
     '<div class="map-view" id="mapView"><div id="mapTiles"></div>' +
-    '<div class="map-pin"><svg viewBox="0 0 24 24" fill="currentColor" ' +
-    'aria-hidden="true"><path d="M12 22S5 16 5 10a7 7 0 1 1 14 0c0 6-7 12-7 12z"/>' +
-    '<circle cx="12" cy="10" r="2.8" fill="#fff"/></svg></div>' +
+    '<div class="map-pin">' + pinSvg() + '</div>' +
     '<div class="map-coord" id="mapCoord"></div>' +
     '<div class="map-attr">© OpenStreetMap</div>' +
     '<div class="map-tools">' +
@@ -7625,6 +7780,19 @@ function setLocationValue(key, value, msg) {
   var el = $('f_' + key); if (!el) return;
   el.value = value;
   el.dispatchEvent(new Event('input', { bubbles: true }));
+  /* v254 — ghim Google Maps trong form trỏ đúng toạ độ vừa chọn */
+  var c = parseCoords(value), pin = $('f_' + key + '_pin');
+  if (c && pin) pin.href = googleMapsHref(c.lat, c.lng);
+  else if (c && !pin) {
+    var lab = el.closest('label');
+    var actions = lab && lab.nextElementSibling &&
+      lab.nextElementSibling.classList.contains('location-actions')
+      ? lab.nextElementSibling : null;
+    if (actions) actions.insertAdjacentHTML('afterbegin',
+      '<a class="maps-btn" id="f_' + key + '_pin" href="' +
+      googleMapsHref(c.lat, c.lng) + '" target="_blank" rel="noopener" ' +
+      'aria-label="Mở Google Maps" title="Mở Google Maps">' + pinSvg() + '</a>');
+  }
   toast(msg);
 }
 function openFormChoice(key, label) {
@@ -7746,6 +7914,10 @@ function collectForm() {
     });
   }
   if (!p) data.anhChanDung = text(state.formPhoto);
+  /* v254 — ảnh không đổi thì không gửi lại base64, backend giữ ảnh cũ */
+  if (p && text(state.formPhoto) === text(p.anhChanDung)) {
+    delete data.anhChanDung;
+  }
   FIELDS.forEach(function (def) {
     var key = def[0];
     if (key === 'tenChuHo' || key === 'noiSinh' || key === 'queQuan') return;
@@ -7807,6 +7979,48 @@ function syncSaveBtns(saving) {
     if (b) { b.disabled = saving; b.textContent = saving ? 'Đang lưu…' : 'Lưu'; }
   });
 }
+function applySavedResident(res) {
+  /* v254 — cập nhật đúng bản ghi + hộ bị ảnh hưởng tại chỗ, không tải
+     lại toàn bộ 5000 người sau khi lưu */
+  if (!res || !res.resident) return false;
+  var r = res.resident, idx = -1;
+  for (var i = 0; i < state.residents.length; i++) {
+    if (state.residents[i].id === r.id) { idx = i; break; }
+  }
+  if (idx === -1) state.residents.push(r); else state.residents[idx] = r;
+  (res.removedHouseholdIds || []).forEach(function (hoId) {
+    state.households = state.households.filter(function (h) {
+      return h.hoId !== hoId; });
+  });
+  (res.households || []).forEach(function (h) {
+    var hi = -1;
+    for (var j = 0; j < state.households.length; j++) {
+      if (state.households[j].hoId === h.hoId) { hi = j; break; }
+    }
+    if (hi === -1) state.households.push(h); else state.households[hi] = h;
+    /* tên chủ hộ trên thẻ mọi nhân khẩu của hộ đổi theo */
+    (h.memberIds || []).forEach(function (mid) {
+      var m = byId(mid); if (m) m.tenChuHo = h.tenChuHo;
+    });
+  });
+  /* đếm địa bàn cập nhật tại chỗ theo dữ liệu đang có */
+  if (state.areas && state.areas.length) {
+    var counts = {};
+    state.residents.forEach(function (x) {
+      if (x.canXacMinh) return;
+      var kp = x.diaChi && x.diaChi.ThuongTru
+        ? text(x.diaChi.ThuongTru.khuPho) : '';
+      if (kp) counts[kp] = (counts[kp] || 0) + 1;
+    });
+    state.areas.forEach(function (a) { a.count = counts[a.name] || 0; });
+    Object.keys(counts).forEach(function (name) {
+      if (!state.areas.some(function (a) { return a.name === name; })) {
+        state.areas.push({ name: name, count: counts[name] });
+      }
+    });
+  }
+  return true;
+}
 function savePerson(done) {
   if (state.busy) { if (done) done(false); return; }
   var data = collectForm();
@@ -7842,14 +8056,18 @@ function savePerson(done) {
       return;
     }
     var savedId = (res && res.id) || data.id;
-    refreshData(function () {
+    /* v254 — lưu thật xong mới báo Đã lưu; backend trả bản ghi cập
+       nhật nên áp tại chỗ, chỉ khi thiếu mới tải lại toàn bộ */
+    var finishSave = function () {
       state.busy = false;
       if (done) { toast(res.message || 'Đã lưu.'); done(true); return; }
       state.formId = savedId; state.detailId = savedId;
       state.screen = 'detail'; render();
       window.scrollTo(0, wasEdit ? backScroll : 0);
       toast(res.message || 'Đã lưu.');
-    });
+    };
+    if (applySavedResident(res)) finishSave();
+    else refreshData(finishSave);
   }, function (e) {
     state.busy = false;
     syncSaveBtns(false);
@@ -8138,7 +8356,7 @@ function renderApprovalSettings() {
     return;
   }
   if (!state.approvalModes) {
-    $('main').innerHTML = skeletonCardsHtml(4);
+    $('main').innerHTML = skeletonApprovalHtml();
     run('getApprovalSettings', [auth.token], function (res) {
       state.approvalModes = res.modes || {};
       state.approvalFeatures = res.features || [];
@@ -9399,6 +9617,40 @@ new MutationObserver(function () {
 }).observe(document.documentElement, { childList: true, subtree: true });
 enhanceSearchClear(document);
 
+/* v254 — mọi trạng thái Đang lưu…/Đang xử lý… tự thành chữ + 3 dấu
+   chấm chạy lặp (khung cố định, nút không nhảy bề rộng). Cơ chế chung
+   bằng MutationObserver nên áp cả nút render/gán chữ sau này. */
+function enhanceBusyDots() {
+  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  var hits = [], node;
+  while ((node = walker.nextNode())) {
+    var m = /^(Đang lưu|Đang xử lý)…$/.exec(node.nodeValue.trim());
+    if (m && node.parentNode && !node.parentNode.closest('.busy-dots'))
+      hits.push([node, m[1]]);
+  }
+  hits.forEach(function (hit) {
+    var frag = document.createDocumentFragment();
+    frag.appendChild(document.createTextNode(hit[1]));
+    var dots = document.createElement('span');
+    dots.className = 'busy-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.innerHTML = '<i>.</i><i>.</i><i>.</i>';
+    frag.appendChild(dots);
+    hit[0].parentNode.replaceChild(frag, hit[0]);
+  });
+}
+var busyDotsQueued = false;
+new MutationObserver(function () {
+  if (busyDotsQueued) return;
+  busyDotsQueued = true;
+  requestAnimationFrame(function () {
+    busyDotsQueued = false;
+    enhanceBusyDots();
+  });
+}).observe(document.documentElement,
+  { childList: true, subtree: true, characterData: true });
+enhanceBusyDots();
+
 
 /* v243 — thanh tìm kiếm ẩn khi cuộn xuống, hiện khi cuộn lên.
    Ẩn kiểu gom cả thanh thành 1 icon kính lúp ở mép phải đúng vị trí
@@ -9416,8 +9668,9 @@ function searchBarEl() {
 }
 function enhanceSearchCollapse() {
   var bar = searchBarEl();
-  if (!bar) return;
+  if (!bar) { setNavHidden(false); return; }
   if (searchCollapse.bar !== bar) {
+    setNavHidden(false);
     /* Thanh mới render: lấy vị trí cuộn hiện tại làm mốc, bỏ qua
        cuộn khôi phục vị trí tab trong 350ms đầu để không tự gom */
     searchCollapse.bar = bar;
@@ -9434,10 +9687,16 @@ function enhanceSearchCollapse() {
   }
   var mag = bar.querySelector(':scope > .search-mag'); if (mag) mag.remove();
 }
+function setNavHidden(on) {
+  var nav = document.querySelector('nav');
+  if (nav) nav.classList.toggle('nav-hidden', !!on);
+}
 function setSearchCollapsed(on) {
-  var bar = searchBarEl(); if (!bar) return;
+  var bar = searchBarEl(); if (!bar) { setNavHidden(false); return; }
   enhanceSearchCollapse();
   bar.classList.toggle('search-collapsed', !!on);
+  /* v254 — menu dưới ẩn/hiện cùng thanh tìm kiếm mọi tab/màn có thanh */
+  setNavHidden(!!on);
   searchCollapse.acc = 0;
 }
 function searchCollapseGuarded(bar) {
@@ -9465,12 +9724,14 @@ function searchCollapseOnScroll(y, source) {
     setSearchCollapsed(false); return;
   }
   /* v246 bớt nhạy: đổi hướng thì tích lại từ đầu, cuộn ngắn không
-     nhảy trạng thái — xuống đủ 90px mới gom, lên đủ 70px mới hiện */
+     nhảy trạng thái — xuống đủ 90px mới ẩn như cũ; v254 tăng biên độ
+     cuộn lên: lên đủ 160px (cuộn dài rõ) mới hiện lại, cuộn lên ngắn
+     vẫn ẩn. Áp mọi thanh tìm kiếm */
   if ((dy > 0 && searchCollapse.acc < 0) || (dy < 0 && searchCollapse.acc > 0))
     searchCollapse.acc = dy;
   else searchCollapse.acc += dy;
   if (searchCollapse.acc > 90 && y > 180) setSearchCollapsed(true);
-  else if (searchCollapse.acc < -70) setSearchCollapsed(false);
+  else if (searchCollapse.acc < -160) setSearchCollapsed(false);
 }
 window.addEventListener('scroll', function () {
   searchCollapseOnScroll(window.scrollY || 0, 'window');
@@ -9675,20 +9936,47 @@ function loadInbox(force) {
   }, function (e) { toast(e.message || 'Không tải được phiếu/thông báo.'); });
 }
 function skeletonCardsHtml(n) {
+  /* v254 — khung mờ Nhật ký khớp thẻ thật từng tầng: đầu thẻ hành động
+     + chi tiết, cột phải trạng thái trên + tài khoản dưới, tên đối
+     tượng + dòng thông tin, khoảng trống dưới đủ chiều cao thẻ thật
+     nên tải xong không nhảy; ngăn ngày mờ trước thẻ đầu như thật */
+  var bar = function (w, h, mt) {
+    return '<span class="skl-line" style="display:block;width:' + w +
+      ';height:' + h + 'px' + (mt ? ';margin-top:' + mt + 'px' : '') + '"></span>';
+  };
   var one = '<div class="card jr2-card jr-skl" aria-hidden="true">' +
-    '<span class="jr2-head"><span class="jr2-stt skl-line" ' +
-    'style="width:22px;height:16px;margin-left:auto"></span>' +
-    '<span class="jr2-head-main"><span class="skl-line" ' +
-    'style="display:block;width:46%;height:17px"></span>' +
-    '<span class="skl-line" style="display:block;width:62%;height:15px;' +
-    'margin-top:5px"></span></span>' +
-    '<span class="skl-line" style="width:74px;height:15px"></span></span>' +
-    '<span class="skl-line" style="display:block;width:72%;height:16px;' +
-    'margin:12px 0 0 52px"></span>' +
-    '<span class="skl-line" style="display:block;width:54%;height:14px;' +
-    'margin:7px 0 0 52px"></span></div>';
-  var out = ''; for (var i = 0; i < (n || 4); i++) out += one;
+    '<span class="jr2-head"><span class="jr2-stt">' +
+    '<span class="skl-line" style="width:22px;height:16px"></span></span>' +
+    '<span class="jr2-head-main">' + bar('46%', 22) + bar('62%', 20, 1) + '</span>' +
+    '<span class="jr2-right">' +
+    '<span class="skl-line" style="display:block;width:86px;height:24px;border-radius:999px"></span>' +
+    '<span class="skl-line" style="display:block;width:64px;height:20px"></span></span></span>' +
+    '<span style="display:block;margin:10px 0 0 48px">' + bar('72%', 23) +
+    bar('88%', 22) + '</span></div>';
+  var sep = '<div class="jr-day-sep" aria-hidden="true">' +
+    '<span class="skl-line" style="width:110px;height:16px"></span></div>';
+  var out = sep; for (var i = 0; i < (n || 4); i++) out += one;
   return out;
+}
+function skeletonApprovalHtml() {
+  /* v254 — khung mờ Phê duyệt phiếu khớp màn thật: dòng giải thích,
+     3 nhóm Quản lý 5 hàng / Chức năng 4 hàng / Cài đặt 1 hàng */
+  var row = '<div class="ios-row jr-skl" aria-hidden="true">' +
+    '<span style="flex:1;min-width:0">' +
+    '<span class="skl-line" style="display:block;width:42%;height:20px"></span>' +
+    '<span class="skl-line" style="display:block;width:64%;height:17px;margin-top:3px"></span></span>' +
+    '<span class="skl-line" style="width:112px;height:36px;border-radius:10px"></span></div>';
+  var group = function (rows) {
+    var out = '<h2 class="group jr-skl" aria-hidden="true">' +
+      '<span class="skl-line" style="display:block;width:84px;height:16px"></span></h2>' +
+      '<div class="card group-card">';
+    for (var i = 0; i < rows; i++) out += row;
+    return out + '</div>';
+  };
+  return '<div class="note-row jr-skl" aria-hidden="true" style="padding:0 4px 10px">' +
+    '<span class="skl-line" style="display:block;width:92%;height:18px"></span>' +
+    '<span class="skl-line" style="display:block;width:78%;height:18px;margin-top:4px"></span></div>' +
+    group(5) + group(4) + group(1);
 }
 function renderJournal() {
   header('Nhật ký');
@@ -9925,7 +10213,9 @@ function jrSpecific(raw, group) {
     'Xoá người': 'Xoá nhân khẩu', 'Sửa người chờ xác minh': 'Sửa người chờ xác minh',
     'Thêm người chờ xác minh': 'Thêm người chờ xác minh',
     'Đánh dấu Đã cài': 'SOS Đã cài', 'Bỏ Đã cài': 'SOS Chưa cài',
+    'Đánh dấu đã cài': 'SOS Đã cài', 'Bỏ đã cài': 'SOS Chưa cài',
     'SOS Đánh dấu Đã cài': 'SOS Đã cài', 'SOS Bỏ Đã cài': 'SOS Chưa cài',
+    'SOS Đánh dấu đã cài': 'SOS Đã cài', 'SOS Bỏ đã cài': 'SOS Chưa cài',
     'Tạo hộ': 'Tạo hộ gia đình', 'Xoá hộ': 'Xoá hộ gia đình' };
   if (map[a]) return map[a];
   if (/^Tích |^Bỏ tích /.test(a) && group === 'VNeID') return 'VNeID ' + a;
@@ -9971,10 +10261,12 @@ function jrStatus(kind, d) {
     return ['Không đồng ý', 'tk-bad'];
   }
   if (kind === 'notifications')
-    return d.read ? ['', ''] : ['Chờ phê duyệt', 'tk-wait'];
+    return d.read ? ['', ''] : ['Chưa đọc', 'tk-wait'];
   if (d.status === 'Đã hoàn tác' || d.group === 'Hoàn tác')
     return ['Không đồng ý', 'tk-bad'];
-  return ['Đã duyệt', 'tk-ok'];
+  /* v254 — thao tác trực tiếp (admin/CTV ghi ngay) không badge Đã duyệt,
+     chỉ giữ tên người thao tác; Đã duyệt chỉ cho phiếu CTV được duyệt */
+  return ['', ''];
 }
 function jrFindPerson(name) {
   var n = text(name); if (!n) return null;
@@ -10088,10 +10380,10 @@ function jrChangeLines(m) {
   var out = [];
   raw.forEach(function (l0) {
     var l = text(l0), mm;
-    if (/^SOS · Đánh dấu Đã cài( cho .+)?\.?$/.test(l) ||
+    if (/^SOS · Đánh dấu [Đđ]ã cài( cho .+)?\.?$/.test(l) ||
         /^SOS Đã cài( cho .+)?\.?$/.test(l))
       l = 'SOS: Chưa cài → Đã cài';
-    else if (/^SOS · Bỏ Đã cài( cho .+)?\.?$/.test(l) ||
+    else if (/^SOS · Bỏ [Đđ]ã cài( cho .+)?\.?$/.test(l) ||
         /^SOS Chưa cài( cho .+)?\.?$/.test(l))
       l = 'SOS: Đã cài → Chưa cài';
     else if ((mm = l.match(/^VNeID · Tích (.+?)(?: cho .+)?\.?$/)))
