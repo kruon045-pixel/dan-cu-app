@@ -1491,6 +1491,22 @@ body.dark .addr-label{color:#AEAEB2}
     .sos-info-skl .i-addr2{margin-top:8px}
     .sos-info-skl .i-house{margin-top:8px}
   }
+  /* v214 — đối tượng trong khung QR trống cũng chờ load: shimmer quét qua
+     icon + chữ đồng bộ khung mờ cột thông tin, chữ vẫn đọc rõ;
+     QR thật không có lớp này nên mã hiện rõ */
+  .test-qr-empty{position:relative;overflow:hidden}
+  .test-qr-empty::after{content:"";position:absolute;inset:0;pointer-events:none;
+    transform:translateX(-100%);
+    background:linear-gradient(90deg,transparent,rgba(120,120,128,.20),rgba(255,255,255,.55),rgba(120,120,128,.20),transparent);
+    animation:skl-shimmer 1.4s ease-in-out infinite}
+  body.dark .test-qr-empty::after{
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),rgba(255,255,255,.22),rgba(255,255,255,.10),transparent)}
+  .test-qr-empty svg,.test-qr-empty span{position:relative;z-index:1}
+  .test-qr-empty svg{animation:qr-empty-pulse 1.4s ease-in-out infinite}
+  @keyframes qr-empty-pulse{0%,100%{opacity:.38}50%{opacity:.68}}
+  @media (prefers-reduced-motion:reduce){
+    .test-qr-empty::after,.test-qr-empty svg{animation:none}
+  }
 </style>
 </head>
 <body>
@@ -1504,7 +1520,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '213-khung-mo-qr-sos';
+var VERSION = '214-tim-kiem-quan-ly-bo-tuoi';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1681,12 +1697,13 @@ function parseDobInput(v) {
     return null;
   return { d: d, m: mo, y: y };
 }
-function personMeta(p) {
+function personMeta(p, hideAge) {
   /* Thẻ cư dân: số căn cước trước, ngày tháng năm sinh sau;
-     thiếu phần nào bỏ phần đó, không dấu — trên thẻ. */
+     thiếu phần nào bỏ phần đó, không dấu — trên thẻ.
+     Tìm kiếm/Quản lý không hiển thị tuổi (hideAge). */
   return [text(p.cccd) ? cccdText(p.cccd) : '',
     dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) || text(p.namSinh),
-    ageOf(p), text(p.gioiTinh)].filter(Boolean).join(' · ');
+    hideAge ? '' : ageOf(p), text(p.gioiTinh)].filter(Boolean).join(' · ');
 }
 function toast(msg) {
   $('toast').innerHTML = '<div class="toast">' + esc(msg) + '</div>';
@@ -2539,8 +2556,8 @@ function renderOverview() {
     return '<div class="ov-block" data-ov="' + id + '">' + blocks[id] + '</div>';
   }).join('') + '</div>';
 }
-function personCard(p, idx, onclickFn) {
-  var meta = personMeta(p);
+function personCard(p, idx, onclickFn, hideAge) {
+  var meta = personMeta(p, hideAge);
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
   var addr = joinedAddr(p, 'ThuongTru');
   return '<button class="card person' + (warnBadgeHtml(p) ? ' has-warn' : '') +
@@ -3060,7 +3077,7 @@ function renderList() {
   var start = (state.page - 1) * state.perPage;
   el.innerHTML = (state.page > 1 ? pagerHtml(list.length, 'top') : '') +
     list.slice(start, start + state.perPage).map(function (p, i) {
-      return personCard(p, start + i);
+      return personCard(p, start + i, null, true);
     }).join('') + pagerHtml(list.length, 'bottom');
   toTopPagerCheck();
 }
@@ -4680,7 +4697,7 @@ function householdMemberRowHtml(h, p, editor) {
     '<span class="hh-member-top"><span class="hh-member-name' +
     genderNameCls(p.gioiTinh) + '">' + esc(p.hoTen) +
     '</span>' + pill + '</span>' +
-    '<span class="hh-member-meta">' + esc(personMeta(p)) + '</span></button>';
+    '<span class="hh-member-meta">' + esc(personMeta(p, true)) + '</span></button>';
   if (!editor) return '<div class="hh-swipe"><div class="hh-member-row">' + main + '</div></div>';
   var actionLabel = isHead ? 'Đổi chủ hộ' : 'Chuyển hộ';
   return '<div class="hh-swipe" data-hh-swipe="' + esc(p.id) + '" ' +
