@@ -1079,7 +1079,7 @@ body.dark .addr-label{color:#AEAEB2}
   .perm-matrix thead th{font-size:14px;font-weight:600;padding:12px 8px;
     white-space:nowrap}
   .perm-matrix .perm-name{position:sticky;left:0;z-index:1;text-align:left;
-    font-size:15px;font-weight:400;padding:10px 12px 10px 16px;min-width:150px;
+    font-size:15px;font-weight:400;padding:9px 10px 9px 14px;min-width:150px;
     background:#FFFFFF}
   body.dark .perm-matrix .perm-name{background:#1C1C1E}
   .perm-matrix .perm-group th{position:sticky;left:0;text-align:left;
@@ -1812,13 +1812,12 @@ body.dark .addr-label{color:#AEAEB2}
   [data-list-view-mode="compact"] .person .clean-extra,
   [data-list-view-mode="compact"] .sos-warn-note{display:none!important}
   [data-list-view-mode="compact"] button.card.person{padding-top:11px;padding-bottom:11px;margin-bottom:8px}
-  [data-list-view-mode="compact"] .sos-detail{display:none!important}
-  [data-list-view-mode="full"] .sos-detail{grid-template-rows:1fr;opacity:1}
-  [data-list-view-mode="compact"] .sos-row{padding-top:8px;padding-bottom:8px}
   [data-list-view-mode="compact"] .vm-person-meta{display:none}
   [data-list-view-mode="compact"] .vm-name-cell{padding-top:8px;padding-bottom:8px}
   [data-list-view-mode="compact"] .vm-doc{width:40px;height:40px}
-  .vm-person-extra{font-size:13px;line-height:1.35;color:#6D6D72;margin-top:3px;overflow-wrap:anywhere}
+  .vm-person-extra{font-size:12.5px;line-height:1.32;color:#6D6D72;margin-top:3px;overflow-wrap:anywhere;text-wrap:balance}
+  .vm-extra-line{display:block}
+  .vm-extra-line+.vm-extra-line{margin-top:2px}
   body.dark .vm-person-extra{color:#AEAEB2}
   [data-list-view-mode="compact"] .jr2-specific,
   [data-list-view-mode="compact"] .jr2-line,
@@ -2803,8 +2802,8 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
   .vneid-matrix-card{padding:0;overflow:hidden}
   .vneid-matrix-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;
     overscroll-behavior-x:contain}
-  .vneid-matrix{min-width:576px}
-  .vm-row{display:grid;grid-template-columns:196px repeat(5,76px);
+  .vneid-matrix{min-width:564px}
+  .vm-row{display:grid;grid-template-columns:244px repeat(5,64px);
     align-items:center;position:relative}
   .vm-row+.vm-row::before{content:"";position:absolute;top:0;left:16px;right:0;
     height:1px;background:rgba(60,60,67,.14)}
@@ -2816,21 +2815,22 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
   .vm-col-head{text-align:center;font-size:13px;font-weight:600;line-height:1.25;
     color:#6D6D72;padding:8px 2px}
   body.dark .vm-col-head{color:#98989F}
-  .vm-name-cell{position:sticky;left:0;z-index:2;padding:12px 10px 12px 16px;
-    background:#FEFEFF;min-width:0}
-  body.dark .vm-name-cell{background:#191E27}
+  .vm-name-cell{position:sticky;left:0;z-index:3;padding:10px 12px 10px 16px;
+    background:#FEFEFF;min-width:0;box-shadow:1px 0 0 rgba(60,60,67,.16),8px 0 12px -10px rgba(0,0,0,.35)}
+  body.dark .vm-name-cell{background:#191E27;box-shadow:1px 0 0 rgba(255,255,255,.16),8px 0 12px -10px rgba(0,0,0,.8)}
   .vm-person{display:flex;gap:8px;align-items:flex-start;width:100%;
     border:0;background:transparent;padding:0;text-align:left;color:inherit;
     font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .vm-person .stt{flex:none;margin-top:2px}
   .vm-person-main{flex:1;min-width:0}
-  .vm-person-name{display:block;font-size:16.5px;font-weight:700;line-height:1.25;
+  .vm-person-name{display:block;font-size:15.5px;font-weight:700;line-height:1.22;text-wrap:balance;
     overflow-wrap:anywhere}
-  .vm-person-meta{display:block;font-size:13px;line-height:1.35;color:#6D6D72;
-    margin-top:3px;overflow-wrap:anywhere}
+  .vm-person-meta{display:block;font-size:12.5px;line-height:1.35;color:#6D6D72;
+    margin-top:2px;overflow-wrap:anywhere;text-wrap:balance}
+  .vm-meta-line{display:block;white-space:nowrap}
   body.dark .vm-person-meta{color:#AEAEB2}
-  .vm-cell{display:flex;align-items:center;justify-content:center;padding:10px 0}
-  .vm-doc{width:46px;height:46px;border-radius:13px;cursor:pointer;
+  .vm-cell{display:flex;align-items:center;justify-content:center;padding:8px 0}
+  .vm-doc{width:44px;height:44px;flex:none;border-radius:13px;cursor:pointer;
     border:1.5px solid rgba(60,60,67,.28);background:transparent;color:transparent;
     font-size:21px;font-weight:800;line-height:1;display:flex;align-items:center;
     justify-content:center;-webkit-tap-highlight-color:transparent;
@@ -2897,7 +2897,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '264-lam-sach-3-nhom-gon';
+var VERSION = '265-sos-nhu-cu-vneid-ma-tran-gon';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4813,7 +4813,7 @@ function sortFilterIcons(ctx, filtering) {
     '" onclick="togglePanel(\'filter\',\'' + ctx + '\')" aria-label="Lọc">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5z"/></svg>' +
     (filtering ? '<span class="icon-dot"></span>' : '') + '</button>' +
-    listViewBtnHtml(ctx);
+    (ctx === 'sos' ? '' : listViewBtnHtml(ctx));
 }
 function applySort(v) {
   state.sort = v;
@@ -7061,7 +7061,7 @@ function renderSos() {
       '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>Làm mới</button></div></div>'
     : '<div id="sosTabs">' + sosTabsHtml() + '</div>' +
       '<div class="card sos-list-shell" id="sosListShell">' + searchBar +
-      '<div class="sos-list-card sos-list-scroll" id="sosList" data-list-view="sos" data-list-view-mode="' + listViewMode('sos') + '">' +
+      '<div class="sos-list-card sos-list-scroll" id="sosList">' +
       sosListHtml() + '</div></div>';
   $('main').innerHTML = '<div class="sos-wrap" id="sosWrap">' + topBar +
     '<div class="card sos-qr-card" id="sosQrCard">' +
@@ -7289,7 +7289,7 @@ function renderVneid() {
   $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.tab='features';state.screen=null;render()") +
     '<input class="search" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidPage=1;renderVneidList()">' +
-    sortFilterIcons('vneid', filteringActive('vneid')) + infoBtnHtml('vneid') + '</div>' + panelHtml() +
+    sortFilterIcons('vneid', filteringActive('vneid')) + '</div>' + panelHtml() +
     '<div id="vlist" data-list-view="vneid" data-list-view-mode="' + listViewMode('vneid') + '"></div>';
   renderVneidList();
 }
@@ -7322,7 +7322,8 @@ function renderVneidList() {
   var rows = list.slice(start, start + state.perPage).map(function (p, i) {
     var meta = [text(p.cccd) ? cccdText(p.cccd) : '',
       [dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) || text(p.namSinh),
-       ageOf(p)].filter(Boolean).join(' · ')].filter(Boolean).join('<br>');
+       ageOf(p)].filter(Boolean).join(' · ')].filter(Boolean)
+      .map(function (x) { return '<span class="vm-meta-line">' + esc(x) + '</span>'; }).join('');
     var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
     return '<div class="vm-row"><div class="vm-name-cell">' +
       '<button type="button" class="vm-person" onclick="openDetail(\'' + esc(p.id) + '\')">' +
@@ -7331,9 +7332,11 @@ function renderVneidList() {
       esc(dash(p.hoTen)) + lockBadgeHtml(lockOfResident(p.id)) + '</span>' +
       '<span class="vm-person-meta">' + meta + '</span>' +
       '<span class="vm-person-extra">' +
-      esc(['Hộ gia đình' + (text(p.tenChuHo) ? ': ' + text(p.tenChuHo) : ''),
+      ['Hộ gia đình' + (text(p.tenChuHo) ? ': ' + text(p.tenChuHo) : ''),
         joinedAddr(p, 'ThuongTru') ? 'Thường trú: ' + joinedAddr(p, 'ThuongTru') : '']
-        .filter(Boolean).join(' · ')) + '</span></span></button></div>' +
+        .filter(Boolean).map(function (x) {
+          return '<span class="vm-extra-line">' + esc(x) + '</span>'; }).join('') +
+      '</span></span></button></div>' +
       VNEID.map(function (v) {
         var on = !!(p.vneid && p.vneid[v[0]]);
         return '<div class="vm-cell"><button type="button" class="vm-doc' +
