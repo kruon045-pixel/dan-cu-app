@@ -1830,6 +1830,39 @@ body.dark .addr-label{color:#AEAEB2}
   .list-view-head{display:flex;align-items:center;gap:8px}
   .list-view-head h2.group{flex:1;min-width:0}
   .list-view-head .icon-btn{width:40px;height:40px;flex:none}
+  /* v266 — khung chờ: thanh cách nhau rõ đúng khoảng dòng thật,
+     không dính thành phần; khớp chiều cao thẻ thật */
+  .jr-skl .jr2-head-main .skl-line.skl-specific{margin-top:7px!important}
+  .jr-skl .jr2-right{gap:9px}
+  .jr-skl .jr-skl-target{margin-top:13px!important}
+  .jr-skl .jr-skl-target .skl-line+.skl-line{margin-top:8px!important}
+  .skl-name{height:15px;margin-top:1px}
+  .skl-meta{height:13px;margin-top:8px}
+  .skl-line{height:13px;margin-top:10px}
+  .skl-card .skl-line+.skl-line{margin-top:8px}
+  .ov-skl .skl{border-radius:7px}
+  /* v266 — STT căn lại: tâm cột 40px, tâm dọc giữa hai dòng đầu
+     (tên + dòng meta) mọi thẻ/danh sách Gọn + Đầy đủ */
+  .person-top{align-items:stretch}
+  .person-top .stt{display:flex;align-items:center;justify-content:center;
+    text-align:center;align-self:stretch}
+  .sos-row-main .stt{display:flex;align-items:center;justify-content:center;
+    text-align:center;align-self:stretch}
+  .vm-person{align-items:stretch}
+  .vm-person .stt{display:flex;align-items:center;justify-content:center;
+    text-align:center;align-self:stretch;margin-top:0}
+  .jr2-stt{justify-content:center;text-align:center}
+  .picker-hh-stt{display:flex;align-items:center;justify-content:center;
+    text-align:center;align-self:stretch}
+  /* v266 — hiệu ứng chuyển trang: vào màn con trượt nhẹ từ phải,
+     quay lại từ trái, chuyển tab giữ nhịp cũ; một lớp, 280ms */
+  main.page-enter-r{animation:pageInR 280ms cubic-bezier(.32,.72,.24,1)}
+  main.page-enter-l{animation:pageInL 280ms cubic-bezier(.32,.72,.24,1)}
+  @keyframes pageInR{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+  @keyframes pageInL{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    main.page-enter-r,main.page-enter-l{animation:none}}
+
 </style>
 
 <style>
@@ -2897,7 +2930,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '265-sos-nhu-cu-vneid-ma-tran-gon';
+var VERSION = '266-ho-ten-khung-cho-chuyen-trang-stt';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3042,6 +3075,26 @@ function esc(v) {
   });
 }
 function text(v) { return String(v == null ? '' : v).trim(); }
+/* v266 — tự hiệu chỉnh họ tên: từng từ chữ đầu viết hoa, chữ sau
+   viết thường, giữ dấu tiếng Việt, gom khoảng trắng */
+function properName(v) {
+  return text(v).replace(/\s+/g, ' ').toLocaleLowerCase('vi')
+    .replace(/(^|[\s\-\u2019'])(\p{L})/gu, function (m, pre, ch) {
+      return pre + ch.toLocaleUpperCase('vi');
+    });
+}
+var NAME_KEYS = ['hoTen','tenKhac','tenChuHo','tenChuHoNhap',
+  'hoTenCha','hoTenMe','hoTenVoChong'];
+function normalizePersonNames(p) {
+  if (!p || typeof p !== 'object') return p;
+  NAME_KEYS.forEach(function (k) {
+    if (typeof p[k] === 'string') p[k] = properName(p[k]);
+  });
+  if (p.newHead) normalizePersonNames(p.newHead);
+  if (p.newPerson) normalizePersonNames(p.newPerson);
+  return p;
+}
+function properNameBlur(el) { if (el) el.value = properName(el.value); }
 function dash(v) { return text(v) || '—'; }
 function phoneText(v) {
   var raw = text(v);
@@ -3340,8 +3393,11 @@ function submitLogin(ev) {
   return false;
 }
 function applyResidentsData(data) {
-  state.residents = data.residents || [];
-  state.households = data.households || [];
+  state.residents = (data.residents || []).map(normalizePersonNames);
+  state.households = (data.households || []).map(function (h) {
+    if (h && typeof h.tenChuHo === 'string') h.tenChuHo = properName(h.tenChuHo);
+    return h;
+  });
   state.settings = data.fieldSettings || state.settings;
   state.warningFields = data.warningFields || state.warningFields;
   state.warningLevels = data.warningLevels ? loadedWarningLevels(data) : state.warningLevels;
@@ -4244,9 +4300,36 @@ function goTab(tab) {
     render(); window.scrollTo(0, 0);
   }
 }
+var _lastScreenKey = null;
+function screenKeyOf() {
+  return [state.tab, state.screen || '', state.settingsSection || '',
+    state.fieldKey || '', state.detailId || '', state.formId || '',
+    state.manageMode || '', state.cleanGroup || ''].join('|');
+}
+function screenDepthOf() {
+  if (state.screen === 'form' || state.screen === 'field') return 3;
+  if (state.screen) return 2;
+  if (state.settingsSection) return 2;
+  return 1;
+}
+var _lastScreenDepth = 1;
 function render() {
+  var key = screenKeyOf(), depth = screenDepthOf();
   renderInner();
   markDirtyBaseline();
+  /* v266 — chuyển trang: chỉ khi đổi màn thật (không render lại tại
+     chỗ lúc gõ/lọc/lưu), một lớp trượt 280ms theo chiều sâu */
+  if (_lastScreenKey !== null && key !== _lastScreenKey) {
+    var m = $('main');
+    if (m) {
+      m.classList.remove('page-enter-r', 'page-enter-l',
+        'tab-enter-r', 'tab-enter-l');
+      void m.offsetWidth;
+      m.classList.add(depth >= _lastScreenDepth
+        ? 'page-enter-r' : 'page-enter-l');
+    }
+  }
+  _lastScreenKey = key; _lastScreenDepth = depth;
 }
 function renderInner() {
   document.body.classList.remove('login-mode');
@@ -4793,16 +4876,9 @@ function toggleListView(ctx) {
   toast('Hiển thị: ' + (next === 'full' ? 'Đầy đủ' : 'Gọn'));
 }
 function personFullExtraHtml(p) {
-  var bits = [];
-  if (text(p.soDienThoai)) bits.push('Số điện thoại: ' + phoneText(p.soDienThoai));
-  if (text(p.soHoKhau)) bits.push('Số hộ khẩu: ' + text(p.soHoKhau));
-  if (text(p.mqhChuHo)) bits.push('Quan hệ với chủ hộ: ' + text(p.mqhChuHo));
-  var tam = joinedAddr(p, 'TamTru'), nay = joinedAddr(p, 'NoiOHienNay');
-  if (tam) bits.push('Tạm trú: ' + tam);
-  if (nay) bits.push('Nơi ở hiện nay: ' + nay);
-  return bits.map(function (x) {
-    return '<span class="line person-extra" style="display:block">' + esc(x) + '</span>';
-  }).join('');
+  /* v266 — Đầy đủ chỉ tới Thường trú: tên, căn cước/ngày sinh/giới
+     tính, Hộ gia đình, Thường trú; không thêm dòng nào nữa */
+  return '';
 }
 function sortFilterIcons(ctx, filtering) {
   var on = state.panelCtx === ctx;
@@ -7117,7 +7193,7 @@ function sosTestFormHtml() {
     'oninput="digitsOnly(this,12);updateTestQr()"></label>' +
     '<label class="field"><span>Họ và tên</span>' +
     '<input id="t_hoTen" placeholder="Họ và tên" value="' + esc(t.hoTen) + '" ' +
-    'oninput="updateTestQr()"></label>' +
+    'oninput="updateTestQr()" onblur="properNameBlur(this);updateTestQr()"></label>' +
     '<div class="field" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
     '<span style="flex:0 1 42%;font-size:17px">Giới tính</span>' +
     '<span class="gender-toggle" id="t_genderSeg" data-val="' + esc(t.gioiTinh) + '">' +
@@ -7193,7 +7269,7 @@ function testQrInput() {
   var parsed = parseDobInput(text($('t_ngaySinh').value));
   return {
     cccd: $('t_cccd').value, oldId: $('t_oldId').value,
-    fullName: $('t_hoTen').value, gender: state.sosTest.gioiTinh,
+    fullName: properName($('t_hoTen').value), gender: state.sosTest.gioiTinh,
     dob: parsed ? pad2(parsed.d) + pad2(parsed.m) + String(parsed.y).padStart(4, '0')
       : text($('t_ngaySinh').value).replace(/\D/g, ''),
     address: $('t_diaChi').value,
@@ -7682,7 +7758,7 @@ function personPickerOptions(list) {
   });
 }
 function minimalPersonFieldsHtml(prefix) {
-  return '<label class="field"><span>Họ và tên <span class="req-star">*</span></span><input id="' + prefix + 'HoTen"></label>' +
+  return '<label class="field"><span>Họ và tên <span class="req-star">*</span></span><input id="' + prefix + 'HoTen" onblur="properNameBlur(this)"></label>' +
     '<label class="field"><span>Số căn cước</span><input id="' + prefix + 'Cccd" inputmode="numeric" maxlength="12"></label>' +
     '<label class="field"><span>Ngày sinh</span><input id="' + prefix + 'NgaySinh" type="text" inputmode="numeric" maxlength="10" oninput="dobTyped(this,event)"></label>' +
     '<label class="field"><span>Giới tính</span><input id="' + prefix + 'GioiTinh" placeholder="Nam / Nữ / Khác"></label>' +
@@ -7693,7 +7769,7 @@ function collectMinimalPerson(prefix) {
   var parsed = dob ? parseDobInput(dob) : null;
   if (dob && !parsed) return null;
   return {
-    hoTen: text(($(prefix + 'HoTen') || {}).value),
+    hoTen: properName(($(prefix + 'HoTen') || {}).value),
     cccd: text(($(prefix + 'Cccd') || {}).value),
     ngaySinh: parsed ? String(parsed.d) : '',
     thangSinh: parsed ? String(parsed.m) : '',
@@ -8179,7 +8255,7 @@ function householdFormHtml(p) {
       '<input id="f_soHoKhau" value="' + esc(p.soHoKhau) + '">' +
       formWarnIcon('soHoKhau', !!p.soHoKhau, 'Số hộ khẩu', p) + '</label>' +
       '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ</span>' +
-      '<input id="f_tenChuHoNhap" value="' + esc(p.tenChuHoNhap || p.tenChuHo) + '">' +
+      '<input id="f_tenChuHoNhap" value="' + esc(properName(p.tenChuHoNhap || p.tenChuHo)) + '" onblur="properNameBlur(this)">' +
       formWarnIcon('tenChuHo', !!(p.tenChuHoNhap || p.tenChuHo), 'Tên chủ hộ', p) + '</label>' +
       formField(p, ['mqhChuHo', 'Quan hệ với chủ hộ', 'Hộ khẩu']) +
       (p.canhBaoHo
@@ -8554,8 +8630,10 @@ function formField(p, def) {
       '<div class="location-status" id="f_' + key + '_gpsStatus" ' +
       'style="display:none" role="status"></div></div>';
   }
-  var shownValue = key === 'soDienThoai' ? phoneText(value) : value;
-  var phoneExtra = key === 'soDienThoai' ? ' oninput="phoneTyped(this)"' : '';
+  var shownValue = key === 'soDienThoai' ? phoneText(value)
+    : (NAME_KEYS.indexOf(key) !== -1 ? properName(value) : value);
+  var phoneExtra = key === 'soDienThoai' ? ' oninput="phoneTyped(this)"'
+    : (NAME_KEYS.indexOf(key) !== -1 ? ' onblur="properNameBlur(this)"' : '');
   return '<label class="field" data-warn-row="' + key + '"><span>' + label + req + '</span>' +
     '<input id="f_' + key + '" type="' + type + '"' + extra + phoneExtra +
     ' value="' + esc(shownValue) + '">' +
@@ -9008,7 +9086,7 @@ function renderForm() {
     if (g === 'Thông tin cá nhân') {
       html += '<h2 class="group">' + esc(g) + '</h2><div class="card form-card">' +
         '<label class="field" data-warn-row="hoTen"><span>Họ và tên <span class="req-star">*</span></span>' +
-        '<input id="f_hoTen" value="' + esc(p ? p.hoTen : '') + '">' +
+        '<input id="f_hoTen" value="' + esc(properName(p ? p.hoTen : '')) + '" onblur="properNameBlur(this)">' +
         formWarnIcon('hoTen', !!(p && p.hoTen), 'Họ và tên', p) + '</label>' +
         fields + '</div>';
     } else if (fields) {
@@ -9124,7 +9202,7 @@ function collectForm() {
     data.tenChuHoNhap = '';
     data.canXacMinh = false;
   }
-  return data;
+  return normalizePersonNames(data);
 }
 function syncSaveBtns(saving) {
   var b = $('saveBtn');
@@ -10634,6 +10712,7 @@ function buildImportDraft(fileName, rows, mappingOverride) {
     Object.keys(p).forEach(function (k) {
       if (typeof p[k] === 'string') p[k] = p[k].replace(/\s+/g, ' ').trim();
     });
+    normalizePersonNames(p);
     ADDR_TYPES.forEach(function (t) {
       Object.keys(p.diaChi[t[0]]).forEach(function (k) {
         p.diaChi[t[0]][k] = text(p.diaChi[t[0]][k]).replace(/\s+/g, ' ');
@@ -11514,15 +11593,15 @@ function skeletonCardsHtml(n, badgeCount) {
       (badge ? ' jr-skl-badge' : '') + '" aria-hidden="true">' +
       '<span class="jr2-head"><span class="jr2-stt">' +
       '<span class="skl-line" style="width:22px;height:16px"></span></span>' +
-      '<span class="jr2-head-main">' + bar('46%', 22, 0, 'skl-cat') +
-      bar('62%', 20, 1, 'skl-specific') + '</span>' +
+      '<span class="jr2-head-main">' + bar('46%', 15, 0, 'skl-cat') +
+      bar('62%', 13, 7, 'skl-specific') + '</span>' +
       '<span class="jr2-right">' +
       (badge ? '<span class="skl-line" style="display:block;width:112px;' +
         'height:24px;border-radius:999px"></span>' : '') +
       '<span class="skl-line" style="display:block;width:64px;height:20px">' +
       '</span></span></span>' +
-      '<span style="display:block;margin:10px 0 0">' + bar('72%', 23) +
-      bar('88%', 22) + '</span></div>';
+      '<span class="jr-skl-target" style="display:block">' + bar('72%', 15) +
+      bar('88%', 13) + '</span></div>';
   };
   var sep = '<div class="jr-day-sep" aria-hidden="true">' +
     '<span class="skl-line" style="width:110px;height:16px"></span></div>';
@@ -11537,8 +11616,8 @@ function skeletonApprovalHtml() {
      3 nhóm Quản lý 5 hàng / Chức năng 4 hàng / Cài đặt 1 hàng */
   var row = '<div class="ios-row jr-skl" aria-hidden="true">' +
     '<span style="flex:1;min-width:0">' +
-    '<span class="skl-line" style="display:block;width:42%;height:20px"></span>' +
-    '<span class="skl-line" style="display:block;width:64%;height:17px;margin-top:3px"></span></span>' +
+    '<span class="skl-line" style="display:block;width:42%;height:15px"></span>' +
+    '<span class="skl-line" style="display:block;width:64%;height:13px;margin-top:7px"></span></span>' +
     '<span class="skl-line" style="width:112px;height:36px;border-radius:10px"></span></div>';
   var group = function (rows) {
     var out = '<h2 class="group jr-skl" aria-hidden="true">' +
@@ -11548,8 +11627,8 @@ function skeletonApprovalHtml() {
     return out + '</div>';
   };
   return '<div class="note-row jr-skl" aria-hidden="true" style="padding:0 4px 10px">' +
-    '<span class="skl-line" style="display:block;width:92%;height:18px"></span>' +
-    '<span class="skl-line" style="display:block;width:78%;height:18px;margin-top:4px"></span></div>' +
+    '<span class="skl-line" style="display:block;width:92%;height:15px"></span>' +
+    '<span class="skl-line" style="display:block;width:78%;height:13px;margin-top:8px"></span></div>' +
     group(5) + group(4) + group(1);
 }
 function renderJournal() {
