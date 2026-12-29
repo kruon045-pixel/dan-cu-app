@@ -1912,7 +1912,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '237-gom-nhat-ky-ban-do';
+var VERSION = '238-bo-da-cai-xac-nhan';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4961,10 +4961,9 @@ function setSosTab(tab) {
 function toggleSosCai(btn, id) {
   var p = byId(id); if (!p || btn.disabled || state.sosSaving[id]) return;
   if (guardTicketLock(lockOfResident(id))) return;
-  if (!p.sosDaCai) { confirmSosCai(id); return; }
-  saveSosCai(btn, id, false);
+  confirmSosCai(id, !p.sosDaCai);
 }
-function confirmSosCai(id) {
+function confirmSosCai(id, value) {
   var p = byId(id); if (!p) return;
   closeSosConfirm();
   var wrap = document.createElement('div');
@@ -4982,27 +4981,29 @@ function confirmSosCai(id) {
     return a.indexOf(x) === i;
   });
   wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true">' +
-    '<div class="sos-confirm-title">Đã cài SOS?</div>' +
-    (miss5.length ? '<div class="sos-missing">Thiếu: ' + esc(miss5.join(', ')) +
+    '<div class="sos-confirm-title">' + (value ? 'Đã cài SOS?' : 'Bỏ Đã cài SOS?') + '</div>' +
+    (value && miss5.length ? '<div class="sos-missing">Thiếu: ' + esc(miss5.join(', ')) +
       ' — chưa hiện mã</div>' : '') +
     '<div class="sos-confirm-info">' + info.map(function (r) {
       return '<div class="sos-confirm-row"><span class="k">' + esc(r[0]) +
         '</span><span class="v' + (r[2] || '') + '">' + esc(dash(r[1])) + '</span></div>';
     }).join('') + '</div>' +
     '<div class="sos-confirm-btns">' +
-    '<button type="button" class="sos-confirm-no" onclick="closeSosConfirm()">Chưa</button>' +
+    '<button type="button" class="sos-confirm-no" onclick="closeSosConfirm()">' +
+      (value ? 'Chưa' : 'Giữ Đã cài') + '</button>' +
     '<button type="button" class="sos-confirm-yes" onclick="confirmSosCaiYes(this,\'' +
-      esc(p.id) + '\')">Xác nhận đã cài</button></div></div>';
+      esc(p.id) + '\',' + (value ? 'true' : 'false') + ')">' +
+      (value ? 'Xác nhận đã cài' : 'Xác nhận bỏ') + '</button></div></div>';
   wrap.addEventListener('click', function (e) { if (e.target === wrap) closeSosConfirm(); });
   document.body.appendChild(wrap);
 }
 function closeSosConfirm() {
   var el = $('sosConfirm'); if (el && el.parentNode) el.parentNode.removeChild(el);
 }
-function confirmSosCaiYes(btn, id) {
+function confirmSosCaiYes(btn, id, value) {
   btn.disabled = true; btn.textContent = 'Đang lưu…';
   var no = btn.parentNode.querySelector('.sos-confirm-no'); if (no) no.disabled = true;
-  saveSosCai(btn, id, true);
+  saveSosCai(btn, id, value);
 }
 function saveSosCai(btn, id, value) {
   var p = byId(id); if (!p || state.sosSaving[id]) return;
@@ -5026,7 +5027,7 @@ function saveSosCai(btn, id, value) {
       : (value ? 'Đã cài.' : 'Đã bỏ Đã cài.'));
   }, function (e) {
     delete state.sosSaving[id];
-    if (btn) { btn.disabled = false; if (value) btn.textContent = 'Xác nhận đã cài'; }
+    if (btn) { btn.disabled = false; btn.textContent = value ? 'Xác nhận đã cài' : 'Xác nhận bỏ'; }
     var no = document.querySelector('.sos-confirm-no'); if (no) no.disabled = false;
     toast('Không lưu được Đã cài: ' + (e.message || 'lỗi không rõ'));
   });
