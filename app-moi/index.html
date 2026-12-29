@@ -1584,6 +1584,35 @@ body.dark .addr-label{color:#AEAEB2}
   /* v216 — giao diện Kiểm tra bỏ icon Kiểm tra QR thừa trên thanh trên:
      còn quay lại + chữ + Làm mới, nút Làm mới cao 40 bằng nút quay lại */
   .float-search .test-reset-btn{height:40px;min-height:40px;padding:0 16px}
+  /* v220 — Nhật ký: thẻ gom một thẻ, hàng kẻ mảnh, STT trần căn phải,
+     vuốt trái chỉ Hoàn tác như nhân khẩu */
+  .jr-card{padding:0;overflow:hidden}
+  .jr-swipe{position:relative;overflow:hidden}
+  .jr-swipe + .jr-swipe{border-top:.5px solid rgba(60,60,67,.18)}
+  body.dark .jr-swipe + .jr-swipe{border-top-color:rgba(255,255,255,.16)}
+  .jr-action{position:absolute;top:0;right:0;bottom:0;width:118px;border:0;
+    background:#111111;color:#FFFFFF;font-weight:700;font-size:15px;
+    visibility:hidden;cursor:pointer}
+  body.dark .jr-action{background:#F2F2F7;color:#111111}
+  .jr-swipe.open .jr-action,.jr-swipe.dragging .jr-action{visibility:visible}
+  .jr-action:disabled{opacity:.65}
+  .jr-row{display:flex;gap:12px;width:100%;text-align:left;background:inherit;
+    border:0;padding:12px 16px 12px 8px;color:inherit;position:relative;cursor:pointer}
+  .jr-row .stt{padding-top:2px}
+  .jr-main{flex:1;min-width:0}
+  .jr-title{font-size:16.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  .jr-meta{font-size:14.5px;color:#6D6D72;margin-top:2px;line-height:1.4;overflow-wrap:anywhere}
+  body.dark .jr-meta{color:#AEAEB2}
+  .jr-badge{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;
+    padding:1px 8px;margin-left:6px;vertical-align:1px;
+    background:rgba(120,120,128,.16);color:#3A3A3C}
+  body.dark .jr-badge{background:rgba(120,120,128,.32);color:#E5E5EA}
+  .jr-detail{padding:0 16px 14px 60px;font-size:15px;line-height:1.5}
+  .jr-detail .jr-line{padding:5px 0;border-top:.5px solid rgba(60,60,67,.14);
+    overflow-wrap:anywhere}
+  body.dark .jr-detail .jr-line{border-top-color:rgba(255,255,255,.14)}
+  .jr-detail .jr-reason{color:#6D6D72}
+  body.dark .jr-detail .jr-reason{color:#AEAEB2}
 </style>
 </head>
 <body>
@@ -1598,7 +1627,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '219-gat-gioi-tinh-chi-icon';
+var VERSION = '220-nhat-ky-hoan-tac';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1696,11 +1725,11 @@ var ADDR_TYPES = [['NoiSinh','Nơi sinh'],['QueQuan','Quê quán'],['ThuongTru',
   ['TamTru','Tạm trú'],['NoiOHienNay','Nơi ở hiện nay']];
 var ADDR_LEVELS = [['cuThe','Địa chỉ cụ thể'],['khuPho','Thôn/Tổ dân phố'],
   ['phuong','Xã/Phường'],['tinh','Tỉnh/Thành phố']];
-var TABS = [['overview','Tổng quan'],['features','Chức năng'],['search','Tìm kiếm'],
-  ['manage','Quản lý'],['settings','Cài đặt']];
+var TABS = [['overview','Tổng quan'],['features','Chức năng'],['manage','Quản lý'],
+  ['journal','Nhật ký'],['settings','Cài đặt']];
 
 var state = {
-  tab: 'search', screen: null, residents: [], settings: {}, warningFields: [], warningLevels: {},
+  tab: 'manage', screen: null, residents: [], settings: {}, warningFields: [], warningLevels: {},
   query: '', vneidQuery: '', shown: 100, vneidShown: 100, vneidPage: 1, page: 1, perPage: 100,
   detailId: null, formId: undefined, settingsSection: null, fieldKey: null, infoAddrGroup: null,
   sosId: null, sosOpen: false, sosShown: 100, sosPage: 1, sosWarnPage: 1, sosQuery: '', sosTab: 'chua', sosSaving: {},
@@ -1718,7 +1747,10 @@ var state = {
   hhCreateOpen: false, hhCreateMode: 'existing', hhCreateHeadId: '', hhNewSo: '',
   hhEditChuHoId: '', hhAddMode: 'existing', hhAddResidentId: '',
   hhMemberId: null, hhMoveTargetId: '', hhMoveMqh: '', hhListScroll: 0, hhDetailScroll: 0,
-  detailReturn: null, detailScroll: 0
+  detailReturn: null, detailScroll: 0,
+  journal: [], journalLoaded: false, journalLoading: false, journalError: '',
+  journalQuery: '', journalPage: 1, journalFilter: '', journalSort: 'new',
+  journalOpenId: null, journalBusy: {}
 };
 
 function $(id) { return document.getElementById(id); }
@@ -2314,7 +2346,7 @@ function backInSearchHtml(backFn) {
 var TAB_ICONS = {
   overview:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   features:'<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>',
-  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+  journal:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/>',
   manage:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'
 };
@@ -2338,7 +2370,8 @@ var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'formPhoto','detailScroll','manageMode','hhQuery','hhPage','hhSort','hhFilter',
   'householdId','hhFormMode','hhCreateOpen','hhCreateMode','hhCreateHeadId','hhNewSo',
   'hhEditChuHoId','hhAddMode','hhAddResidentId','hhMemberId','hhMoveTargetId','hhMoveMqh',
-  'hhListScroll','hhDetailScroll','detailReturn'];
+  'hhListScroll','hhDetailScroll','detailReturn','journalQuery','journalPage',
+  'journalFilter','journalSort','journalOpenId'];
 var tabRestoreToken = 0;
 function cloneTabValue(v) {
   return (v === null || typeof v !== 'object') ? v : JSON.parse(JSON.stringify(v));
@@ -2506,12 +2539,12 @@ function render() {
   if (state.screen === 'theme') return renderThemePage();
   if (state.screen === 'field') return renderFieldPage();
   if (state.screen === 'infoAddr') return renderInfoAddrPage();
-  if (state.tab === 'search') return renderSearch();
   if (state.tab === 'features') return renderFeatures();
   if (state.tab === 'settings') return renderSettings();
   if (state.tab === 'overview') return renderOverview();
+  if (state.tab === 'journal') return renderJournal();
   if (state.tab === 'manage' && state.manageMode === 'households') return renderHouseholds();
-  return renderSearch(true);
+  return renderSearch();
 }
 
 function hasAddr(p, type) {
@@ -2760,7 +2793,8 @@ function rerenderCtx(ctx) {
   if (ctx === 'feature') return renderFeatures();
   if (ctx === 'settings') return renderSettings();
   if (ctx === 'info') return renderSettingsSection();
-  return renderSearch(state.tab === 'manage');
+  if (ctx === 'journal') return renderJournal();
+  return renderSearch();
 }
 function togglePanel(name, ctx) {
   ctx = ctx || 'search';
@@ -3015,6 +3049,22 @@ function panelRow(label, status, on, fn) {
 function panelHtml() {
   var ctx = state.panelCtx || 'search';
   if (!state.panel) return '';
+  if (ctx === 'journal') {
+    if (state.panel === 'sort') {
+      return '<div class="card group-card panel-card">' +
+        panelRow('Mới nhất', 'Trước', state.journalSort !== 'old', "setJournalSort('new')") +
+        panelRow('Cũ nhất', 'Trước', state.journalSort === 'old', "setJournalSort('old')") +
+        '</div>';
+    }
+    return '<div class="card group-card panel-card">' +
+      JOURNAL_GROUPS.map(function (g) {
+        var n = g[0]
+          ? state.journal.filter(function (e) { return e.group === g[0]; }).length
+          : state.journal.length;
+        return panelRow(g[1], n + ' mục', state.journalFilter === g[0],
+          "setJournalFilter('" + g[0] + "')");
+      }).join('') + '</div>';
+  }
   if (ctx === 'household') {
     if (state.panel === 'sort') {
       return '<div class="card group-card panel-card">' +
@@ -3097,15 +3147,15 @@ function panelHtml() {
   }
   return '';
 }
-function renderSearch(showAdd) {
-  header(showAdd ? 'Quản lý' : 'Tìm kiếm');
+function renderSearch() {
+  header('Quản lý');
   var filtering = filteringActive('search');
-  $('main').innerHTML = (showAdd ? manageSegHtml() : '') +
+  $('main').innerHTML = manageSegHtml() +
     '<div class="search-row float-search">' +
     '<input class="search" id="q" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.query) + '" oninput="state.query=this.value;state.page=1;renderList()">' +
     sortFilterIcons('search', filtering) +
-    (showAdd ? '<button class="add-round" onclick="openForm(null)" aria-label="Thêm người">+</button>' : '') + '</div>' +
+    '<button class="add-round" onclick="openForm(null)" aria-label="Thêm người">+</button></div>' +
     panelHtml() + '<div id="list"></div>';
   renderList();
 }
@@ -4041,7 +4091,7 @@ function confirmSosCaiYes(btn, id) {
 function saveSosCai(btn, id, value) {
   var p = byId(id); if (!p || state.sosSaving[id]) return;
   state.sosSaving[id] = true; if (btn) btn.disabled = true;
-  run('updateSOS', [id, value], function () {
+  run('updateSOS', [id, value, auth ? auth.token : ''], function () {
     delete state.sosSaving[id];
     p.sosDaCai = value;
     closeSosConfirm();
@@ -4378,7 +4428,7 @@ function toggleVneid(btn, id, key) {
   var p = byId(id); if (!p || btn.disabled) return;
   var value = !(p.vneid && p.vneid[key]);
   btn.disabled = true;
-  run('updateVNeID', [id, key, value], function () {
+  run('updateVNeID', [id, key, value, auth ? auth.token : ''], function () {
     btn.disabled = false;
     p.vneid = p.vneid || {}; p.vneid[key] = value;
     btn.classList.toggle('on', value);
@@ -5942,7 +5992,7 @@ function flushWarnSave() {
   var snapshot = JSON.parse(JSON.stringify(state.warningLevels || {}));
   warnSaving = true; warnPending = false; warnSaveError = '';
   warnStatus('Đang lưu…');
-  run('saveWarningLevels', [snapshot], function (res) {
+  run('saveWarningLevels', [snapshot, auth ? auth.token : ''], function (res) {
     warnSaving = false; warnRetryCount = 0;
     warnLastSaved = JSON.parse(JSON.stringify(res.warningLevels || snapshot));
     if (warnPending ||
@@ -6458,6 +6508,7 @@ function confirmImport() {
     delete clone._hhWarn; return clone;
   }), total = rows.length;
   var imported = 0, duplicates = 0, failed = 0;
+  var importBatchId = 'import-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
   state.busy = true;
   var btn = $('importConfirm'), cancel = $('importCancel'), pick = $('importPick');
   btn.disabled = true; cancel.disabled = true; pick.disabled = true;
@@ -6472,7 +6523,7 @@ function confirmImport() {
       return;
     }
     btn.textContent = 'Đang nhập ' + imported + '/' + total + '…';
-    run('importResidents', [auth ? auth.token : '', rows.splice(0, 50)], function (res) {
+    run('importResidents', [auth ? auth.token : '', rows.splice(0, 50), importBatchId], function (res) {
       imported += res.imported || 0;
       duplicates += res.duplicates || 0;
       failed += (res.errors || []).length;
@@ -6710,7 +6761,7 @@ function saveField() {
     options: fieldDraft.options.slice() };
   state.busy = true;
   $('fieldSave').disabled = true; $('fieldSave').textContent = 'Đang lưu…';
-  run('saveFieldSettings', [next], function (res) {
+  run('saveFieldSettings', [next, auth ? auth.token : ''], function (res) {
     state.busy = false;
     state.settings = res.settings || next;
     state.screen = state.infoAddrGroup ? 'infoAddr' : 'settingsSection';
@@ -6809,9 +6860,257 @@ function goTop() {
   toTopLastY = 0;
 }
 
+/* ---------- Nhật ký: ghi mọi thay đổi, vuốt trái Hoàn tác ---------- */
+var JOURNAL_GROUPS = [['','Tất cả'],['Người','Người'],['Hộ gia đình','Hộ gia đình'],
+  ['VNeID','VNeID'],['SOS','SOS'],['Nhập dữ liệu','Nhập dữ liệu'],
+  ['Cài đặt','Cài đặt'],['Tài khoản','Tài khoản'],['Hoàn tác','Hoàn tác']];
+function loadJournal(force) {
+  if (state.journalLoading) return;
+  if (state.journalLoaded && !force) return;
+  state.journalLoading = true;
+  run('getJournal', [], function (res) {
+    state.journalLoading = false;
+    state.journalLoaded = true;
+    state.journalError = '';
+    state.journal = res.entries || [];
+    if (state.tab === 'journal' && !state.screen) renderJournalList();
+  }, function (e) {
+    state.journalLoading = false;
+    state.journalError = e.message || 'Không tải được nhật ký.';
+    if (state.tab === 'journal' && !state.screen) renderJournalList();
+  });
+}
+function setJournalSort(v) {
+  state.journalSort = v; state.journalPage = 1; renderJournal();
+}
+function setJournalFilter(v) {
+  state.journalFilter = v; state.journalPage = 1; renderJournal();
+}
+function journalVisible() {
+  var q = noAccent(state.journalQuery);
+  var list = state.journal.filter(function (e) {
+    if (state.journalFilter && e.group !== state.journalFilter) return false;
+    if (!q) return true;
+    return noAccent([e.action, e.target, e.summary, e.details, e.actor,
+      e.group, e.time].join(' ')).indexOf(q) !== -1;
+  });
+  if (state.journalSort === 'old') list = list.slice().reverse();
+  return list;
+}
+function renderJournal() {
+  header('Nhật ký');
+  $('main').innerHTML =
+    '<div class="search-row float-search">' +
+    '<input class="search" id="jrQ" type="search" placeholder="Tìm kiếm..." value="' +
+    esc(state.journalQuery) +
+    '" oninput="state.journalQuery=this.value;state.journalPage=1;renderJournalList()">' +
+    sortFilterIcons('journal', !!state.journalFilter) + '</div>' +
+    panelHtml() + '<div id="journalList"></div>';
+  renderJournalList();
+  loadJournal(true);
+}
+function goJournalPage(n) {
+  state.journalPage = n; renderJournalList();
+  window.scrollTo(0, 0);
+}
+function journalRowHtml(e, idx) {
+  var undone = e.status === 'Đã hoàn tác';
+  var canSwipe = e.undoable && !undone;
+  var open = state.journalOpenId === e.id;
+  var badge = undone ? '<span class="jr-badge">Đã hoàn tác</span>'
+    : (!e.undoable && e.group !== 'Hoàn tác'
+      ? '<span class="jr-badge">Không hoàn tác được</span>' : '');
+  var detail = '';
+  if (open) {
+    var lines = text(e.details) ? e.details.split('\n') : [];
+    detail = '<div class="jr-detail">' +
+      lines.map(function (l) {
+        return '<div class="jr-line">' + esc(l) + '</div>';
+      }).join('') +
+      (undone
+        ? '<div class="jr-line jr-reason">Đã hoàn tác bởi ' + esc(e.undoneBy) +
+          (e.undoneAt ? ' · ' + esc(e.undoneAt) : '') + '</div>'
+        : (!e.undoable && e.undoReason
+          ? '<div class="jr-line jr-reason">' + esc(e.undoReason) + '</div>' : '')) +
+      '</div>';
+  }
+  var main = '<button type="button" class="jr-row" ' +
+    'onclick="toggleJournalDetail(\'' + esc(e.id) + '\')">' +
+    '<span class="stt">' + idx + '</span><span class="jr-main">' +
+    '<span class="jr-title">' + esc(e.summary || e.action) + badge + '</span>' +
+    '<span class="jr-meta" style="display:block">' +
+    esc([e.time, e.actor, e.group].filter(Boolean).join(' · ')) +
+    '</span></span></button>' + detail;
+  if (!canSwipe) return '<div class="jr-swipe">' + main + '</div>';
+  return '<div class="jr-swipe" data-jr-swipe="' + esc(e.id) + '" ' +
+    'onpointerdown="jrSwipeDown(event,\'' + esc(e.id) + '\')">' +
+    '<button type="button" class="jr-action" id="jrAction_' + esc(e.id) + '" ' +
+    (state.journalBusy[e.id] ? 'disabled' : '') +
+    'onclick="confirmUndoJournal(\'' + esc(e.id) + '\')">' +
+    (state.journalBusy[e.id] ? 'Đang hoàn tác…' : 'Hoàn tác') + '</button>' +
+    '<div class="jr-row-wrap">' + main + '</div></div>';
+}
+function renderJournalList() {
+  var el = $('journalList'); if (!el) return;
+  document.body.classList.toggle('has-inline-pager', true);
+  if (state.journalLoading && !state.journalLoaded) {
+    el.innerHTML = '<div class="empty">Đang tải nhật ký…</div>';
+    return;
+  }
+  if (state.journalError && !state.journalLoaded) {
+    el.innerHTML = '<div class="empty">Không tải được nhật ký.<br><br>' +
+      '<button class="btn" onclick="loadJournal(true)">Thử lại</button></div>';
+    return;
+  }
+  var list = journalVisible();
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">' +
+      (state.journal.length
+        ? 'Không có mục nhật ký nào khớp'
+        : 'Chưa có nhật ký. Thay đổi từ nay sẽ được ghi tại đây.') + '</div>';
+    toTopPagerCheck();
+    return;
+  }
+  var pages = Math.max(1, Math.ceil(list.length / state.perPage));
+  if (state.journalPage > pages) state.journalPage = pages;
+  var start = (state.journalPage - 1) * state.perPage;
+  var pager = function (pos) {
+    return pagerHtmlFor(list.length, pos, state.journalPage, 'goJournalPage');
+  };
+  el.innerHTML = (state.journalPage > 1 ? pager('top') : '') +
+    '<div class="card jr-card">' +
+    list.slice(start, start + state.perPage).map(function (e, i) {
+      return journalRowHtml(e, start + i + 1);
+    }).join('') + '</div>' + pager('bottom');
+  toTopPagerCheck();
+}
+function toggleJournalDetail(id) {
+  if (jrSwipeSuppressAt && Date.now() - jrSwipeSuppressAt < 400) return;
+  state.journalOpenId = state.journalOpenId === id ? null : id;
+  renderJournalList();
+}
+/* Vuốt trái thẻ nhật ký: chỉ Hoàn tác, một thẻ mở tại một thời điểm */
+var JR_SWIPE_W = 118;
+var jrSwipeOpenId = null, jrSwipeDrag = null, jrSwipeSuppressAt = 0;
+function jrSwipeRowEl(id) {
+  return document.querySelector('[data-jr-swipe="' + id + '"] .jr-row-wrap');
+}
+function jrSwipeSet(id, x, animate) {
+  var row = jrSwipeRowEl(id); if (!row) return;
+  row.style.transition = animate ? 'transform .28s ease' : 'none';
+  row.style.transform = 'translateX(' + x + 'px)';
+  var wrap = row.parentNode;
+  if (wrap) wrap.classList.toggle('open', x <= -JR_SWIPE_W + 1);
+}
+function closeJrSwipe(exceptId) {
+  if (jrSwipeOpenId && jrSwipeOpenId !== exceptId) jrSwipeSet(jrSwipeOpenId, 0, true);
+  if (jrSwipeOpenId !== exceptId) jrSwipeOpenId = null;
+}
+function jrSwipeDown(e, id) {
+  if (e.button != null && e.button !== 0) return;
+  if (e.target.closest && e.target.closest('.jr-action')) return;
+  closeJrSwipe(id);
+  if (typeof edgeSwipe !== 'undefined') edgeSwipe = null;
+  jrSwipeDrag = { id: id, x: e.clientX, y: e.clientY,
+    base: jrSwipeOpenId === id ? -JR_SWIPE_W : 0,
+    axis: null, moved: false, wasOpen: jrSwipeOpenId === id };
+}
+document.addEventListener('pointermove', function (e) {
+  var d = jrSwipeDrag; if (!d) return;
+  var dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.axis) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+    d.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+    if (d.axis === 'y') { closeJrSwipe(); jrSwipeDrag = null; return; }
+    var wrap = document.querySelector('[data-jr-swipe="' + d.id + '"]');
+    if (wrap) wrap.classList.add('dragging');
+  }
+  if (d.axis !== 'x') return;
+  e.preventDefault();
+  if (typeof edgeSwipe !== 'undefined') edgeSwipe = null;
+  if (Math.abs(dx) > 8) d.moved = true;
+  var x = Math.max(-JR_SWIPE_W, Math.min(0, d.base + dx));
+  d.cur = x;
+  jrSwipeSet(d.id, x, false);
+}, { passive: false });
+function jrSwipeEnd() {
+  var d = jrSwipeDrag; if (!d) return;
+  jrSwipeDrag = null;
+  var wrap = document.querySelector('[data-jr-swipe="' + d.id + '"]');
+  if (wrap) wrap.classList.remove('dragging');
+  if (d.axis === 'x') {
+    var open = (d.cur != null ? d.cur : d.base) < -JR_SWIPE_W / 2;
+    jrSwipeSet(d.id, open ? -JR_SWIPE_W : 0, true);
+    jrSwipeOpenId = open ? d.id : null;
+    if (d.moved) jrSwipeSuppressAt = Date.now();
+  } else if (d.wasOpen && !d.moved) {
+    jrSwipeSet(d.id, 0, true);
+    jrSwipeOpenId = null;
+    jrSwipeSuppressAt = Date.now();
+  }
+}
+document.addEventListener('pointerup', jrSwipeEnd, { passive: true });
+document.addEventListener('pointercancel', jrSwipeEnd, { passive: true });
+window.addEventListener('scroll', function () {
+  if (jrSwipeOpenId && !jrSwipeDrag) closeJrSwipe();
+}, { passive: true });
+function journalEntryById(id) {
+  for (var i = 0; i < state.journal.length; i++)
+    if (state.journal[i].id === id) return state.journal[i];
+  return null;
+}
+function confirmUndoJournal(id) {
+  var e = journalEntryById(id); if (!e || state.journalBusy[id]) return;
+  closeJournalConfirm();
+  var wrap = document.createElement('div');
+  wrap.className = 'sos-confirm'; wrap.id = 'journalConfirm';
+  wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true">' +
+    '<div class="sos-confirm-title">Hoàn tác thao tác này?</div>' +
+    '<div class="sos-confirm-sub">' + esc(e.summary) + '<br>' +
+    esc(e.time) + ' · ' + esc(e.actor) + '</div>' +
+    '<div class="warn" id="journalWarn"></div>' +
+    '<div class="sos-confirm-btns">' +
+    '<button type="button" class="sos-confirm-no" onclick="closeJournalConfirm()">Huỷ</button>' +
+    '<button type="button" class="sos-confirm-yes" ' +
+    'onclick="undoJournalYes(this,\'' + esc(e.id) + '\')">Hoàn tác</button></div></div>';
+  wrap.addEventListener('click', function (ev) {
+    if (ev.target === wrap) closeJournalConfirm();
+  });
+  document.body.appendChild(wrap);
+}
+function closeJournalConfirm() {
+  var el = $('journalConfirm');
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+function undoJournalYes(btn, id) {
+  if (state.journalBusy[id]) return;
+  if (!auth || !auth.token) {
+    $('journalWarn').textContent =
+      'Cần đăng nhập tài khoản để hoàn tác. Vào Cài đặt → Tài khoản.';
+    return;
+  }
+  state.journalBusy[id] = true;
+  btn.disabled = true; btn.textContent = 'Đang hoàn tác…';
+  var no = btn.parentNode.querySelector('.sos-confirm-no');
+  if (no) no.disabled = true;
+  run('undoJournal', [auth.token, id], function (res) {
+    delete state.journalBusy[id];
+    closeJrSwipe();
+    closeJournalConfirm();
+    toast(res.message || 'Đã hoàn tác.');
+    refreshData(function () { loadJournal(true); });
+  }, function (e) {
+    delete state.journalBusy[id];
+    btn.disabled = false; btn.textContent = 'Hoàn tác';
+    if (no) no.disabled = false;
+    $('journalWarn').textContent = e.message || 'Không hoàn tác được.';
+    renderJournalList();
+  });
+}
+
 applyTheme();
 renderNav();
-header('Tìm kiếm');
+header('Quản lý');
 load();
 </script>
 </body>
