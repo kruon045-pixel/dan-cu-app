@@ -1945,10 +1945,11 @@ body.dark .lock-badge{color:#FBBF24}
   .jr2-swipe .jr-action{border-radius:0 20px 20px 0}
   .jr-overlay{position:fixed;inset:0;z-index:80;background:rgba(20,22,28,.48);
     display:flex;align-items:center;justify-content:center;padding:16px;
-    opacity:0;transition:opacity .28s ease}
+    opacity:0;transition:opacity .28s ease;overscroll-behavior:contain}
   .jr-overlay.show{opacity:1}
   .jr-sheet{width:100%;height:100%;max-width:820px;overflow-y:auto;
-    -webkit-overflow-scrolling:touch;background:#FFFFFF;color:#171C24;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    touch-action:pan-y;background:#FFFFFF;color:#171C24;
     border-radius:28px;padding:20px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.28);
     transform:translateY(10px) scale(.99);transition:transform .28s ease}
   .jr-overlay.show .jr-sheet{transform:none}
@@ -2064,7 +2065,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '249-the-nhat-ky-bo-ngay-gio';
+var VERSION = '250-bang-noi-khoa-cuon-dich-ten-noi-bo';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -9005,6 +9006,40 @@ function journalRowHtml(e, idx) {
 }
 /* v247 — thẻ Nhật ký: Chỉnh sửa/Tính năng + thao tác cụ thể + đối tượng
    và thông tin cơ bản như thẻ nhân khẩu; nhấn thẻ mở bảng nổi căn giữa. */
+function jrHumanize(t) {
+  var out = text(t);
+  out = out.replace(/Cài đặt ApprovalModes đã thay đổi\.?/g,
+      'Cách phê duyệt phiếu đã thay đổi.')
+    .replace(/Cài đặt FieldSettings đã thay đổi\.?/g,
+      'Cài đặt trường thông tin đã thay đổi.')
+    .replace(/Cài đặt WarningLevels đã thay đổi\.?/g,
+      'Cấp cảnh báo đã thay đổi.')
+    .replace(/Cài đặt WarningFields đã thay đổi\.?/g,
+      'Trường cảnh báo đã thay đổi.')
+    .replace(/Cài đặt [A-Za-z][A-Za-z0-9_]* đã thay đổi\.?/g,
+      'Cài đặt đã thay đổi.')
+    .replace(/\bApprovalModes\b/g, 'Cách phê duyệt phiếu')
+    .replace(/\bFieldSettings\b/g, 'Cài đặt trường thông tin')
+    .replace(/\bWarningLevels\b/g, 'Cấp cảnh báo')
+    .replace(/\bWarningFields\b/g, 'Trường cảnh báo');
+  var feat = { residentAdd: 'Thêm người', residentEdit: 'Sửa người',
+    householdCreate: 'Tạo hộ gia đình',
+    householdEdit: 'Sửa hộ / đổi chủ hộ',
+    householdMember: 'Thêm / chuyển / rời nhân khẩu',
+    vneid: 'VNeID', sos: 'SOS Đã cài',
+    import: 'Nhập dữ liệu Excel/CSV',
+    verify: 'Xác minh người chờ xác minh',
+    cleaning: 'Làm sạch dữ liệu',
+    pending: 'Chờ duyệt', immediate: 'Ghi ngay',
+    off: 'Tắt', yellow: 'Vàng', red: 'Đỏ',
+    canVerify: 'Quyền xác minh nhập liệu',
+    canEditHousehold: 'Quyền sửa hộ gia đình',
+    displayName: 'Tên tài khoản', username: 'Tên đăng nhập' };
+  Object.keys(feat).forEach(function (k) {
+    out = out.replace(new RegExp('\\b' + k + '\\b', 'g'), feat[k]);
+  });
+  return out;
+}
 function jrSpecific(raw, group) {
   var a = text(raw).replace(/^SOS · /, 'SOS ').replace(/^VNeID · /, 'VNeID ');
   var map = { 'Sửa người': 'Sửa thông tin', 'Thêm người': 'Thêm nhân khẩu',
@@ -9108,6 +9143,7 @@ function jrNormalize(kind, d) {
     if (summary && summary !== target && summary !== specific)
       lines.push({ t: summary });
   }
+  summary = jrHumanize(summary); details = jrHumanize(details);
   var st = jrStatus(kind, d);
   return { kind: kind, id: d.id, data: d, cat: cat, specific: specific,
     target: displayTarget, actor: actor, time: d.time,
@@ -9157,17 +9193,81 @@ function jrChangeLines(m) {
   var raw = text(m.details).split('\n').filter(function (l) {
     return text(l); });
   if (!raw.length && m.summary) raw = [m.summary];
-  return raw.map(function (l) {
-    var mm = l.match(/^([^:→]{2,60}):\s*(.+?)\s*→\s*(.+)$/);
-    if (mm) return { label: mm[1], oldV: mm[2], newV: mm[3] };
+  var target = text(m.target);
+  var out = [];
+  raw.forEach(function (l0) {
+    var l = text(l0), mm;
+    if (/^SOS · Đánh dấu Đã cài( cho .+)?\.?$/.test(l) ||
+        /^SOS Đã cài( cho .+)?\.?$/.test(l))
+      l = 'SOS: Chưa cài → Đã cài';
+    else if (/^SOS · Bỏ Đã cài( cho .+)?\.?$/.test(l) ||
+        /^SOS Chưa cài( cho .+)?\.?$/.test(l))
+      l = 'SOS: Đã cài → Chưa cài';
+    else if ((mm = l.match(/^VNeID · Tích (.+?)(?: cho .+)?\.?$/)))
+      l = 'VNeID · ' + mm[1] + ': Chưa tích → Đã tích';
+    else if ((mm = l.match(/^VNeID · Bỏ tích (.+?)(?: cho .+)?\.?$/)))
+      l = 'VNeID · ' + mm[1] + ': Đã tích → Chưa tích';
+    else if (/^Xác minh đúng, đưa .+ vào dữ liệu chính\.?$/.test(l))
+      l = 'Trạng thái: Cần xác minh → Dữ liệu chính';
+    else if ((mm = l.match(/^Chuyển nhân khẩu .+ sang hộ ([^ (]+)(?: \((.+)\))?\.?$/)))
+      l = 'Hộ gia đình: → Hộ ' + mm[1] + (mm[2] ? ' (' + mm[2] + ')' : '');
+    else if (/^Rời hộ .+ — chưa thuộc hộ\.?$/.test(l))
+      l = 'Hộ gia đình: → Chưa thuộc hộ';
+    else if ((mm = l.match(/^Thêm tài khoản: \S+ \((.+)\)$/)))
+      l = 'Vai trò: ' + mm[1];
+    else if ((mm = l.match(/^Quyền \S+: (.+)$/)))
+      l = 'Quyền: ' + mm[1];
+    /* Dòng chỉ lặp lại đối tượng/thao tác đã có ở đầu bảng + hộp
+       đối tượng thì bỏ hẳn. */
+    if (/^(Thêm người|Xoá người|Thêm nhân khẩu|Xoá nhân khẩu|Tạo hộ|Xoá hộ|Xoá tài khoản):/.test(l) &&
+        l.indexOf('→') === -1) return;
+    if (/^(Thêm người mới|Cập nhật thông tin) /.test(l)) return;
+    if (target && (l === target || l === m.specific + ': ' + target ||
+        l === m.specific + ' ' + target + '.')) return;
+    /* Bỏ tiền tố tên đối tượng / hộ / nhóm đã rõ ở đầu bảng. */
+    if (target && l.indexOf(target + ' · ') === 0)
+      l = l.slice(target.length + 3);
+    l = l.replace(/^Hộ \S+ · /, '')
+      .replace(/^Cách phê duyệt phiếu · /, '')
+      .replace(/^Trường /, '');
+    mm = l.match(/^([^:→]{2,60}):\s*(.+?)\s*→\s*(.+)$/);
+    if (mm) { out.push({ label: mm[1], oldV: mm[2], newV: mm[3] }); return; }
     mm = l.match(/^(.+?)\s*→\s*(.+)$/);
-    if (mm && mm[1].length < 80) return { label: '', oldV: mm[1], newV: mm[2] };
-    return { label: '', plain: l };
+    if (mm && mm[1].length < 80) {
+      out.push({ label: '', oldV: mm[1], newV: mm[2] }); return;
+    }
+    out.push({ label: '', plain: l });
   });
+  return out;
+}
+var jrSavedScrollY = null;
+function jrLockScroll() {
+  if (jrSavedScrollY !== null) return;
+  jrSavedScrollY = window.scrollY || window.pageYOffset || 0;
+  document.documentElement.style.overflow = 'hidden';
+  document.body.style.overflow = 'hidden';
+  document.body.style.position = 'fixed';
+  document.body.style.top = (-jrSavedScrollY) + 'px';
+  document.body.style.left = '0';
+  document.body.style.right = '0';
+  document.body.style.width = '100%';
+}
+function jrUnlockScroll() {
+  if (jrSavedScrollY === null) return;
+  var y = jrSavedScrollY; jrSavedScrollY = null;
+  document.documentElement.style.overflow = '';
+  document.body.style.overflow = '';
+  document.body.style.position = '';
+  document.body.style.top = '';
+  document.body.style.left = '';
+  document.body.style.right = '';
+  document.body.style.width = '';
+  window.scrollTo(0, y);
 }
 function closeJrDetail() {
-  var ov = $('jrOverlay'); if (!ov) return;
+  var ov = $('jrOverlay'); if (!ov) { jrUnlockScroll(); return; }
   ov.classList.remove('show');
+  jrUnlockScroll();
   setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 290);
 }
 function openJrDetail(kind, id) {
@@ -9271,6 +9371,25 @@ function openJrDetail(kind, id) {
     notes + actions + '</div>';
   ov.addEventListener('click', function (e) {
     if (e.target === ov) closeJrDetail(); });
+  var sheetEl = ov.querySelector('.jr-sheet');
+  var jrTouchY = null;
+  ov.addEventListener('touchstart', function (e) {
+    jrTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+  }, { passive: true });
+  ov.addEventListener('touchmove', function (e) {
+    var inSheet = sheetEl && e.target && sheetEl.contains(e.target);
+    if (!inSheet) { e.preventDefault(); return; }
+    var y = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+    if (y === null || jrTouchY === null) return;
+    var dy = y - jrTouchY;
+    var canScroll = sheetEl.scrollHeight > sheetEl.clientHeight + 1;
+    var atTop = sheetEl.scrollTop <= 0;
+    var atBottom = sheetEl.scrollTop + sheetEl.clientHeight >=
+      sheetEl.scrollHeight - 1;
+    if (!canScroll || (atTop && dy > 0) || (atBottom && dy < 0))
+      e.preventDefault();
+  }, { passive: false });
+  jrLockScroll();
   document.body.appendChild(ov);
   requestAnimationFrame(function () {
     requestAnimationFrame(function () { ov.classList.add('show'); }); });
