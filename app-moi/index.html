@@ -2491,6 +2491,47 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', app
 var API_URL = 'https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec';
 var jsonpSeq = 0;
 function run(fn, args, ok, fail) {
+  /* Payload lớn (ảnh base64/nhập file): JSONP GET bị đóng kết nối
+     khi URL quá ~16.000 ký tự nên gửi POST body JSON thay thế. */
+  var payload = JSON.stringify(args || []);
+  if (payload.length > 6000 && window.fetch) {
+    var donePost = false;
+    var timerPost = setTimeout(function () {
+      if (donePost) return; donePost = true;
+      var e = new Error('Kết nối quá lâu, thử lại.');
+      if (fail) fail(e); else toast(e.message);
+    }, 90000);
+    fetch(API_URL, { method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ api: fn, args: args || [] }) })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        if (donePost) return; donePost = true; clearTimeout(timerPost);
+        var data;
+        try { data = JSON.parse(t); } catch (e2) { data = null; }
+        if (!data) {
+          var e = new Error('Không kết nối được, thử lại.');
+          if (fail) fail(e); else toast(e.message);
+          return;
+        }
+        if (data.error) {
+          var e3 = new Error(data.error);
+          if (fn !== 'login' && fn !== 'setupAdmin' && fn !== 'authStatus' &&
+              auth && auth.token &&
+              /phiên đăng nhập đã hết hạn/i.test(e3.message || '')) {
+            expireSession('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
+            return;
+          }
+          if (fail) fail(e3); else toast(e3.message);
+        } else ok(data);
+      })
+      .catch(function () {
+        if (donePost) return; donePost = true; clearTimeout(timerPost);
+        var e = new Error('Không kết nối được, thử lại.');
+        if (fail) fail(e); else toast(e.message);
+      });
+    return;
+  }
   var cb = 'dcCb' + (++jsonpSeq) + '_' + Date.now();
   var script = document.createElement('script');
   var done = false;
@@ -4853,12 +4894,22 @@ function pickPhoto(input) {
   if (!file) return;
   var img = new Image();
   img.onload = function () {
-    var W = 270, H = 360, scale = Math.max(W / img.width, H / img.height);
-    var canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
-    var ctx = canvas.getContext('2d');
-    ctx.drawImage(img, (W - img.width * scale) / 2, (H - img.height * scale) / 2,
-      img.width * scale, img.height * scale);
-    state.formPhoto = canvas.toDataURL('image/jpeg', 0.72);
+    /* Nén thích ứng: ảnh lưu base64 trong ô Sheet (giới hạn 50.000
+       ký tự) nên hạ cỡ/chất lượng dần tới khi vừa 42.000 ký tự. */
+    var steps = [[270, 360, 0.72], [240, 320, 0.65], [210, 280, 0.6],
+      [180, 240, 0.55], [150, 200, 0.5]];
+    var dataUrl = '';
+    for (var i = 0; i < steps.length; i++) {
+      var W = steps[i][0], H = steps[i][1];
+      var scale = Math.max(W / img.width, H / img.height);
+      var canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+      var ctx = canvas.getContext('2d');
+      ctx.drawImage(img, (W - img.width * scale) / 2, (H - img.height * scale) / 2,
+        img.width * scale, img.height * scale);
+      dataUrl = canvas.toDataURL('image/jpeg', steps[i][2]);
+      if (dataUrl.length <= 42000) break;
+    }
+    state.formPhoto = dataUrl;
     URL.revokeObjectURL(img.src);
     var box = $('photoBox'); if (box) box.innerHTML = photoHtml(state.formPhoto, 'form-photo-big');
     var del = $('photoDel'); if (del) del.style.display = '';
