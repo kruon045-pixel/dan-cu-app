@@ -1016,7 +1016,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '192-qr-cccd-7-truong';
+var VERSION = '193-nhap-chuan-hoa-qr-cccd';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3452,7 +3452,7 @@ function mapImportHeader(h) {
     var defs = {
       hoTen:['Họ và tên','Họ tên','HoTen','Tên'], tenKhac:['Tên khác','TenKhac'],
       cccd:['Số căn cước','Căn cước','CCCD','Số CCCD','Số định danh','Định danh cá nhân','CMND','Số CMND'], ngaySinhText:['Ngày sinh','NgaySinh','Ngày tháng năm sinh','Sinh ngày','DOB'],
-      gioiTinh:['Giới tính','GioiTinh'], danToc:['Dân tộc','DanToc'], tonGiao:['Tôn giáo','TonGiao'],
+      gioiTinh:['Giới tính','GioiTinh','Phái','Sex','Gender'], danToc:['Dân tộc','DanToc'], tonGiao:['Tôn giáo','TonGiao'],
       ngheNghiep:['Nghề nghiệp','NgheNghiep'], noiLamViec:['Nơi làm việc','NoiLamViec'],
       soDienThoai:['Số điện thoại','Điện thoại','SoDienThoai','SĐT','SDT','Di động'],
       soHoKhau:['Số hộ khẩu','SoHoKhau'], tenChuHo:['Tên chủ hộ','Chủ hộ','TenChuHo','Hộ gia đình'], mqhChuHo:['Quan hệ với chủ hộ','MQHChuHo'],
@@ -3574,6 +3574,7 @@ function importDateParts(v) {
     var dt = new Date(Math.round((Number(s) - 25569) * 86400000));
     return { d: dt.getUTCDate(), m: dt.getUTCMonth() + 1, y: dt.getUTCFullYear() };
   }
+  if (/^\d{8}$/.test(s)) return { d: Number(s.slice(0,2)), m: Number(s.slice(2,4)), y: Number(s.slice(4)) };
   var m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/.exec(s) ||
           /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
   if (!m) return false;
@@ -3659,8 +3660,22 @@ function buildImportDraft(fileName, rows, mappingOverride) {
       } else if (key === 'sosDaCai') p.sosDaCai = /^(true|1|x|có|co)$/i.test(value);
       else p[key] = value;
     });
+    Object.keys(p).forEach(function (k) {
+      if (typeof p[k] === 'string') p[k] = p[k].replace(/\s+/g, ' ').trim();
+    });
+    ADDR_TYPES.forEach(function (t) {
+      Object.keys(p.diaChi[t[0]]).forEach(function (k) {
+        p.diaChi[t[0]][k] = text(p.diaChi[t[0]][k]).replace(/\s+/g, ' ');
+      });
+    });
+    if (text(p.gioiTinh)) {
+      var g = noAccent(text(p.gioiTinh)).toLowerCase();
+      if (['nam','n','male','m'].indexOf(g) >= 0) p.gioiTinh = 'Nam';
+      else if (['nu','female','f'].indexOf(g) >= 0) p.gioiTinh = 'Nữ';
+      else if (g === 'khac') p.gioiTinh = 'Khác';
+    }
     if (!text(p.hoTen)) problems.push('Thiếu Họ và tên');
-    p.cccd = text(p.cccd).replace(/\.0$/, '');
+    p.cccd = text(p.cccd).replace(/\.0$/, '').replace(/[\s.]/g, '');
     if (p.cccd && /^\d{1,12}$/.test(p.cccd)) p.cccd = p.cccd.padStart(12, '0');
     if (p.cccd && !/^\d{12}$/.test(p.cccd)) problems.push('Số căn cước không đúng 12 số');
     var date = importDateParts(p.ngaySinhText);
