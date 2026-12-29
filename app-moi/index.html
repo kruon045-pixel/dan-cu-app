@@ -1936,7 +1936,7 @@ body.dark .search-mag{background:#000000;color:#F2F2F7;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '243-thanh-tim-kiem-gom-kinh-lup';
+var VERSION = '244-them-ctv-4-truong-ten-tai-khoan';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6970,10 +6970,13 @@ function settingsListHtml() {
       '<span class="chev">›</span></button>';
   }).join('') + '</div>';
 }
+function acctDisplayName(a) {
+  return (a && (a.displayName || a.username)) || '';
+}
 function myAccountChipHtml() {
   if (!auth || !auth.account) return '';
   var a = auth.account;
-  var name = a.username || '';
+  var name = acctDisplayName(a);
   var parts = String(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   var initials = parts.length >= 2
     ? (parts[0].charAt(0) + parts[parts.length - 1].charAt(0))
@@ -7315,7 +7318,7 @@ function renderAccountPage(mineOnly) {
       html += '<div class="empty">Chỉ admin cài được mục này.</div>';
     } else if (mineOnly) {
     html += '<div class="card group-card"><div class="acct-row"><div class="grow"><b>' +
-      esc(a.username) + '</b></div>' +
+      esc(acctDisplayName(a)) + '</b></div>' +
       '<button class="btn btn-light" id="acctLogout" onclick="doLogout(this)">Đăng xuất</button></div></div>' +
       (state.passFormOpen
         ? '<h2 class="group">Đổi mật khẩu</h2><div class="card form-card acct-form">' +
@@ -7336,10 +7339,11 @@ function renderAccountPage(mineOnly) {
           : '<div class="note-row">Đang tải…</div>') + '</div>' +
         (state.acctAddOpen
           ? '<div class="card form-card acct-form" style="margin-top:10px">' +
+            '<label class="field"><span>Tên tài khoản</span><input id="newDisplayName" autocomplete="off"></label>' +
             '<label class="field"><span>Tên đăng nhập</span><input id="newUser" autocomplete="off"></label>' +
             '<label class="field"><span>Mật khẩu</span><input id="newPass" type="password" autocomplete="new-password"></label>' +
-            '<label class="check-row"><input type="checkbox" id="newCanVerify"><span class="grow">Quyền xác minh nhập liệu</span></label>' +
-            '<label class="check-row"><input type="checkbox" id="newCanHousehold"><span class="grow">Quyền sửa hộ gia đình</span></label></div>' +
+            '<label class="field"><span>Nhập lại mật khẩu</span><input id="newPassAgain" type="password" autocomplete="new-password"></label>' +
+            '<div class="warn" id="acctAddWarn"></div></div>' +
             '<div class="tk-actions"><button class="btn btn-light" onclick="state.acctAddOpen=false;renderAccountPage()">Huỷ</button>' +
             '<button class="btn" id="acctCreate" onclick="doCreateAccount()">Thêm cộng tác viên</button></div>'
           : '<div class="actions"><button class="btn btn-light" id="acctAddOpen" ' +
@@ -7374,7 +7378,7 @@ function permMatrixHtml(list) {
     ['Chức năng', 'verify', 'Xác minh nhập liệu', 'canVerify']];
   var html = '<div class="perm-matrix-wrap"><table class="perm-matrix"><thead><tr>' +
     '<th class="perm-name"></th>' + ctv.map(function (a) {
-      return '<th>' + esc(a.username) + '</th>';
+      return '<th>' + esc(acctDisplayName(a)) + '</th>';
     }).join('') + '</tr></thead><tbody>';
   rows.forEach(function (r) {
     html += '<tr class="perm-group"><th>' + r[0] + '</th>' +
@@ -7396,7 +7400,7 @@ function accountListHtml(list) {
     return '<button class="ios-row" onclick="openAcctEdit(\'' +
       esc(a.username) + '\')">' +
       '<span style="flex:1;min-width:0;text-align:left">' +
-      '<span class="row-title" style="display:block">' + esc(a.username) + '</span>' +
+      '<span class="row-title" style="display:block">' + esc(acctDisplayName(a)) + '</span>' +
       '<span class="row-sub" style="display:block">Địa bàn: ' +
       ((a.areas && a.areas.length) ? esc(a.areas.join(', ')) : 'chưa gán') +
       '</span></span><span class="chev">›</span></button>';
@@ -7468,7 +7472,7 @@ function acctAreaRowsHtml() {
 function renderAcctEditPage() {
   var username = state.acctEditUser;
   var a = acctOf(username);
-  header(username || 'Cộng tác viên', 'closeAcctEdit()');
+  header(acctDisplayName(a) || username || 'Cộng tác viên', 'closeAcctEdit()');
   if (!isAdminUser() || !a) {
     $('main').innerHTML = '<div class="empty">' +
       (!isAdminUser() ? 'Chỉ admin cài được mục này.'
@@ -7643,21 +7647,39 @@ function doSetupAdmin() {
   });
 }
 function doCreateAccount() {
-  if (($('newPass') ? $('newPass').value : '').length < 8) {
-    $('acctWarn').textContent = 'Mật khẩu tối thiểu 8 ký tự.';
-    return;
+  var warn = $('acctAddWarn') || $('acctWarn');
+  var fail = function (msg, id) {
+    if (warn) warn.textContent = msg;
+    if (id && $(id)) $(id).focus();
+  };
+  var displayName = $('newDisplayName') ? $('newDisplayName').value.trim() : '';
+  var username = $('newUser') ? $('newUser').value.trim() : '';
+  var pass = $('newPass') ? $('newPass').value : '';
+  var passAgain = $('newPassAgain') ? $('newPassAgain').value : '';
+  if (!displayName) { fail('Nhập tên tài khoản.', 'newDisplayName'); return; }
+  if (!username) { fail('Nhập tên đăng nhập.', 'newUser'); return; }
+  if (accountDraft && accountDraft.some(function (a) {
+        return a.username === username.toLowerCase(); })) {
+    fail('Tên đăng nhập đã có. Chọn tên đăng nhập khác.', 'newUser'); return;
   }
+  if (pass.length < 8) { fail('Mật khẩu tối thiểu 8 ký tự.', 'newPass'); return; }
+  if (passAgain !== pass) {
+    fail('Hai lần nhập mật khẩu chưa khớp.', 'newPassAgain'); return;
+  }
+  if (warn) warn.textContent = '';
   var b = acctBusy('acctCreate', 'Đang thêm…');
-  run('createAccount', [auth.token, $('newUser').value, $('newPass').value,
-    $('newCanVerify').checked,
-    !!($('newCanHousehold') && $('newCanHousehold').checked)], function (res) {
-    accountDraft = res.accounts || [];
-    state.acctAddOpen = false;
-    renderAccountPage(); toast(res.message || 'Đã thêm cộng tác viên.');
-  }, function (e) {
-    if (b) { b.disabled = false; b.textContent = 'Thêm cộng tác viên'; }
-    $('acctWarn').textContent = e.message || 'Không thêm được.';
-  });
+  var cancel = b && b.parentNode ? b.parentNode.querySelector('.btn-light') : null;
+  if (cancel) cancel.disabled = true;
+  run('createAccount', [auth.token, displayName, username, pass, passAgain],
+    function (res) {
+      accountDraft = res.accounts || [];
+      state.acctAddOpen = false;
+      renderAccountPage(); toast(res.message || 'Đã thêm cộng tác viên.');
+    }, function (e) {
+      if (b) { b.disabled = false; b.textContent = 'Thêm cộng tác viên'; }
+      if (cancel) cancel.disabled = false;
+      fail(e.message || 'Không thêm được.');
+    });
 }
 function doSetPermission(el, username, kind) {
   var cur = acctOf(username) || {};
@@ -8614,11 +8636,11 @@ function journalTimeline() {
   var items = [];
   state.tickets.forEach(function (t) {
     items.push({ kind: 'tickets', time: t.time, data: t,
-      search: [t.id, t.label, t.target, t.actor, t.area, t.status, t.details].join(' ') });
+      search: [t.id, t.label, t.target, t.actor, t.actorName, t.area, t.status, t.details].join(' ') });
   });
   state.journal.forEach(function (e) {
     items.push({ kind: 'journal', time: e.time, data: e,
-      search: [e.action, e.target, e.summary, e.details, e.actor, e.group, e.time].join(' ') });
+      search: [e.action, e.target, e.summary, e.details, e.actor, e.actorName, e.group, e.time].join(' ') });
   });
   state.notifications.forEach(function (n) {
     items.push({ kind: 'notifications', time: n.time, data: n,
@@ -8727,7 +8749,7 @@ function ticketRowHtml(t) {
     esc(t.status) + '</span>' +
     '<span class="jr-when">' + esc(shortTime(t.time)) + '</span></div>' +
     (t.target ? '<span class="jr-target">' + esc(t.target) + '</span>' : '') +
-    jrWhoHtml(t.actor, [t.area, t.id].filter(Boolean).join(' · ')) +
+    jrWhoHtml(t.actorName || t.actor, [t.area, t.id].filter(Boolean).join(' · ')) +
     (open
       ? '<div class="jr-detail">' +
         text(t.details).split('\n').map(function (l) {
@@ -8735,7 +8757,7 @@ function ticketRowHtml(t) {
         (t.decidedBy ? '<div class="jr-line">' +
           (t.status === 'Từ chối' ? 'Từ chối' : t.status === 'Đã hoàn tác'
             ? 'Hoàn tác' : t.status === 'Đã huỷ' ? 'Huỷ' : 'Phê duyệt') +
-          ' bởi ' + esc(t.decidedBy) +
+          ' bởi ' + esc(t.decidedByName || t.decidedBy) +
           (t.decidedAt ? ' · ' + esc(shortTime(t.decidedAt)) : '') + '</div>' : '') +
         (t.reason ? '<div class="jr-line jr-reason">Lý do: ' +
           esc(t.reason) + '</div>' : '') +
@@ -8778,7 +8800,7 @@ function notifRowHtml(n) {
     '" style="margin-top:0">' + esc(n.title) + '</span>' +
     '<span class="jr-when">' + esc(shortTime(n.time)) + '</span></div>' +
     (n.body ? '<div class="jr-sub">' + esc(n.body) + '</div>' : '') +
-    (n.from || n.area ? jrWhoHtml(n.from, n.area) : '') + '</div>';
+    (n.from || n.area ? jrWhoHtml(n.fromName || n.from, n.area) : '') + '</div>';
 }
 function openNotification(id) {
   var n = state.notifications.filter(function (x) { return x.id === id; })[0];
@@ -8820,7 +8842,7 @@ function journalRowHtml(e, idx) {
         return '<div class="jr-line">' + esc(l) + '</div>';
       }).join('') +
       (undone
-        ? '<div class="jr-line jr-reason">Đã hoàn tác bởi ' + esc(e.undoneBy) +
+        ? '<div class="jr-line jr-reason">Đã hoàn tác bởi ' + esc(e.undoneByName || e.undoneBy) +
           (e.undoneAt ? ' · ' + esc(shortTime(e.undoneAt)) : '') + '</div>'
         : (!e.undoable && e.undoReason
           ? '<div class="jr-line jr-reason">' + esc(e.undoReason) + '</div>' : '')) +
@@ -8838,7 +8860,7 @@ function journalRowHtml(e, idx) {
     esc(e.action || e.group || 'Thao tác') + '</span>' + badge +
     '<span class="jr-when">' + esc(shortTime(e.time)) + '</span></span>' +
     (content ? '<span class="jr-target">' + esc(content) + '</span>' : '') +
-    jrWhoHtml(e.actor, e.group) +
+    jrWhoHtml(e.actorName || e.actor, e.group) +
     '</span></button>' + detail;
   if (!canSwipe) return '<div class="jr-swipe">' + main + '</div>';
   return '<div class="jr-swipe" data-jr-swipe="' + esc(e.id) + '" ' +
@@ -8979,7 +9001,7 @@ function confirmUndoJournal(id) {
   wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true">' +
     '<div class="sos-confirm-title">Hoàn tác thao tác này?</div>' +
     '<div class="sos-confirm-sub">' + esc(e.summary) + '<br>' +
-    esc(shortTime(e.time)) + ' · ' + esc(e.actor) + '</div>' +
+    esc(shortTime(e.time)) + ' · ' + esc(e.actorName || e.actor) + '</div>' +
     '<div class="warn" id="journalWarn"></div>' +
     '<div class="sos-confirm-btns">' +
     '<button type="button" class="sos-confirm-no" onclick="closeJournalConfirm()">Huỷ</button>' +
