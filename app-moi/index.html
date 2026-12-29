@@ -2354,6 +2354,33 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
      giữ nguyên màu/kích thước 24px, áp mọi badge góc thẻ */
   .warn-icon svg{transform:translateY(-1px)}
 
+  /* v255 rà độc lập — đồng bộ thành phần anh em + một nhịp chuyển động:
+     khung mờ Nhật ký bỏ viên trạng thái như thẻ admin trực tiếp, hai
+     thanh dưới sát mép trái như tên/meta thật, thêm 2px khoảng trống
+     dưới; SOS iPad cùng bề rộng nội dung 820 như mọi màn; bảng xác
+     nhận bo 28 + hiện cùng nhịp bảng chọn/bảng nổi; bảng phụ, chuyển
+     tab và bảng nổi Nhật ký cùng 280ms một đường cong */
+  .jr2-card.jr-skl{padding-bottom:14px}
+  .jr-skl .jr2-head-main .skl-line:last-child{height:20px!important}
+  @media (min-width:700px){.sos-wrap{max-width:820px}}
+  .sos-confirm{padding:16px;animation:pickerFade 280ms ease}
+  .sos-confirm-box{border-radius:28px;
+    animation:pickerIn 280ms cubic-bezier(.32,.72,.24,1)}
+  .picker.closing{animation:pickerFadeOut 220ms ease forwards;
+    pointer-events:none}
+  .picker.closing .picker-box{animation:pickerOut 220ms
+    cubic-bezier(.32,.72,.24,1) forwards}
+  @keyframes pickerFadeOut{to{opacity:0}}
+  @keyframes pickerOut{to{opacity:0;transform:translateY(8px) scale(.99)}}
+  .panel-card{animation-duration:280ms}
+  main.tab-enter-r{animation-duration:280ms}
+  main.tab-enter-l{animation-duration:280ms}
+  .jr-overlay{transition:opacity 280ms ease}
+  .jr-sheet{transition:transform 280ms cubic-bezier(.32,.72,.24,1)}
+  @media (prefers-reduced-motion:reduce){
+    .sos-confirm,.sos-confirm-box,.picker.closing,.picker.closing .picker-box{
+      animation:none}}
+
 </style>
 </head>
 <body>
@@ -2368,7 +2395,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '254-sos-thanh-tim-dau-danh-sach';
+var VERSION = '255-ra-dong-bo-hieu-ung';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4330,7 +4357,9 @@ function clearFilter() {
 }
 var pickerPick = null, pickerOptions = [], pickerCurrent = '';
 function openPicker(title, options, current, onPick, opts) {
-  closePicker();
+  var oldPicker = $('picker');
+  if (oldPicker) oldPicker.remove();
+  pickerPick = null;
   pickerOptions = options; pickerCurrent = current || ''; pickerPick = onPick;
   var wrap = document.createElement('div');
   wrap.className = 'picker'; wrap.id = 'picker';
@@ -4369,11 +4398,16 @@ function pickOption(value) {
 }
 function closePicker() {
   var el = $('picker');
-  if (el && el.parentNode) {
-    el.parentNode.removeChild(el);
-    document.body.style.overflow = '';
-  }
   pickerPick = null;
+  if (!el || !el.parentNode || el.classList.contains('closing')) return;
+  /* v255 — đóng bảng chọn mờ/trượt xuống cùng nhịp mở, không biến
+     mất đột ngột; mở bảng mới ngay thì bảng cũ gỡ tức thì ở openPicker */
+  el.classList.add('closing');
+  setTimeout(function () {
+    if (el.parentNode) el.parentNode.removeChild(el);
+    if (!document.querySelector('.picker:not(.closing)'))
+      document.body.style.overflow = '';
+  }, 230);
 }
 function openGenderFilter() {
   var counts = {};
@@ -9949,9 +9983,8 @@ function skeletonCardsHtml(n) {
     '<span class="skl-line" style="width:22px;height:16px"></span></span>' +
     '<span class="jr2-head-main">' + bar('46%', 22) + bar('62%', 20, 1) + '</span>' +
     '<span class="jr2-right">' +
-    '<span class="skl-line" style="display:block;width:86px;height:24px;border-radius:999px"></span>' +
     '<span class="skl-line" style="display:block;width:64px;height:20px"></span></span></span>' +
-    '<span style="display:block;margin:10px 0 0 48px">' + bar('72%', 23) +
+    '<span style="display:block;margin:10px 0 0">' + bar('72%', 23) +
     bar('88%', 22) + '</span></div>';
   var sep = '<div class="jr-day-sep" aria-hidden="true">' +
     '<span class="skl-line" style="width:110px;height:16px"></span></div>';
