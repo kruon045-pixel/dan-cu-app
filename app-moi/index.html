@@ -967,8 +967,16 @@ body.dark .addr-label{color:#AEAEB2}
     border:1px solid rgba(61,123,196,.40);background:rgba(61,123,196,.10);color:#2F639E;
     display:flex;align-items:center;justify-content:center;padding:0;z-index:2}
   body.dark .sos-test-icon{background:rgba(127,176,224,.18);color:#A9CCF2;border-color:rgba(127,176,224,.45)}
-  .sos-test-icon svg{width:20px;height:20px;display:block}
+  .sos-test-icon svg{width:21px;height:21px;display:block}
   .sos-test-icon:active{transform:scale(.94)}
+  .sos-test-icon.on{background:#2F639E;color:#fff;border-color:#2F639E;
+    box-shadow:0 6px 16px rgba(47,99,158,.30)}
+  body.dark .sos-test-icon.on{background:#7FB0E0;color:#0B1B2C;border-color:#7FB0E0}
+  .sos-test-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;padding-bottom:18px}
+  .sos-test-scroll h2.group{margin-top:14px}
+  .sos-test-scroll h2.group:first-child{margin-top:2px}
+  .sos-test-scroll .form-card{margin-bottom:0}
   .test-qr-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
     color:#6D6D72;font-size:14px;line-height:1.35;padding:18px;text-align:center}
   body.dark .test-qr-empty{color:#AEAEB2}
@@ -1016,7 +1024,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '193-nhap-chuan-hoa-qr-cccd';
+var VERSION = '194-test-trong-sos-icon-ong-nghiem';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1104,7 +1112,8 @@ var state = {
   tab: 'search', screen: null, residents: [], settings: {}, warningFields: [],
   query: '', vneidQuery: '', shown: 100, vneidShown: 100, page: 1, perPage: 100,
   detailId: null, formId: undefined, settingsSection: null, fieldKey: null,
-  sosId: null, sosOpen: true, sosShown: 100, sosQuery: '', sosTab: 'chua', sosSaving: {}, featureQuery: '', settingsQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
+  sosId: null, sosOpen: true, sosShown: 100, sosQuery: '', sosTab: 'chua', sosSaving: {},
+  sosTestMode: false, sosListScroll: 0, featureQuery: '', settingsQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
   listSort: JSON.parse(localStorage.getItem('dc-list-sort') || '{}'),
   listFilter: JSON.parse(localStorage.getItem('dc-list-filter') || '{}'),
   sort: localStorage.getItem('dc-sort') || 'nameAsc',
@@ -1370,7 +1379,7 @@ function render() {
   if (state.screen === 'form') return renderForm();
   if (state.screen === 'vneid') return renderVneid();
   if (state.screen === 'sos') return renderSos();
-  if (state.screen === 'sosTest') return renderSosTest();
+  if (state.screen === 'sosTest') { state.screen = 'sos'; state.sosTestMode = true; return renderSos(); }
   if (state.screen === 'sosWarnings') return renderSosWarnings();
   if (state.screen === 'settingsSection') return renderSettingsSection();
   if (state.screen === 'theme') return renderThemePage();
@@ -2300,6 +2309,17 @@ function sosPayload(p) {
   if (!d.address) missing.push('địa chỉ');
   return { data: d, text: qrCccdPayload(d, 'cccd7'), missing: missing };
 }
+function sosTestIconHtml() {
+  var on = !!state.sosTestMode;
+  return '<button type="button" class="sos-test-icon' + (on ? ' on' : '') +
+    '" aria-label="' + (on ? 'Đóng test mã, trở lại danh sách' : 'Test mã') +
+    '" title="' + (on ? 'Đóng test mã' : 'Test mã') + '" aria-pressed="' + on +
+    '" onclick="toggleSosTest()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M9.5 3h5"/><path d="M10.5 3v5.4L6 17.2A2.35 2.35 0 0 0 8.1 20.7h7.8A2.35 2.35 0 0 0 18 17.2L13.5 8.4V3"/>' +
+    '<path d="M7.8 14h8.4"/><circle cx="10.6" cy="17" r=".7" fill="currentColor" stroke="none"/>' +
+    '<circle cx="13.8" cy="16.2" r=".55" fill="currentColor" stroke="none"/></svg></button>';
+}
 function sosQrHtml(p) {
   var data = sosPayload(p);
   var head = data.text
@@ -2312,12 +2332,7 @@ function sosQrHtml(p) {
     (p.ngaySinh && p.thangSinh && p.namSinh)
       ? dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) : text(p.namSinh)]
     .filter(Boolean).join(' · ');
-  return '<button type="button" class="sos-test-icon" aria-label="Test mã" title="Test mã" ' +
-    'onclick="openSosTest()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
-    '<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/>' +
-    '</svg></button>' + head +
+  return sosTestIconHtml() + head +
     '<div class="sos-name' + cls + '">' + esc(dash(p.hoTen)) + '</div>' +
     (sub ? '<div class="sos-sub">' + esc(sub) + '</div>' : '') +
     (data.missing.length
@@ -2506,42 +2521,60 @@ function sosListHtml() {
     : '');
 }
 function renderSos() {
-  hideHeaderKeepBack("state.screen=null;render()");
+  var testMode = !!state.sosTestMode;
+  hideHeaderKeepBack(testMode ? 'closeSosTest()' : "state.screen=null;render()");
   if (!byId(state.sosId) || byId(state.sosId).canXacMinh) { var _m = mainResidents(); state.sosId = _m.length ? _m[0].id : null; }
   var p = byId(state.sosId);
   if (!p) { $('main').innerHTML = '<div class="empty">Không có người nào</div>'; return; }
-  $('main').innerHTML = '<div class="sos-wrap" id="sosWrap">' +
-    '<div class="float-search">' + backInSearchHtml("state.screen=null;render()") +
-    '<input class="search" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
-    esc(state.sosQuery) + '" oninput="state.sosQuery=this.value;state.sosShown=100;document.getElementById(\'sosList\').innerHTML=sosListHtml()">' +
-    sortFilterIcons('sos', filteringActive('sos')) + '</div>' + panelHtml() +
-    '<div class="card sos-qr-card" id="sosQrCard">' + sosQrHtml(p) + '</div>' +
-    sosWarnHtml() +
-    '<div id="sosTabs">' + sosTabsHtml() + '</div>' +
-    '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div></div>';
-  paintSosQr(p);
+  var topBar = testMode
+    ? '<div class="float-search">' + backInSearchHtml('closeSosTest()') +
+      '<span class="search" style="display:flex;align-items:center">Test mã SOS</span></div>'
+    : '<div class="float-search">' + backInSearchHtml("state.screen=null;render()") +
+      '<input class="search" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
+      esc(state.sosQuery) + '" oninput="state.sosQuery=this.value;state.sosShown=100;document.getElementById(\'sosList\').innerHTML=sosListHtml()">' +
+      sortFilterIcons('sos', filteringActive('sos')) + '</div>' + panelHtml();
+  var lower = testMode
+    ? '<div class="sos-test-scroll" id="sosTestScroll">' + sosTestFormHtml() + '</div>'
+    : sosWarnHtml() + '<div id="sosTabs">' + sosTabsHtml() + '</div>' +
+      '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div>';
+  $('main').innerHTML = '<div class="sos-wrap" id="sosWrap">' + topBar +
+    '<div class="card sos-qr-card" id="sosQrCard">' +
+    (testMode ? '' : sosQrHtml(p)) + '</div>' + lower + '</div>';
+  if (testMode) {
+    growTestAddr($('t_diaChi'));
+    updateTestQr();
+  } else {
+    paintSosQr(p);
+    var list = $('sosList');
+    if (list && state.sosListScroll) list.scrollTop = state.sosListScroll;
+  }
 }
 function sosTestDefault() {
   return { cccd:'', oldId:'', hoTen:'', gioiTinh:'Nam', ngaySinh:'',
     diaChi:'', ngayCap:'', format:'cccd7' };
 }
-function openSosTest() {
+function toggleSosTest() {
+  if (state.sosTestMode) { closeSosTest(); return; }
+  var list = $('sosList');
+  if (list) state.sosListScroll = list.scrollTop || 0;
   state.sosTest = Object.assign(sosTestDefault(), state.sosTest || {});
-  state.screen = 'sosTest'; render(); window.scrollTo(0, 0);
+  state.sosTestMode = true;
+  state.screen = 'sos';
+  renderSos();
+}
+function openSosTest() {
+  if (!state.sosTestMode) toggleSosTest();
 }
 function closeSosTest() {
-  state.screen = 'sos'; render();
+  state.sosTestMode = false;
+  state.screen = 'sos';
+  renderSos();
 }
-function renderSosTest() {
-  hideHeaderKeepBack("closeSosTest()");
+function sosTestFormHtml() {
   var t = Object.assign(sosTestDefault(), state.sosTest || {});
   state.sosTest = t;
   var formats = [['cccd7','Chuẩn 7 trường'],['short5','Rút gọn 5'],['lines','Từng dòng']];
-  $('main').innerHTML =
-    '<div class="float-search">' + backInSearchHtml('closeSosTest()') +
-    '<span class="search" style="display:flex;align-items:center">Test mã SOS</span></div>' +
-    '<div class="card sos-qr-card" id="testQrCard"></div>' +
-    '<h2 class="group">Định dạng mã</h2>' +
+  return '<h2 class="group">Định dạng mã</h2>' +
     '<div class="card form-card"><div class="field" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
     '<span style="flex:0 1 30%;font-size:17px">Định dạng</span>' +
     '<span class="seg" id="t_formatSeg" style="flex:1">' +
@@ -2582,9 +2615,8 @@ function renderSosTest() {
     '<input id="t_ngayCap" type="text" inputmode="numeric" placeholder="Không bắt buộc" maxlength="10" value="' + esc(t.ngayCap) + '" ' +
     'oninput="dobTyped(this,event);updateTestQr()"></label>' +
     '</div>' +
+    '<div id="testPayloadBox"></div>' +
     '<div class="test-note">Nhập tới đâu mã cập nhật tới đó. Số CMND cũ và ngày cấp chỉ dùng ở định dạng chuẩn 7 trường. Mã test chỉ tạo tại máy, không lưu vào dữ liệu dân cư.</div>';
-  growTestAddr($('t_diaChi'));
-  updateTestQr();
 }
 function digitsOnly(el, max) {
   var v = el.value.replace(/\D/g, '').slice(0, max);
@@ -2641,7 +2673,7 @@ function testQrInput() {
   };
 }
 function updateTestQr() {
-  var card = $('testQrCard'); if (!card) return;
+  var card = $('sosQrCard'); if (!card || !state.sosTestMode) return;
   var input = testQrInput();
   state.sosTest = {
     cccd: input.cccd, oldId: input.oldId, hoTen: text(input.fullName),
@@ -2682,19 +2714,20 @@ function updateTestQr() {
   var notes = { cccd7: 'Chuỗi trong mã: số căn cước|CMND cũ|họ và tên|ngày sinh 8 số|giới tính|địa chỉ|ngày cấp',
     short5: 'Chuỗi trong mã: số căn cước|họ và tên|giới tính|ngày sinh 8 số|địa chỉ',
     lines: 'Chuỗi trong mã: văn bản từng dòng' };
-  card.innerHTML = head +
+  card.innerHTML = sosTestIconHtml() + head +
     '<div class="sos-name' + cls + '">' + esc(d.fullName || 'Test mã') + '</div>' +
     (sub ? '<div class="sos-sub">' + esc(sub) + '</div>' : '') +
     (invalid.length ? '<div class="sos-missing">Chưa đúng: ' + esc(invalid.join(', ')) + '</div>' : '') +
-    (missing.length && payload ? '<div class="sos-missing">Thiếu: ' + esc(missing.join(', ')) + '</div>' : '') +
-    (payload
-      ? '<div class="test-payload" id="testPayload">' + esc(payload) + '</div>' +
-        '<div class="test-note">' + notes[input.format] + '</div>' +
-        '<div class="qr-cccd-actions">' +
-        '<button type="button" class="qr-cccd-btn" id="testDownload" onclick="downloadTestQr(this)">Tải ảnh PNG</button>' +
-        '<button type="button" class="qr-cccd-btn" id="testCopy" onclick="copyTestPayload(this)">Sao chép chuỗi</button>' +
-        '</div>'
-      : '');
+    (missing.length && payload ? '<div class="sos-missing">Thiếu: ' + esc(missing.join(', ')) + '</div>' : '');
+  var payloadBox = $('testPayloadBox');
+  if (payloadBox) payloadBox.innerHTML = payload
+    ? '<div class="test-payload" id="testPayload">' + esc(payload) + '</div>' +
+      '<div class="test-note">' + notes[input.format] + '</div>' +
+      '<div class="qr-cccd-actions">' +
+      '<button type="button" class="qr-cccd-btn" id="testDownload" onclick="downloadTestQr(this)">Tải ảnh PNG</button>' +
+      '<button type="button" class="qr-cccd-btn" id="testCopy" onclick="copyTestPayload(this)">Sao chép chuỗi</button>' +
+      '</div>'
+    : '';
   if (payload) {
     try {
       renderToCanvas($('testQrCanvas'), input);
