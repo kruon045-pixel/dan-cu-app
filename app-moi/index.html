@@ -2867,7 +2867,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '284-bien-du-lieu';
+var VERSION = '285-an-toan';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3035,6 +3035,12 @@ function esc(v) {
     return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
   });
 }
+/* v285 — đối số chuỗi trong onclick/onchange: esc() KHÔNG đủ vì trình
+   duyệt giải mã &#39; thành dấu ' trước khi chạy mã trong thuộc tính,
+   dữ liệu chứa ');... sẽ thoát chuỗi. jsArg mã hoá JSON (chuỗi nháy
+   kép, tự thoát dấu nháy kép/gạch chéo) rồi esc để nằm an toàn trong
+   thuộc tính; giải mã entity xong vẫn là một chuỗi JS nguyên vẹn. */
+function jsArg(v) { return esc(JSON.stringify(String(v == null ? '' : v))); }
 function text(v) { return String(v == null ? '' : v).trim(); }
 /* v266 — tự hiệu chỉnh họ tên: từng từ chữ đầu viết hoa, chữ sau
    viết thường, giữ dấu tiếng Việt, gom khoảng trắng */
@@ -3260,7 +3266,12 @@ function run(fn, args, ok, fail, timeoutMs) {
   /* Payload lớn (ảnh base64/nhập file): JSONP GET bị đóng kết nối
      khi URL quá ~16.000 ký tự nên gửi POST body JSON thay thế. */
   var payload = JSON.stringify(args || []);
-  if (payload.length > 6000 && window.fetch) {
+  /* v285 — API chứa mật khẩu/khoá luôn gửi POST body, không để mật
+     khẩu/token/khoá nằm trong URL JSONP (log máy chủ, lịch sử mạng). */
+  var POST_APIS = { login: 1, setupAdmin: 1, changePassword: 1,
+    createAccount: 1, updateAccount: 1, saveGeoapifyKey: 1,
+    getGeoapifyConfig: 1 };
+  if ((payload.length > 6000 || POST_APIS[fn]) && window.fetch) {
     var donePost = false;
     var timerPost = setTimeout(function () {
       if (donePost) return; donePost = true;
@@ -3644,8 +3655,7 @@ function lockBannerHtml(lock) {
     ' · phiếu ' + esc(lock.recordId) + ' · ' + esc(lock.status) +
     (lock.actor ? ' · gửi bởi ' + esc(lock.actor) : '') +
     '. Admin xử lý phiếu xong mới sửa tiếp được.</span>' +
-    '<button class="btn btn-light" onclick="openLockedRecord(\'' +
-    esc(lock.recordId) + '\')">Xem phiếu</button></div>';
+    '<button class="btn btn-light" onclick="openLockedRecord(' + jsArg(lock.recordId) + ')">Xem phiếu</button></div>';
 }
 function openLockedRecord(recordId) {
   var open = function () {
@@ -4676,8 +4686,7 @@ function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
   if (legendBelow) {
     var popLegend = items.map(function (it) {
       return '<button type="button" class="ov-pop-leg" aria-label="Xem danh sách ' +
-        esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',\'' +
-        esc(it.key) + '\')"><span class="lab">' +
+        esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',' + jsArg(it.key) + ')"><span class="lab">' +
         '<span class="ov-dot" style="background:' + it.color + '"></span>' +
         esc(it.label) + (hasPerm('overview.drill') ? '<span class="ov-chev">›</span>' : lockIcoHtml()) + '</span>' +
         '<span class="val" style="display:block">' + fmtNum(it.value) +
@@ -4689,8 +4698,7 @@ function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
   }
   var legend = items.map(function (it) {
     return '<button type="button" class="ov-leg" aria-label="Xem danh sách ' +
-      esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',\'' +
-      esc(it.key) + '\')"><span class="ov-dot" style="background:' + it.color +
+      esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',' + jsArg(it.key) + ')"><span class="ov-dot" style="background:' + it.color +
       '"></span><span class="lab">' + esc(it.label) + '</span>' +
       '<span class="val">' + fmtNum(it.value) + ' · ' + fmtPct(it.value, total) +
       '</span><span class="ov-chev">›</span></button>';
@@ -4742,17 +4750,16 @@ function renderOverview() {
     var hTot = Math.round(tot * 132 / maxKhu);
     var hTam = tot ? Math.round(hTot * v.tam / tot) : 0;
     var hThuong = hTot - hTam;
-    var kEsc = esc(k).replace(/'/g, "\\'");
     return '<div class="ov-col"><div class="ov-col-bars">' +
       '<div class="ov-bar" style="height:' + hTot + 'px"><span>' + fmtNum(tot) + '</span>' +
         (hTam ? '<button type="button" class="ov-seg ov-seg-tam top" aria-label="Xem danh sách ' +
-          esc(k) + ' tạm trú" onclick="openOverviewList(\'khu\',\'' + kEsc +
-          '|tam\')" style="height:' + hTam + 'px;background:#FFB454;box-shadow:inset 0 -2px 0 rgba(255,255,255,.9)"></button>' : '') +
+          esc(k) + ' tạm trú" onclick="openOverviewList(\'khu\',' + jsArg(k + '|tam') +
+          ')" style="height:' + hTam + 'px;background:#FFB454;box-shadow:inset 0 -2px 0 rgba(255,255,255,.9)"></button>' : '') +
         (hThuong ? '<button type="button" class="ov-seg ov-seg-thuong' + (hTam ? '' : ' top') +
-          '" aria-label="Xem danh sách ' + esc(k) + ' thường trú" onclick="openOverviewList(\'khu\',\'' +
-          kEsc + '|thuong\')" style="height:' + hThuong + 'px;background:#3EC6A7"></button>' : '') +
+          '" aria-label="Xem danh sách ' + esc(k) + ' thường trú" onclick="openOverviewList(\'khu\',' +
+          jsArg(k + '|thuong') + ')" style="height:' + hThuong + 'px;background:#3EC6A7"></button>' : '') +
       '</div></div><button type="button" class="ov-col-lab" aria-label="Xem danh sách ' +
-      esc(k) + '" onclick="openOverviewList(\'khu\',\'' + kEsc + '\')">' +
+      esc(k) + '" onclick="openOverviewList(\'khu\',' + jsArg(k) + ')">' +
       esc(k) + '&nbsp;<span class="ov-chev">›</span></button></div>';
   }).join('');
   var blocks = {
@@ -4783,7 +4790,7 @@ function personCard(p, idx, onclickFn, hideAge, extraHtml) {
   var addr = joinedAddr(p, 'ThuongTru');
   var warn = warnBadgeHtml(p); /* v282: tính một lần cho mỗi thẻ */
   return '<button class="card person' + (warn ? ' has-warn' : '') +
-    '" onclick="' + (onclickFn || 'openDetail') + '(\'' + esc(p.id) + '\')">' + warn +
+    '" onclick="' + (onclickFn || 'openDetail') + '(' + jsArg(p.id) + ')">' + warn +
     '<span class="person-top"><span class="stt">' + (idx + 1) + '</span>' +
     '<span style="flex:1;min-width:0"><span class="name' + cls + '">' + esc(dash(p.hoTen)) + '</span>' +
     (p.canXacMinh ? '<span class="verify-badge">Cần xác minh</span>' : '') +
@@ -5193,7 +5200,7 @@ function renderPickerList(q) {
       ? pickerMultiSel.indexOf(o.value) !== -1 : o.value === pickerCurrent;
     if (o.hhNumber !== undefined || o.pinned) {
       return '<button type="button" class="ios-row picker-row picker-hh-row" ' +
-        'onclick="pickOption(\'' + esc(o.value).replace(/'/g, "\\'") + '\')">' +
+        'onclick="pickOption(' + jsArg(o.value) + ')">' +
         '<span class="picker-hh-stt">' + (stt || '') + '</span>' +
         '<span class="row-title picker-hh-name">' +
         (o.nameHtml || esc(o.label)) + '</span>' +
@@ -5201,8 +5208,7 @@ function renderPickerList(q) {
         '<span class="picker-hh-num">' + esc(o.hhNumber || '') +
         '</span></button>';
     }
-    return '<button type="button" class="ios-row picker-row" onclick="pickOption(\'' +
-      esc(o.value).replace(/'/g, "\\'") + '\')">' +
+    return '<button type="button" class="ios-row picker-row" onclick="pickOption(' + jsArg(o.value) + ')">' +
       '<span class="row-title">' + (o.labelHtml || esc(o.label)) + '</span>' +
       (o.count != null ? '<span class="row-status">' + o.count + '</span>' : '') +
       '<span class="picker-check">' + (on ? '✓' : '') + '</span></button>';
@@ -5215,8 +5221,7 @@ function renderPickerList(q) {
   if (pickerOpts && pickerOpts.containsPick && text(q)) {
     var cq = text(q);
     containsHtml = '<button type="button" class="ios-row picker-row" ' +
-      'onclick="pickOption(\'__contains__' +
-      esc(cq).replace(/'/g, "\\'") + '\')">' +
+      'onclick="pickOption(' + jsArg('__contains__' + cq) + ')">' +
       '<span class="row-title">Chứa “' + esc(cq) + '”</span>' +
       '<span class="picker-check"></span></button>';
   }
@@ -5349,7 +5354,7 @@ function filterGroupHtml(ctx, group, rowsHtml, setCount) {
   var open = filterGroupOpen(ctx, group);
   return '<button type="button" class="filter-group-btn' + (open ? ' open' : '') +
     '" aria-expanded="' + open + '" onclick="toggleFilterGroup(\'' + ctx +
-    '\',\'' + esc(group).replace(/'/g, "\\'") + '\')">' +
+    '\',' + jsArg(group) + ')">' +
     '<span class="fg-chev"><svg viewBox="0 0 24 24" fill="none" ' +
     'stroke="currentColor" stroke-width="2.4" stroke-linecap="round" ' +
     'stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>' +
@@ -5737,8 +5742,8 @@ function setListFilter(ctx, value) {
 }
 function panelRow(label, status, on, fn) {
   return '<button class="ios-row" onclick="' + fn + '">' +
-    '<span class="row-title">' + label + '</span>' +
-    '<span class="row-status">' + status + '</span>' +
+    '<span class="row-title">' + esc(label) + '</span>' +
+    '<span class="row-status">' + esc(status) + '</span>' +
     (on ? '<span class="panel-check">✓</span>' : '') + '</button>';
 }
 /* v241 — bảng Sắp xếp/Lọc neo theo thanh tìm kiếm: mép trái/phải khớp
@@ -6075,7 +6080,7 @@ function mapsHref(v) {
   var s = text(v); if (!s) return '';
   if (/^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$/.test(s))
     var c0 = parseCoords(s); return c0 ? 'https://www.openstreetmap.org/?mlat=' + c0.lat + '&mlon=' + c0.lng + '#map=16/' + c0.lat + '/' + c0.lng : 'https://www.openstreetmap.org/search?query=' + encodeURIComponent(s);
-  if (/^https:\/\//.test(s)) return s;
+  if (/^https:\/\/(www\.google\.[a-z.]+\/maps(\/|$|\?)|maps\.google\.[a-z.]+(\/|$|\?)|maps\.app\.goo\.gl(\/|$)|goo\.gl\/maps(\/|$))/.test(s)) return s;
   return '';
 }
 var pinGradSeq = 0;
@@ -6138,8 +6143,17 @@ window.addEventListener('resize', function () {
   if (state.screen === 'detail') adjustDetailLines();
 });
 
+/* v285 — ảnh chân dung chỉ nhận data URL ảnh do app tự nén; URL ngoài
+   (http/https/javascript:/data:text...) trong dữ liệu không được tải,
+   tránh lộ IP/thời điểm xem và mã lạ qua thuộc tính src. */
+function safePhotoSrc(v) {
+  var s = text(v);
+  return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s)
+    ? s : '';
+}
 function photoHtml(src, cls) {
-  if (text(src)) return '<img class="' + cls + ' photo-viewable" src="' + esc(src) +
+  src = safePhotoSrc(src);
+  if (src) return '<img class="' + cls + ' photo-viewable" src="' + esc(src) +
     '" alt="Ảnh nhân khẩu" loading="lazy" decoding="async" draggable="false" role="button" tabindex="0" ' +
     'aria-label="Nhấn để xem ảnh lớn" onclick="openPhotoViewer(this)" ' +
     'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPhotoViewer(this)}" ' +
@@ -6439,7 +6453,7 @@ function renderDetail() {
       '</span>' +
       (canVerifyImport()
         ? '<button class="btn' + (lockOfResident(p.id) ? ' btn-locked' : '') +
-          '" id="verifyBtn" onclick="verifyPerson(\'' + esc(p.id) + '\')">Xác nhận đúng</button>'
+          '" id="verifyBtn" onclick="verifyPerson(' + jsArg(p.id) + ')">Xác nhận đúng</button>'
         : '<button class="btn is-locked" aria-disabled="true" ' +
           'onclick="return false">Xác nhận đúng ' + lockIcoHtml() +
           '</button>') + '</div>' : '') +
@@ -7307,8 +7321,7 @@ function confirmSosCai(id, value) {
     '<button type="button" class="sos-confirm-no" onclick="closeSosConfirm()">' +
       (value ? 'Chưa' : 'Giữ đã cài') + '</button>' +
     '<button type="button" class="sos-confirm-yes' + (value ? '' : ' sos-confirm-danger') +
-      '" onclick="confirmSosCaiYes(this,\'' +
-      esc(p.id) + '\',' + (value ? 'true' : 'false') + ')">' +
+      '" onclick="confirmSosCaiYes(this,' + jsArg(p.id) + ',' + (value ? 'true' : 'false') + ')">' +
       (value ? 'Xác nhận đã cài' : 'Xác nhận chưa cài') + '</button></div></div>';
   wrap.addEventListener('click', function (e) { if (e.target === wrap) closeSosConfirm(); });
   document.body.appendChild(wrap);
@@ -7388,7 +7401,7 @@ function sosRowHtml(p, idx) {
     return '<div class="sos-row' + (on ? ' on' : '') +
       '" data-id="' + esc(p.id) + '">' +
       '<button type="button" class="sos-row-main" aria-expanded="' + (on ? 'true' : 'false') +
-      '" onclick="selectSos(\'' + esc(p.id) + '\')">' +
+      '" onclick="selectSos(' + jsArg(p.id) + ')">' +
       '<span style="display:flex;align-items:center;gap:12px"><span class="stt">' + (idx + 1) + '</span>' +
       '<span class="grow"><span class="sos-name-line"><span class="name' + cls + '">' +
       esc(dash(p.hoTen)) + '</span><span class="sos-age">· ' + esc(age) + '</span>' +
@@ -7402,7 +7415,7 @@ function sosRowHtml(p, idx) {
       (!hasPerm('feature.sos.installed') || state.sosSaving[p.id]
         ? ' aria-disabled="true"' : '') +
       (hasPerm('feature.sos.installed')
-        ? ' onclick="toggleSosCai(this,\'' + esc(p.id) + '\')">'
+        ? ' onclick="toggleSosCai(this,' + jsArg(p.id) + ')">'
         : ' onclick="return false">') +
       '<span class="box">' + (cai ? '✓' : '') + '</span><span>Đã cài</span>' +
       (hasPerm('feature.sos.installed') ? '' : lockIcoHtml()) + '</button>' +
@@ -7781,7 +7794,7 @@ function renderVneidList() {
       .map(function (x) { return '<span class="vm-meta-line">' + esc(x) + '</span>'; }).join('');
     var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
     return '<div class="vm-row"><div class="vm-name-cell">' +
-      '<button type="button" class="vm-person" onclick="openDetail(\'' + esc(p.id) + '\')">' +
+      '<button type="button" class="vm-person" onclick="openDetail(' + jsArg(p.id) + ')">' +
       '<span class="stt">' + (start + i + 1) + '</span>' +
       '<span class="vm-person-main"><span class="vm-person-name' + cls + '">' +
       esc(dash(p.hoTen)) + lockBadgeHtml(lockOfResident(p.id)) + '</span>' +
@@ -7802,7 +7815,7 @@ function renderVneidList() {
           (on ? ': đã tích hợp' : ': chưa tích hợp') +
           (vLocked ? '" aria-disabled="true" onclick="return false">' +
               lockIcoHtml()
-            : '" onclick="toggleVneid(this,\'' + esc(p.id) + '\',\'' + v[0] +
+            : '" onclick="toggleVneid(this,' + jsArg(p.id) + ',\'' + v[0] +
               '\')">✓') + '</button></div>';
       }).join('') + '</div>';
   }).join('');
@@ -8001,7 +8014,7 @@ function householdCard(h, idx) {
   if (state.hhView !== 'full') {
     var warnC = householdWarnLevel(h);
     return '<button class="card person' + (warnC ? ' has-warn' : '') +
-      '" onclick="openHousehold(\'' + esc(h.hoId) + '\')">' + hhWarnIconHtml(h) +
+      '" onclick="openHousehold(' + jsArg(h.hoId) + ')">' + hhWarnIconHtml(h) +
       '<span class="person-top hh-compact-top"><span class="stt">' + (idx + 1) + '</span>' +
       '<span class="name hh-compact-name' + (h.tenChuHo ? '' : ' no-head') +
       genderNameCls(householdHead(h) && householdHead(h).gioiTinh) + '">' +
@@ -8016,7 +8029,7 @@ function householdCard(h, idx) {
   var warnTexts = householdWarningTexts(h);
   var warn = warnLv ? warnTexts.length : 0;
   return '<button class="card person' + (warn ? ' has-warn' : '') +
-    '" onclick="openHousehold(\'' + esc(h.hoId) + '\')">' + hhWarnIconHtml(h) +
+    '" onclick="openHousehold(' + jsArg(h.hoId) + ')">' + hhWarnIconHtml(h) +
     '<span class="person-top"><span class="stt">' + (idx + 1) + '</span>' +
     '<span style="flex:1;min-width:0"><span class="name' +
     genderNameCls(householdHead(h) && householdHead(h).gioiTinh) + '">' +
@@ -8459,7 +8472,7 @@ function householdMemberRowHtml(h, p, editor) {
     : '<span class="hh-rel-pill' + (relLv === 'red' ? ' warn-red' : relLv ? ' warn' : '') +
       '">' + (relLv ? '⚠ ' : '') + 'Chưa có quan hệ</span>';
   var main = '<button type="button" class="hh-member-main" ' +
-    'onclick="openDetailFromHousehold(\'' + esc(p.id) + '\')">' +
+    'onclick="openDetailFromHousehold(' + jsArg(p.id) + ')">' +
     '<span class="hh-member-top"><span class="hh-member-name' +
     genderNameCls(p.gioiTinh) + '">' + esc(p.hoTen) +
     '</span>' + pill + lockBadgeHtml(lockOfResident(p.id)) + '</span>' +
@@ -8467,9 +8480,9 @@ function householdMemberRowHtml(h, p, editor) {
   if (!editor) return '<div class="hh-swipe"><div class="hh-member-row">' + main + '</div></div>';
   var actionLabel = isHead ? 'Đổi chủ hộ' : 'Chuyển hộ';
   return '<div class="hh-swipe" data-hh-swipe="' + esc(p.id) + '" ' +
-    'onpointerdown="hhSwipeDown(event,\'' + esc(p.id) + '\')">' +
+    'onpointerdown="hhSwipeDown(event,' + jsArg(p.id) + ')">' +
     '<button type="button" class="hh-swipe-action" id="hhAction_' + esc(p.id) + '" ' +
-    'onclick="hhSwipeAction(\'' + esc(p.id) + '\',' + (isHead ? 'true' : 'false') + ')">' +
+    'onclick="hhSwipeAction(' + jsArg(p.id) + ',' + (isHead ? 'true' : 'false') + ')">' +
     actionLabel + '</button>' +
     '<div class="hh-member-row">' + main + '</div></div>';
 }
@@ -9141,7 +9154,7 @@ function formField(p, def) {
       '<input type="hidden" id="f_' + key + '" value="' + esc(value) + '">' +
       '<button type="button" class="choice-btn" id="fbtn_' + key + '" ' +
       'aria-label="' + esc(label) + ': ' + esc(value || 'chưa chọn') + '" ' +
-      'onclick="openFormChoice(\'' + key + '\',\'' + esc(label) + '\')">' +
+      'onclick="openFormChoice(\'' + key + '\',' + jsArg(label) + ')">' +
       '<span class="cv">' + esc(valueOrDash(value, warnIcon)) + '</span><span class="chev">›</span></button>' +
       warnIcon + warn + '</div>';
   }
@@ -10697,8 +10710,8 @@ function permMatrixHtml(list) {
             return '<td><label class="perm-cell"><input type="checkbox" ' +
               'aria-label="' + esc(r[1]) + ' — ' + esc(a.username) + '" ' +
               (permOfAccount(a, r[0]) ? 'checked' : '') +
-              ' onchange="doSetPermission(this,\'' + esc(a.username) +
-              '\',\'' + r[0] + '\')"></label></td>';
+              ' onchange="doSetPermission(this,' + jsArg(a.username) +
+              ',\'' + r[0] + '\')"></label></td>';
           }).join('') + '</tr>';
       }).join('');
   });
@@ -10709,8 +10722,7 @@ function accountListHtml(list) {
   if (!ctv.length)
     return '<div class="note-row">Chưa có cộng tác viên nào.</div>';
   return ctv.map(function (a) {
-    return '<button class="ios-row" onclick="openAcctEdit(\'' +
-      esc(a.username) + '\')">' +
+    return '<button class="ios-row" onclick="openAcctEdit(' + jsArg(a.username) + ')">' +
       '<span style="flex:1;min-width:0;text-align:left">' +
       '<span class="row-title" style="display:block">' + esc(acctDisplayName(a)) + '</span>' +
       '<span class="row-sub" style="display:block">Địa bàn: ' +
@@ -10876,7 +10888,7 @@ function renderAcctEditPage() {
     (hasPerm('settings.accounts.delete') ? '' : ' is-locked') +
     '" id="acctDelete" ' +
     (hasPerm('settings.accounts.delete')
-      ? 'onclick="doDeleteAccount(this,\'' + esc(username) + '\')"'
+      ? 'onclick="doDeleteAccount(this,' + jsArg(username) + ')"'
       : 'aria-disabled="true" onclick="return false"') + '>Xoá' +
     (hasPerm('settings.accounts.delete') ? '' : ' ' + lockIcoHtml()) +
     '</button></div>';
@@ -11539,7 +11551,7 @@ function infoAddrRowHtml(g) {
   var required = FIELDS.some(function (d) {
     return d[2] === g && state.settings[d[0]] && state.settings[d[0]].required;
   });
-  return '<button class="ios-row" onclick="openInfoAddrGroup(\'' + esc(g) + '\')">' +
+  return '<button class="ios-row" onclick="openInfoAddrGroup(' + jsArg(g) + ')">' +
     '<span class="row-title">' + esc(g) +
     (required ? ' <span class="req-star">*</span>' : '') + '</span>' +
     '<span class="chev">›</span></button>';
@@ -12688,7 +12700,7 @@ function jrWhenHtml(m) {
 function jrCardHtml(d, idx) {
   var m = jrNormalize(d);
   var card = '<button type="button" class="card jr2-card" ' +
-    'onclick="openJrDetail(\'' + esc(d.id) + '\')">' +
+    'onclick="openJrDetail(' + jsArg(d.id) + ')">' +
     '<span class="jr2-head"><span class="jr2-stt">' + idx + '</span>' +
     '<span class="jr2-head-main"><span class="jr2-cat">' + esc(m.cat) +
     '</span><span class="jr2-specific" style="display:block">' +
@@ -12851,23 +12863,23 @@ function openJrDetail(id) {
       (d.status === 'Chờ duyệt' || d.status === 'Đã ghi chờ xác nhận')) {
     actions = '<div class="jr-sheet-actions">' +
       '<button class="jr-act-no" ' + (busy ? 'disabled' : '') +
-      ' onclick="doRecordAction(\'' + d.id + '\',\'' +
+      ' onclick="doRecordAction(' + jsArg(d.id) + ',\'' +
       (d.status === 'Chờ duyệt' ? 'reject' : 'undo') + '\')">' +
       (busy ? 'Đang xử lý…' : 'Không đồng ý') + '</button>' +
       '<button class="jr-act-yes" ' + (busy ? 'disabled' : '') +
-      ' onclick="doRecordAction(\'' + d.id + '\',\'approve\')">' +
+      ' onclick="doRecordAction(' + jsArg(d.id) + ',\'approve\')">' +
       (busy ? 'Đang xử lý…' : 'Đồng ý') + '</button></div>';
   } else if (d.feature && !isAdminUser() &&
       d.status === 'Chờ duyệt' && auth && d.actor === auth.account.username) {
     actions = hasPerm('journal.cancelOwn')
-      ? '<div class="jr-sheet-actions"><button class="jr-act-no" onclick="doRecordAction(\'' + d.id + '\',\'cancel\')">Huỷ phiếu</button></div>'
+      ? '<div class="jr-sheet-actions"><button class="jr-act-no" onclick="doRecordAction(' + jsArg(d.id) + ',\'cancel\')">Huỷ phiếu</button></div>'
       : '<div class="jr-sheet-actions"><button class="jr-act-no is-locked" aria-disabled="true" onclick="return false">Huỷ phiếu ' + lockIcoHtml() + '</button></div>';
   } else if (!d.feature && d.undoable &&
       d.status !== 'Đã hoàn tác') {
     actions = '<div class="jr-sheet-actions">' +
       '<button class="jr-act-plain" ' +
       (state.recordBusy[d.id] ? 'disabled' : '') +
-      ' onclick="confirmUndoJournal(\'' + esc(d.id) + '\')">' +
+      ' onclick="confirmUndoJournal(' + jsArg(d.id) + ')">' +
       (state.recordBusy[d.id] ? 'Đang hoàn tác…' : 'Hoàn tác') +
       '</button></div>';
   }
@@ -13083,7 +13095,7 @@ function confirmUndoJournal(id) {
     '<div class="sos-confirm-btns">' +
     '<button type="button" class="sos-confirm-no" onclick="closeJournalConfirm()">Huỷ</button>' +
     '<button type="button" class="sos-confirm-yes" ' +
-    'onclick="undoJournalYes(this,\'' + esc(e.id) + '\')">Hoàn tác</button></div></div>';
+    'onclick="undoJournalYes(this,' + jsArg(e.id) + ')">Hoàn tác</button></div></div>';
   wrap.addEventListener('click', function (ev) {
     if (ev.target === wrap) closeJournalConfirm();
   });
