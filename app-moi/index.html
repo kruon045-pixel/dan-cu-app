@@ -1318,7 +1318,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '202-pastel-tuoi-canh-bao-ho';
+var VERSION = '203-cung-loai-mot-mau';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2292,16 +2292,16 @@ function renderOverview() {
   var maxKhu = khuNames.reduce(function (mx, k) {
     return Math.max(mx, byKhu[k].thuong + byKhu[k].tam);
   }, 0) || 1;
-  var PASTEL = ['#3EC6A7','#A78BFA','#FFB454','#FF8A75','#7ED957'];
-  var cols = khuNames.map(function (k, ki) {
+  /* Cùng một loại = một màu: Thường trú luôn mint, Tạm trú luôn amber. */
+  var cols = khuNames.map(function (k) {
     var v = byKhu[k], tot = v.thuong + v.tam;
     var hTot = Math.round(tot * 132 / maxKhu);
     var hTam = tot ? Math.round(hTot * v.tam / tot) : 0;
     var hThuong = hTot - hTam;
     return '<div class="ov-col"><div class="ov-col-bars">' +
       '<div class="ov-bar" style="height:' + hTot + 'px"><span>' + fmtNum(tot) + '</span>' +
-        (hTam ? '<div class="ov-seg top" style="height:' + hTam + 'px;background:repeating-linear-gradient(45deg,#FFB454 0 6px,#F59E0B 6px 12px);box-shadow:inset 0 -2px 0 rgba(255,255,255,.9)"></div>' : '') +
-        (hThuong ? '<div class="ov-seg' + (hTam ? '' : ' top') + '" style="height:' + hThuong + 'px;background:' + PASTEL[ki % PASTEL.length] + '"></div>' : '') +
+        (hTam ? '<div class="ov-seg ov-seg-tam top" style="height:' + hTam + 'px;background:#FFB454;box-shadow:inset 0 -2px 0 rgba(255,255,255,.9)"></div>' : '') +
+        (hThuong ? '<div class="ov-seg ov-seg-thuong' + (hTam ? '' : ' top') + '" style="height:' + hThuong + 'px;background:#3EC6A7"></div>' : '') +
       '</div></div><div class="ov-col-lab">' + esc(k) + '</div></div>';
   }).join('');
   var blocks = {
@@ -2313,7 +2313,7 @@ function renderOverview() {
     gender: donutHtml('Giới tính', genderItems, total),
     age: donutHtml('Tuổi', ageItems, total),
     khu: '<div class="card ov-card"><div class="ov-title">Số dân theo Thôn/Tổ dân phố</div>' +
-      '<div class="ov-bar-legend"><span><i style="background:linear-gradient(90deg,#3EC6A7,#A78BFA,#FF8A75,#7ED957)"></i>Thường trú</span>' +
+      '<div class="ov-bar-legend"><span><i style="background:#3EC6A7"></i>Thường trú</span>' +
       '<span><i style="background:#FFB454"></i>Tạm trú</span></div>' +
       '<div class="ov-bars">' + cols + '</div>' +
       (chuaRo ? '<div class="ov-note">Chưa rõ địa chỉ thường trú/tạm trú: ' + fmtNum(chuaRo) + ' người.</div>' : '') +
