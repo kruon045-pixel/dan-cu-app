@@ -2847,6 +2847,12 @@ body.dark .float-search.search-collapsed{background:transparent;
       scroll-behavior:auto!important}
     .busy-dots i{opacity:1}
   }
+  /* v284 — biên dữ liệu: tên dài ở đầu chi tiết cân dòng, không để
+     một từ ngắn mồ côi ở dòng cuối (360px tên 13 từ) */
+  .detail-head-name{text-wrap:balance;overflow-wrap:break-word}
+  /* trạng thái rỗng trong thẻ Tổng quan: cùng hệ .empty nhưng gọn
+     trong thẻ, không đệm 48px như danh sách toàn màn */
+  .ov-card .empty{padding:20px 16px 24px}
 </style>
 </head>
 <body>
@@ -2861,7 +2867,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '283-hieu-ung-truy-cap';
+var VERSION = '284-bien-du-lieu';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4758,9 +4764,11 @@ function renderOverview() {
     gender: donutHtml('Giới tính', genderItems, total, null, false, 'gender'),
     age: donutHtml('Tuổi', ageItems, total, null, false, 'age'),
     khu: '<div class="card ov-card"><div class="ov-title">Số dân theo Thôn/Tổ dân phố</div>' +
-      '<div class="ov-bar-legend"><span><i style="background:#3EC6A7"></i>Thường trú</span>' +
-      '<span><i style="background:#FFB454"></i>Tạm trú</span></div>' +
-      '<div class="ov-bars">' + cols + '</div>' +
+      (khuNames.length
+        ? '<div class="ov-bar-legend"><span><i style="background:#3EC6A7"></i>Thường trú</span>' +
+          '<span><i style="background:#FFB454"></i>Tạm trú</span></div>' +
+          '<div class="ov-bars">' + cols + '</div>'
+        : '<div class="empty">Chưa có dữ liệu</div>') +
       (chuaRo ? '<button type="button" class="ov-note" onclick="openOverviewList(\'res\',\'unknown\')">Chưa rõ địa chỉ thường trú/tạm trú: ' + fmtNum(chuaRo) + ' người <span class="ov-chev">›</span></button>' : '') +
     '</div>'
   };
@@ -7083,7 +7091,7 @@ function sosQrHtml(p) {
     ? '<div class="sos-qr" id="sosQr" data-payload="' + esc(data.text) + '" role="button" tabindex="0" aria-label="Kiểm tra mã QR" title="Kiểm tra mã QR" onclick="openSosTest()">' +
       '<canvas class="qr-cccd-canvas" id="sosQrCanvas" role="img" aria-label="Mã QR SOS"></canvas></div>'
     : '<div class="sos-qr test-qr-empty" id="sosQr" data-payload="" role="button" tabindex="0" aria-label="Kiểm tra mã QR" title="Kiểm tra mã QR" onclick="openSosTest()">' +
-      SOS_EMPTY_ICON + '<span class="qr-empty-text">Chọn để<br>hiển thị mã</span></div>';
+      SOS_EMPTY_ICON + '<span class="qr-empty-text">Chưa đủ<br>thông tin</span></div>';
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
   var sub = [cccdText(p.cccd), [text(p.gioiTinh),
     (p.ngaySinh && p.thangSinh && p.namSinh)
@@ -7409,7 +7417,8 @@ function sosListHtml() {
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.sosPage > pages) state.sosPage = pages;
   if (!list.length) return '<div class="empty">' +
-    (state.sosTab === 'da' ? 'Chưa có người nào đã cài' : 'Không còn người chưa cài') + '</div>';
+    (text(state.sosQuery) ? 'Không tìm thấy'
+      : state.sosTab === 'da' ? 'Chưa có người nào đã cài' : 'Không còn người chưa cài') + '</div>';
   var start = (state.sosPage - 1) * state.perPage;
   return list.slice(start, start + state.perPage).map(function (p, i) {
     return sosRowHtml(p, start + i);
@@ -11141,7 +11150,7 @@ function renderImportPage() {
         '<div data-list-view="verify" data-list-view-mode="' + listViewMode('verify') + '">' +
         pending.slice(0, 100).map(function (p, i) { return personCard(p, i); }).join('') + '</div>' +
         (pending.length > 100 ? '<div class="note-row">Còn ' + (pending.length - 100) + ' người nữa.</div>' : '')
-      : '') +
+      : '<div class="empty">Không có người nào cần xác minh</div>') +
     '<div class="card group-card">' +
     '<div class="actions" style="padding:0 16px 16px"><button class="btn' +
     (hasPerm('settings.import') ? '' : ' is-locked') + '" id="importPick" ' +

@@ -4,8 +4,8 @@
    Không ghim số phiên bản vào đường mở app. */
 'use strict';
 var CACHE = 'dan-cu-fallback';
-/* v283: hiệu ứng/truy cập (reduced-motion, Escape/focus bảng nổi,
-   aria-live toast) ở index.html; qrcode.js nạp lười khi vào SOS nên precache sẵn ở đây để
+/* v284: biên dữ liệu (trạng thái rỗng một hệ, SOS thiếu trường/
+   lọc không kết quả) ở index.html; qrcode.js nạp lười khi vào SOS nên precache sẵn ở đây để
    mất mạng vẫn tạo được mã QR như trước. */
 var PRECACHE = ['vneid-icon.jpg', 'sos-icon.jpg', 'quoc-huy-icon.png', 'qrcode.js'];
 
