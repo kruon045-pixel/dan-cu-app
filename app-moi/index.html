@@ -1900,8 +1900,6 @@ body.dark .tk-ok{color:#4ADE80}
 body.dark .tk-bad{color:#F87171}
 .tk-actions{display:flex;gap:8px;margin-top:10px}
 .tk-actions .btn{flex:1}
-.notif-unread{font-weight:700}
-.notif-dot{width:9px;height:9px;border-radius:50%;background:#F59E0B;flex:none}
 .login-wrap{max-width:420px;margin:8vh auto 0}
 body.login-mode header,body.login-mode nav,body.login-mode .to-top,
 body.login-mode .pager-dock{display:none!important}
@@ -3104,7 +3102,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '272-phan-quyen-ma-tran-day-du';
+var VERSION = '273-ban-ghi-duy-nhat';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3225,12 +3223,10 @@ var state = {
   hhEditChuHoId: '', hhAddMode: 'existing', hhAddResidentId: '',
   hhMemberId: null, hhMoveTargetId: '', hhMoveMqh: '', hhListScroll: 0, hhDetailScroll: 0,
   detailReturn: null, detailScroll: 0,
-  journal: [], journalLoaded: false, journalLoading: false, journalError: '', journalStale: false,
+  records: [], recordsLoaded: false, recordsLoading: false, recordsError: '', recordsStale: false,
+  recordCounts: { pending: 0, unread: 0 }, recordBusy: {},
   journalQuery: '', journalPage: 1, journalFilter: '', journalSort: 'new',
-  journalOpenId: null, journalBusy: {},
-  journalMode: 'tickets', journalTypeFilter: '', tickets: [], notifications: [],
-  inboxCounts: { pendingTickets: 0, unread: 0 }, inboxLoaded: false, inboxLoading: false, inboxError: '', inboxStale: false,
-  ticketOpenId: null, ticketBusy: {}, notifQuery: '',
+  journalOpenId: null,
   areas: [], noArea: false, approvalModes: null, approvalFeatures: [],
   approvalBusy: false, areaEditUser: null, areaEditSel: {}, areaQuery: '',
   acctAddOpen: false, acctEditUser: null, acctListScroll: 0,
@@ -3578,7 +3574,7 @@ function applyResidentsData(data) {
   state.warningLevels = data.warningLevels ? loadedWarningLevels(data) : state.warningLevels;
   state.areas = data.areas || state.areas;
   state.noArea = !!data.noArea;
-  if (data.inbox) state.inboxCounts = data.inbox;
+  if (data.recordCounts) state.recordCounts = data.recordCounts;
   if (data.pendingLocks) state.pendingLocks = data.pendingLocks;
   if (data.account && auth) { auth.account = data.account; setAuth(auth); }
 }
@@ -3661,18 +3657,16 @@ function clearSessionData() {
   if (sessionTimer) { clearTimeout(sessionTimer); sessionTimer = null; }
   setAuth(null);
   accountDraft = null;
-  state.residents = []; state.households = []; state.tickets = [];
-  state.notifications = []; state.journal = []; state.journalLoaded = false;
-  state.journalLoading = false; state.journalError = ''; state.journalStale = false;
-  state.inboxLoaded = false; state.inboxLoading = false;
-  state.inboxError = ''; state.inboxStale = false;
+  state.residents = []; state.households = []; state.records = [];
+  state.recordsLoaded = false; state.recordsLoading = false;
+  state.recordsError = ''; state.recordsStale = false;
   preloadGen++; preloadStarted = false;
-  journalWaiters = []; inboxWaiters = []; accountsWaiters = [];
+  recordsWaiters = []; accountsWaiters = [];
   approvalWaiters = []; mapsStatusWaiters = [];
   accountsLoading = false; accountsError = '';
   approvalLoading = false; approvalError = '';
   mapsKeyStatusCache = null; mapsStatusLoading = false;
-  state.inboxCounts = { pendingTickets: 0, unread: 0 };
+  state.recordCounts = { pending: 0, unread: 0 };
   state.pendingLocks = { residents: {}, households: {} };
   state.areas = []; state.noArea = false;
   state.approvalModes = null; state.approvalFeatures = [];
@@ -3699,33 +3693,33 @@ function lockBadgeHtml(lock) {
 function lockBannerHtml(lock) {
   if (!lock) return '';
   return '<div class="verify-banner"><span class="grow">Đang chờ phê duyệt' +
-    ' · phiếu ' + esc(lock.ticketId) + ' · ' + esc(lock.status) +
+    ' · phiếu ' + esc(lock.recordId) + ' · ' + esc(lock.status) +
     (lock.actor ? ' · gửi bởi ' + esc(lock.actor) : '') +
     '. Admin xử lý phiếu xong mới sửa tiếp được.</span>' +
-    '<button class="btn btn-light" onclick="openLockedTicket(\'' +
-    esc(lock.ticketId) + '\')">Xem phiếu</button></div>';
+    '<button class="btn btn-light" onclick="openLockedRecord(\'' +
+    esc(lock.recordId) + '\')">Xem phiếu</button></div>';
 }
-function openLockedTicket(ticketId) {
+function openLockedRecord(recordId) {
   var open = function () {
-    state.tab = 'journal'; state.journalTypeFilter = 'tickets';
-    state.ticketOpenId = ticketId; state.screen = null; state.journalQuery = '';
+    state.tab = 'journal'; state.journalOpenId = recordId;
+    state.screen = null; state.journalQuery = '';
     state.journalFilter = ''; state.journalPage = 1;
     render(); window.scrollTo(0, 0);
-    setTimeout(function () { openJrDetail('tickets', ticketId); }, 60);
+    setTimeout(function () { openJrDetail(recordId); }, 60);
   };
-  if (state.tickets.some(function (t) { return t.id === ticketId; })) { open(); return; }
-  loadInbox(false, function (err) {
-    if (err) { toast('Không tải được phiếu ' + ticketId + '.'); return; }
-    if (state.tickets.some(function (t) { return t.id === ticketId; })) open();
-    else toast('Phiếu ' + ticketId + ' ngoài phạm vi xem của bạn.');
+  if (state.records.some(function (t) { return t.id === recordId; })) { open(); return; }
+  loadRecords(false, function (err) {
+    if (err) { toast('Không tải được phiếu ' + recordId + '.'); return; }
+    if (state.records.some(function (t) { return t.id === recordId; })) open();
+    else toast('Phiếu ' + recordId + ' ngoài phạm vi xem của bạn.');
   });
 }
-function guardTicketLock(lock) {
+function guardRecordLock(lock) {
   if (!lock) return false;
   toast('Đang có phiếu chờ phê duyệt cho nhân khẩu này. ' +
-    'Admin xử lý phiếu xong mới sửa tiếp được. Phiếu ' + lock.ticketId +
+    'Admin xử lý phiếu xong mới sửa tiếp được. Phiếu ' + lock.recordId +
     ' · ' + lock.status + (lock.actor ? ' · gửi bởi ' + lock.actor : '') + '.');
-  openLockedTicket(lock.ticketId);
+  openLockedRecord(lock.recordId);
   return true;
 }
 function hasPerm(key) {
@@ -4163,8 +4157,8 @@ function renderNav() {
   $('nav').innerHTML = TABS.map(function (t) {
     var badge = '';
     if (t[0] === 'journal') {
-      var n = (state.inboxCounts.pendingTickets || 0) +
-        (state.inboxCounts.unread || 0);
+      var n = (state.recordCounts.pending || 0) +
+        (state.recordCounts.unread || 0);
       if (n) badge = '<span class="nav-badge">' + (n > 99 ? '99+' : n) + '</span>';
     }
     var locked = !tabPermitted(t[0]);
@@ -4191,8 +4185,7 @@ var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'householdId','hhFormMode','hhView','hhCreateOpen','hhCreateMode','hhCreateHeadId','hhNewSo',
   'hhEditChuHoId','hhAddMode','hhAddResidentId','hhMemberId','hhMoveTargetId','hhMoveMqh',
   'hhListScroll','hhDetailScroll','detailReturn','journalQuery','journalPage',
-  'journalFilter','journalSort','journalOpenId','journalMode','journalTypeFilter','ticketOpenId',
-  'notifQuery','cleanTab','cleanGroup','cleanHomeScroll','cleanQuery','cleanPage','cleanSort',
+  'journalFilter','journalSort','journalOpenId','cleanTab','cleanGroup','cleanHomeScroll','cleanQuery','cleanPage','cleanSort',
   'ovScroll','filterOv'];
 var tabRestoreToken = 0;
 function cloneTabValue(v) {
@@ -5780,7 +5773,7 @@ function panelHtml() {
         '</div>';
     }
     var jrCount = function (f) {
-      return state.journal.filter(function (e) {
+      return state.records.filter(function (e) {
         return jrGroupMatch(e, f);
       }).length;
     };
@@ -6482,18 +6475,18 @@ function renderDetail() {
   }).join('');
   adjustDetailLines();
 }
-function noteTicketResult(res) {
-  if (res && res.ticketId) { state.inboxStale = true; loadInbox(true, null); }
+function noteRecordResult(res) {
+  if (res && res.recordId) { state.recordsStale = true; loadRecords(true, null); }
 }
 function verifyPerson(id) {
   var p = byId(id); if (!p || state.busy) return;
-  if (guardTicketLock(lockOfResident(id))) return;
+  if (guardRecordLock(lockOfResident(id))) return;
   if (!canVerifyImport()) { toast('Tài khoản chưa được cấp quyền xác minh nhập liệu.'); return; }
   state.busy = true;
   var btn = $('verifyBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Đang xác minh…'; }
   run('verifyResident', [auth.token, id], function (res) {
-    state.busy = false; noteTicketResult(res);
+    state.busy = false; noteRecordResult(res);
     toast(res.message || 'Đã xác minh.');
     refreshData(function () { renderDetail(); });
   }, function (e) {
@@ -6507,7 +6500,7 @@ function deletePerson() {
   if (!isAdminUser() && !(_dp && _dp.canXacMinh &&
       hasPerm('settings.verifyReject'))) return;
   var p = byId(state.formId || state.detailId); if (!p || state.busy) return;
-  if (guardTicketLock(lockOfResident(p.id))) return;
+  if (guardRecordLock(lockOfResident(p.id))) return;
   var h = p.hoId ? householdById(p.hoId) : null;
   var isHead = !!(h && h.chuHoId === p.id);
   if (isHead && h.memberCount > 1) {
@@ -6530,9 +6523,9 @@ function deletePerson() {
   if (delBtn) { delBtn.disabled = true; delBtn.textContent = 'Đang xoá…'; }
   run('deleteResident', [p.id, auth ? auth.token : '', confirmDeleteHousehold],
   function (res) {
-    state.busy = false; noteTicketResult(res);
+    state.busy = false; noteRecordResult(res);
     toast(res.message || 'Đã xoá.');
-    if (res.ticketPending) {
+    if (res.pendingApproval) {
       refreshData(function () {
         state.screen = 'detail'; render();
       });
@@ -6899,12 +6892,12 @@ function applyBulkNormalize() {
   if (!state.cleanPreview || state.cleanBusy) return;
   var lockedOne = state.cleanPreview.filter(function (x) {
     return lockOfResident(x.id); })[0];
-  if (lockedOne && guardTicketLock(lockOfResident(lockedOne.id))) return;
+  if (lockedOne && guardRecordLock(lockOfResident(lockedOne.id))) return;
   var ids = state.cleanPreview.map(function (x) { return x.id; });
   state.cleanBusy = true; renderCleaningList();
   run('bulkNormalize', [auth ? auth.token : '', ids], function (res) {
     state.cleanBusy = false; state.cleanPreview = null;
-    noteTicketResult(res);
+    noteRecordResult(res);
     toast(res.message || 'Đã chuẩn hoá.');
     refreshData(function () { renderCleaning(); });
   }, function (e) {
@@ -7246,7 +7239,7 @@ function toggleSosCai(btn, id) {
   if (!p) { toast('Không tìm thấy người này. Tải lại app rồi thử lại.'); return; }
   if (state.sosSaving[id]) { toast('Đang lưu…'); return; }
   if (state.panel) hidePanelBySwipe(false);
-  if (guardTicketLock(lockOfResident(id))) return;
+  if (guardRecordLock(lockOfResident(id))) return;
   try {
     confirmSosCai(id, !p.sosDaCai);
   } catch (e) {
@@ -7323,9 +7316,9 @@ function saveSosCai(btn, id, value) {
       caiBtn.removeAttribute('aria-disabled'); }
   };
   run('updateSOS', [id, value, auth ? auth.token : ''], function (res) {
-    unlock(); noteTicketResult(res);
+    unlock(); noteRecordResult(res);
     closeSosConfirm(true);
-    if (res && res.ticketPending) {
+    if (res && res.pendingApproval) {
       toast(res.message);
       refreshData(function () {
         var el0 = $('sosList'); if (el0) el0.innerHTML = sosListHtml();
@@ -7336,7 +7329,7 @@ function saveSosCai(btn, id, value) {
     if (sosSyncSelection()) sosRefreshQr();
     var tabs = $('sosTabs'); if (tabs) tabs.innerHTML = sosTabsHtml();
     var el = $('sosList'); if (el) el.innerHTML = sosListHtml();
-    toast(res && res.ticketId ? res.message
+    toast(res && res.recordId ? res.message
       : (value ? 'Đã cài.' : 'Đã bỏ đã cài.'));
   }, function (e) {
     unlock();
@@ -7727,14 +7720,14 @@ function goVneidPage(n) {
 function toggleVneid(btn, id, key) {
   if (!hasPerm('feature.vneid.edit')) return;
   var p = byId(id); if (!p || btn.disabled) return;
-  if (guardTicketLock(lockOfResident(id))) return;
+  if (guardRecordLock(lockOfResident(id))) return;
   var value = !(p.vneid && p.vneid[key]);
   btn.disabled = true; btn.classList.add('saving');
   btn.setAttribute('aria-busy', 'true');
   run('updateVNeID', [id, key, value, auth ? auth.token : ''], function (res) {
     btn.disabled = false; btn.classList.remove('saving');
-    btn.removeAttribute('aria-busy'); noteTicketResult(res);
-    if (res && res.ticketPending) {
+    btn.removeAttribute('aria-busy'); noteRecordResult(res);
+    if (res && res.pendingApproval) {
       toast(res.message);
       refreshData(function () { renderVneidList(); });
       return;
@@ -7745,7 +7738,7 @@ function toggleVneid(btn, id, key) {
     var doc = VNEID.filter(function (v) { return v[0] === key; })[0];
     if (doc) btn.setAttribute('aria-label', doc[1] +
       (value ? ': đã tích hợp' : ': chưa tích hợp'));
-    toast(res && res.ticketId ? res.message : 'Đã lưu VNeID.');
+    toast(res && res.recordId ? res.message : 'Đã lưu VNeID.');
   }, function (e) {
     btn.disabled = false; btn.classList.remove('saving');
     btn.removeAttribute('aria-busy');
@@ -8100,7 +8093,7 @@ function hhSubmit(btnId, label, fn, args, after, busyLabel, done) {
   if (btn) { btn.disabled = true; btn.textContent = busyLabel || 'Đang lưu…'; }
   hhFormError('');
   run(fn, args, function (res) {
-    noteTicketResult(res);
+    noteRecordResult(res);
     refreshData(function () {
       state.busy = false;
       if (after) after(res);
@@ -8357,7 +8350,7 @@ window.addEventListener('scroll', function () {
   if (hhSwipeOpenId && !hhSwipeDrag) closeHhSwipe();
 }, { passive: true });
 function hhSwipeAction(residentId, isHead) {
-  if (guardTicketLock(lockOfResident(residentId) ||
+  if (guardRecordLock(lockOfResident(residentId) ||
       lockOfHousehold(state.householdId))) { closeHhSwipe(); return; }
   closeHhSwipe();
   hhSwipeSet(residentId, 0, true);
@@ -8387,7 +8380,7 @@ function openChangeHead() {
   });
 }
 function openEditHousehold() {
-  if (guardTicketLock(lockOfHousehold(state.householdId))) return;
+  if (guardRecordLock(lockOfHousehold(state.householdId))) return;
   var h = householdById(state.householdId);
   state.hhEditChuHoId = h ? h.chuHoId : '';
   state.hhFormMode = 'edit';
@@ -8429,7 +8422,7 @@ function submitEditHousehold(done) {
     function () { state.hhFormMode = null; renderHouseholdDetail(); }, null, done);
 }
 function openAddMember() {
-  if (guardTicketLock(lockOfHousehold(state.householdId))) return;
+  if (guardRecordLock(lockOfHousehold(state.householdId))) return;
   state.hhFormMode = 'addMember';
   state.hhAddMode = 'existing';
   state.hhAddResidentId = '';
@@ -8477,7 +8470,7 @@ function submitAddMember(done) {
     function () { state.hhFormMode = null; renderHouseholdDetail(); }, null, done);
 }
 function openMoveMember(residentId) {
-  if (guardTicketLock(lockOfResident(residentId) ||
+  if (guardRecordLock(lockOfResident(residentId) ||
       lockOfHousehold(state.householdId))) return;
   state.hhFormMode = 'move';
   state.hhMemberId = residentId;
@@ -8717,7 +8710,7 @@ function openForm(id) {
   if (id ? !hasPerm('manage.person.edit') &&
         !hasPerm('feature.clean.edit') && !hasPerm('settings.verify')
       : !hasPerm('manage.person.add')) return;
-  if (id && guardTicketLock(lockOfResident(id))) return;
+  if (id && guardRecordLock(lockOfResident(id))) return;
   if (id && state.screen === 'detail') state.detailScroll = window.scrollY || 0;
   state.formId = id; state.screen = 'form'; render(); window.scrollTo(0, 0);
 }
@@ -9589,8 +9582,8 @@ function savePerson(done) {
   $('formWarn').textContent = '';
   if (state.detailReturn === 'cleaning') data._cleaning = true;
   run('saveResident', [data, auth ? auth.token : ''], function (res) {
-    noteTicketResult(res);
-    if (res.ticketPending) {
+    noteRecordResult(res);
+    if (res.pendingApproval) {
       refreshData(function () {
         state.busy = false;
         toast(res.message || 'Đã lưu.');
@@ -10616,7 +10609,7 @@ function renderAcctEditPage() {
       [['area', 'Chỉ địa bàn'], ['all', 'Toàn bộ']]) +
     scopeRow('Phạm vi Thao tác', 'scopeAction', a.actionScope || 'area',
       [['area', 'Chỉ địa bàn'], ['all', 'Toàn bộ']]) +
-    scopeRow('Phạm vi Nhật ký / phiếu', 'scopeJournal',
+    scopeRow('Phạm vi Nhật ký', 'scopeJournal',
       a.journalScope || 'related',
       [['related', 'Liên quan'], ['all', 'Toàn bộ']]) +
     '<div class="acct-a-row"><span class="acct-a-label" ' +
@@ -11248,7 +11241,7 @@ function confirmImport() {
     var clone = {}; Object.keys(p).forEach(function (k) { clone[k] = p[k]; });
     delete clone._hhWarn; return clone;
   }), total = rows.length;
-  var imported = 0, duplicates = 0, failed = 0, ticketMsg = '';
+  var imported = 0, duplicates = 0, failed = 0, recordMsg = '';
   var importBatchId = 'import-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
   state.busy = true;
   var btn = $('importConfirm'), cancel = $('importCancel'), pick = $('importPick');
@@ -11259,15 +11252,15 @@ function confirmImport() {
       importDraft = null;
       load();
       state.tab = 'settings'; state.settingsSection = 'import'; state.screen = 'settingsSection';
-      toast(ticketMsg || ('Đã nhập ' + imported + '/' + total + ' người' +
+      toast(recordMsg || ('Đã nhập ' + imported + '/' + total + ' người' +
         (duplicates ? ' · trùng ' + duplicates : '') + (failed ? ' · lỗi ' + failed : '') + '.'));
       return;
     }
     btn.textContent = 'Đang nhập ' + imported + '/' + total + '…';
     run('importResidents', [auth ? auth.token : '', rows.splice(0, 50), importBatchId], function (res) {
-      noteTicketResult(res);
-      if (res.ticketPending) ticketMsg = res.message;
-      else if (res.ticketId) ticketMsg = res.message;
+      noteRecordResult(res);
+      if (res.pendingApproval) recordMsg = res.message;
+      else if (res.recordId) recordMsg = res.message;
       imported += res.imported || 0;
       duplicates += res.duplicates || 0;
       failed += (res.errors || []).length;
@@ -11940,12 +11933,12 @@ function jrGroupMatch(entry, filter) {
    tải trùng (màn cần dữ liệu dùng chung request đang chạy), cache
    trong phiên, lỗi nền im lặng và vào màn tự thử lại. */
 var preloadGen = 0, preloadStarted = false, preloadTimer = null;
-var journalWaiters = [], inboxWaiters = [], accountsWaiters = [];
+var recordsWaiters = [], accountsWaiters = [];
 var approvalWaiters = [], mapsStatusWaiters = [];
 var accountsLoading = false, accountsError = '';
 var approvalLoading = false, approvalError = '';
 var mapsKeyStatusCache = null, mapsStatusLoading = false;
-var journalRefreshTimer = null;
+var recordsRefreshTimer = null;
 function flushWaiters(list, err) {
   var cbs = list.slice(); list.length = 0;
   cbs.forEach(function (cb) { if (cb) cb(err || null); });
@@ -11956,20 +11949,16 @@ function schedulePreload() {
   var gen = preloadGen;
   var start = function () {
     if (gen !== preloadGen || !authStillValid()) return;
-    /* Đang ghi SOS thì hoãn tải ngầm, tránh tranh chấp khoá máy chủ */
     if (Object.keys(state.sosSaving || {}).length) {
       setTimeout(start, 800); return;
     }
-    loadInbox(false, function () {
-      if (gen !== preloadGen) return;
-      loadJournal(false, function () {
-        if (gen !== preloadGen || !settingsSectionPermitted('account')) return;
-        loadAccounts(false, function () {
+    loadRecords(false, function () {
+      if (gen !== preloadGen || !settingsSectionPermitted('account')) return;
+      loadAccounts(false, function () {
+        if (gen !== preloadGen) return;
+        loadApprovalSettings(false, function () {
           if (gen !== preloadGen) return;
-          loadApprovalSettings(false, function () {
-            if (gen !== preloadGen) return;
-            loadMapsKeyStatus(false, null);
-          });
+          loadMapsKeyStatus(false, null);
         });
       });
     });
@@ -11979,19 +11968,51 @@ function schedulePreload() {
   else setTimeout(start, 350);
 }
 var READ_APIS = { authStatus: 1, login: 1, setupAdmin: 1, getResidents: 1,
-  getJournal: 1, getInbox: 1, listAccounts: 1, getApprovalSettings: 1,
+  getRecords: 1, listAccounts: 1, getApprovalSettings: 1,
   getGeoapifyKeyStatus: 1, getGeoapifyKey: 1 };
 function noteApiMutation(fn) {
   if (READ_APIS[fn] || !authStillValid()) return;
-  /* Thao tác vừa ghi xong: giữ dữ liệu cũ trên màn, đánh dấu cũ và
-     tải lại ngầm gộp nhiều thao tác liên tiếp thành một lượt. */
-  state.journalStale = true; state.inboxStale = true;
-  clearTimeout(journalRefreshTimer);
-  journalRefreshTimer = setTimeout(function () {
-    journalRefreshTimer = null;
+  state.recordsStale = true;
+  clearTimeout(recordsRefreshTimer);
+  recordsRefreshTimer = setTimeout(function () {
+    recordsRefreshTimer = null;
     if (!authStillValid()) return;
-    loadInbox(true, function () { loadJournal(true, null); });
+    loadRecords(true, null);
   }, 600);
+}
+function loadRecords(force, cb) {
+  if (state.recordsLoaded && !force && !state.recordsStale) {
+    if (cb) cb(null); return;
+  }
+  if (cb) recordsWaiters.push(cb);
+  if (state.recordsLoading) {
+    if (force) state.recordsStale = true;
+    return;
+  }
+  state.recordsLoading = true;
+  var token = auth ? auth.token : '', gen = preloadGen;
+  var wasStale = state.recordsStale;
+  state.recordsStale = false;
+  run('getRecords', [token], function (res) {
+    state.recordsLoading = false;
+    if (gen !== preloadGen || !auth || auth.token !== token) {
+      flushWaiters(recordsWaiters, new Error('Phiên đã đổi.')); return;
+    }
+    state.recordsLoaded = true; state.recordsError = '';
+    state.records = res.records || [];
+    if (res.counts) state.recordCounts = res.counts;
+    renderNav();
+    if (state.tab === 'journal' && !state.screen) renderJournalList();
+    flushWaiters(recordsWaiters, null);
+    if (state.recordsStale) loadRecords(true, null);
+  }, function (e) {
+    state.recordsLoading = false;
+    state.recordsStale = wasStale || state.recordsStale;
+    if (!state.recordsLoaded)
+      state.recordsError = e.message || 'Không tải được nhật ký.';
+    if (state.tab === 'journal' && !state.screen) renderJournalList();
+    flushWaiters(recordsWaiters, e);
+  });
 }
 function loadAccounts(force, cb) {
   if (!hasPerm('settings.accounts.view')) { if (cb) cb(null); return; }
@@ -12055,39 +12076,6 @@ function loadMapsKeyStatus(force, cb) {
     flushWaiters(mapsStatusWaiters, e);
   });
 }
-function loadJournal(force, cb) {
-  if (state.journalLoaded && !force && !state.journalStale) {
-    if (cb) cb(null); return;
-  }
-  if (cb) journalWaiters.push(cb);
-  if (state.journalLoading) {
-    if (force) state.journalStale = true;
-    return;
-  }
-  state.journalLoading = true;
-  var token = auth ? auth.token : '', gen = preloadGen;
-  var wasStale = state.journalStale;
-  state.journalStale = false;
-  run('getJournal', [token], function (res) {
-    state.journalLoading = false;
-    if (gen !== preloadGen || !auth || auth.token !== token) {
-      flushWaiters(journalWaiters, new Error('Phiên đã đổi.')); return;
-    }
-    state.journalLoaded = true;
-    state.journalError = '';
-    state.journal = res.entries || [];
-    if (state.tab === 'journal' && !state.screen) renderJournalList();
-    flushWaiters(journalWaiters, null);
-    if (state.journalStale) loadJournal(true, null);
-  }, function (e) {
-    state.journalLoading = false;
-    state.journalStale = wasStale || state.journalStale;
-    if (!state.journalLoaded)
-      state.journalError = e.message || 'Không tải được nhật ký.';
-    if (state.tab === 'journal' && !state.screen) renderJournalList();
-    flushWaiters(journalWaiters, e);
-  });
-}
 /* v260 — đổi sắp xếp/lọc Nhật ký tại chỗ: chỉ cập nhật dấu tích trong
    bảng + danh sách một lớp, không dựng lại thanh/bảng (hết giật chồng
    hai lớp thẻ), không tải lại dữ liệu. */
@@ -12108,28 +12096,8 @@ function setJournalFilter(v) {
   state.journalFilter = v; state.journalPage = 1;
   journalPanelSync(); renderJournalList();
 }
-function journalVisible() {
-  var q = noAccent(state.journalQuery);
-  var list = state.journal.filter(function (e) {
-    if (state.journalFilter && !jrGroupMatch(e, state.journalFilter)) return false;
-    if (!q) return true;
-    return noAccent([e.action, e.target, e.summary, e.details, e.actor,
-      e.group, e.time].join(' ')).indexOf(q) !== -1;
-  });
-  if (state.journalSort === 'old') list = list.slice().reverse();
-  return list;
-}
-function setJournalMode(mode) {
-  state.journalTypeFilter = mode === 'all' ? '' : mode;
-  state.journalPage = 1;
-  renderJournal();
-}
-function setJournalTypeFilter(v) {
-  state.journalTypeFilter = v; state.journalPage = 1;
-  journalPanelSync(); renderJournalList();
-}
 function clearJournalFilter() {
-  state.journalFilter = ''; state.journalTypeFilter = '';
+  state.journalFilter = '';
   state.journalPage = 1; state.panel = null;
   renderJournal();
 }
@@ -12147,64 +12115,19 @@ function jrTimeValue(v) {
 }
 function journalTimeline() {
   var q = noAccent(state.journalQuery);
-  var items = [];
-  state.tickets.forEach(function (t) {
-    items.push({ kind: 'tickets', time: t.time, data: t,
-      search: [t.id, t.label, t.target, t.actor, t.actorName, t.area, t.status, t.details].join(' ') });
-  });
-  state.journal.forEach(function (e) {
-    items.push({ kind: 'journal', time: e.time, data: e,
-      search: [e.action, e.target, e.summary, e.details, e.actor, e.actorName, e.group, e.time].join(' ') });
-  });
-  state.notifications.forEach(function (n) {
-    items.push({ kind: 'notifications', time: n.time, data: n,
-      search: [n.title, n.body, n.from, n.area].join(' ') });
-  });
-  items = items.filter(function (it) {
-    if (state.journalFilter &&
-        (it.kind !== 'journal' || !jrGroupMatch(it.data, state.journalFilter)))
+  var items = state.records.filter(function (d) {
+    if (state.journalFilter && !jrGroupMatch(d, state.journalFilter))
       return false;
-    return !q || noAccent(it.search).indexOf(q) !== -1;
-  });
+    if (!q) return true;
+    return noAccent([d.id, d.action, d.target, d.summary, d.details,
+      d.actor, d.actorName, d.group, d.area, d.status, d.time]
+      .join(' ')).indexOf(q) !== -1;
+  }).slice();
   var dir = state.journalSort === 'old' ? 1 : -1;
   items.sort(function (a, b) {
     return dir * (jrTimeValue(a.time) - jrTimeValue(b.time));
   });
   return items;
-}
-function loadInbox(force, cb) {
-  if (state.inboxLoaded && !force && !state.inboxStale) {
-    if (cb) cb(null); return;
-  }
-  if (cb) inboxWaiters.push(cb);
-  if (state.inboxLoading) {
-    if (force) state.inboxStale = true;
-    return;
-  }
-  state.inboxLoading = true;
-  var token = auth ? auth.token : '', gen = preloadGen;
-  var wasStale = state.inboxStale;
-  state.inboxStale = false;
-  run('getInbox', [token], function (res) {
-    state.inboxLoading = false;
-    if (gen !== preloadGen || !auth || auth.token !== token) {
-      flushWaiters(inboxWaiters, new Error('Phiên đã đổi.')); return;
-    }
-    state.inboxLoaded = true; state.inboxError = '';
-    state.tickets = res.tickets || [];
-    state.notifications = res.notifications || [];
-    if (res.counts) state.inboxCounts = res.counts;
-    renderNav();
-    if (state.tab === 'journal' && !state.screen) renderJournalList();
-    flushWaiters(inboxWaiters, null);
-    if (state.inboxStale) loadInbox(true, null);
-  }, function (e) {
-    state.inboxLoading = false;
-    state.inboxStale = wasStale || state.inboxStale;
-    if (!state.inboxLoaded) state.inboxError = e.message || '';
-    if (state.tab === 'journal' && !state.screen) renderJournalList();
-    flushWaiters(inboxWaiters, e);
-  });
 }
 function skeletonCardsHtml(n, badgeCount) {
   /* v256 — khung mờ Nhật ký hai biến thể khớp thẻ thật: thẻ thường
@@ -12271,10 +12194,9 @@ function renderJournal() {
   $('main').innerHTML = search + listCountHtml('journalCount') +
     '<div id="journalList" data-list-view="journal" data-list-view-mode="' + listViewMode('journal') + '"></div>';
   renderJournalList();
-  loadInbox(false, null);
-  loadJournal(false, null);
+  loadRecords(false, null);
 }
-function ticketStatusClass(st) {
+function recordStatusClass(st) {
   if (st === 'Chờ duyệt' || st === 'Đã ghi chờ xác nhận') return 'tk-wait';
   if (st === 'Đã phê duyệt') return 'tk-ok';
   if (st === 'Từ chối' || st === 'Đã hoàn tác') return 'tk-bad';
@@ -12313,51 +12235,7 @@ function jrWhoHtml(name, extra) {
     '<span><b>' + esc(n || 'Chưa đăng nhập') + '</b>' +
     (extra ? ' · ' + esc(extra) : '') + '</span></span>';
 }
-function ticketRowHtml(t) {
-  var open = state.ticketOpenId === t.id;
-  var busy = !!state.ticketBusy[t.id];
-  var actions = '';
-  if (open && !busy) {
-    if (isAdminUser() && t.status === 'Chờ duyệt')
-      actions = '<div class="tk-actions">' +
-        '<button class="btn btn-light" style="color:#C62828" onclick="doTicketAction(\'' + t.id + '\',\'reject\')">Từ chối</button>' +
-        '<button class="btn" onclick="doTicketAction(\'' + t.id + '\',\'approve\')">Phê duyệt</button></div>';
-    else if (isAdminUser() && t.status === 'Đã ghi chờ xác nhận')
-      actions = '<div class="tk-actions">' +
-        '<button class="btn btn-light" style="color:#C62828" onclick="doTicketAction(\'' + t.id + '\',\'undo\')">Hoàn tác</button>' +
-        '<button class="btn" onclick="doTicketAction(\'' + t.id + '\',\'approve\')">Phê duyệt</button></div>';
-    else if (!isAdminUser() && t.status === 'Chờ duyệt' &&
-        auth && t.actor === auth.account.username)
-      actions = hasPerm('journal.cancelOwn')
-        ? '<div class="tk-actions"><button class="btn btn-light" style="color:#C62828" onclick="doTicketAction(\'' + t.id + '\',\'cancel\')">Huỷ phiếu</button></div>'
-        : '<div class="tk-actions"><button class="btn btn-light is-locked" aria-disabled="true" onclick="return false">Huỷ phiếu ' + lockIcoHtml() + '</button></div>';
-  }
-  return '<div class="jr-row jr-block" style="cursor:pointer" onclick="state.ticketOpenId=' +
-    (open ? 'null' : '\'' + t.id + '\'') + ';renderJournalList()">' +
-    '<div class="jr-top"><span class="jr-kind">Phiếu thay đổi</span>' +
-    '<span class="jr-kind">' + esc(t.label) + '</span>' +
-    '<span class="tk-status ' + ticketStatusClass(t.status) + '">' +
-    esc(t.status) + '</span>' +
-    '<span class="jr-when">' + esc(shortTime(t.time)) + '</span></div>' +
-    (t.target ? '<span class="jr-target">' + esc(t.target) + '</span>' : '') +
-    jrWhoHtml(t.actorName || t.actor, [t.area, t.id].filter(Boolean).join(' · ')) +
-    (open
-      ? '<div class="jr-detail">' +
-        text(t.details).split('\n').map(function (l) {
-          return '<div class="jr-line">' + esc(l) + '</div>'; }).join('') +
-        (t.decidedBy ? '<div class="jr-line">' +
-          (t.status === 'Từ chối' ? 'Từ chối' : t.status === 'Đã hoàn tác'
-            ? 'Hoàn tác' : t.status === 'Đã huỷ' ? 'Huỷ' : 'Phê duyệt') +
-          ' bởi ' + esc(t.decidedByName || t.decidedBy) +
-          (t.decidedAt ? ' · ' + esc(shortTime(t.decidedAt)) : '') + '</div>' : '') +
-        (t.reason ? '<div class="jr-line jr-reason">Lý do: ' +
-          esc(t.reason) + '</div>' : '') +
-        (busy ? '<div class="jr-line">Đang xử lý…</div>' : actions) +
-        '</div>'
-      : '') +
-    '</div>';
-}
-function doTicketAction(id, action) {
+function doRecordAction(id, action) {
   if (action === 'cancel' && !hasPerm('journal.cancelOwn')) return;
   if ((action === 'approve' || action === 'reject') &&
       !hasPerm('journal.approve')) return;
@@ -12370,93 +12248,22 @@ function doTicketAction(id, action) {
   if (action === 'approve' &&
       !confirm('Đồng ý phiếu ' + id + '?')) return;
   if (action === 'cancel' && !confirm('Huỷ phiếu ' + id + '?')) return;
-  state.ticketBusy[id] = true; closeJrDetail(); renderJournalList();
-  var fn = { approve: 'approveTicket', reject: 'rejectTicket',
-    undo: 'undoTicket', cancel: 'cancelTicket' }[action];
+  state.recordBusy[id] = true; closeJrDetail(); renderJournalList();
+  var fn = { approve: 'approveRecord', reject: 'rejectRecord',
+    undo: 'undoRecordApproval', cancel: 'cancelRecord' }[action];
   run(fn, [auth.token, id, reason], function (res) {
-    delete state.ticketBusy[id];
+    delete state.recordBusy[id];
     toast(res.message || 'Đã xử lý phiếu.');
-    state.inboxStale = true; loadInbox(true, null);
-    state.journalLoaded = false;
+    state.recordsStale = true; loadRecords(true, null);
     refreshData(function () { renderJournalList(); });
   }, function (e) {
-    delete state.ticketBusy[id]; renderJournalList();
+    delete state.recordBusy[id]; renderJournalList();
     toast(e.message || 'Không xử lý được phiếu.');
   });
-}
-function notifRowHtml(n) {
-  return '<div class="jr-row jr-block" style="cursor:pointer" onclick="openNotification(\'' +
-    n.id + '\')"><div class="jr-top">' +
-    (n.read ? '' : '<span class="notif-dot"></span>') +
-    '<span class="jr-kind">Thông báo</span>' +
-    (n.read ? '' : '<span class="tk-status tk-wait">Chưa đọc</span>') +
-    '<span class="jr-target' + (n.read ? '' : ' notif-unread') +
-    '" style="margin-top:0">' + esc(n.title) + '</span>' +
-    '<span class="jr-when">' + esc(shortTime(n.time)) + '</span></div>' +
-    (n.body ? '<div class="jr-sub">' + esc(n.body) + '</div>' : '') +
-    (n.from || n.area ? jrWhoHtml(n.fromName || n.from, n.area) : '') + '</div>';
-}
-function openNotification(id) {
-  var n = state.notifications.filter(function (x) { return x.id === id; })[0];
-  if (!n) return;
-  if (!n.read) {
-    n.read = true;
-    state.inboxCounts.unread = Math.max(0,
-      (state.inboxCounts.unread || 1) - 1);
-    renderNav();
-    run('markNotificationRead', [auth.token, id], function (res) {
-      if (res.counts) { state.inboxCounts = res.counts; renderNav(); }
-    }, function () {});
-  }
-  if (n.refType === 'ticket' && n.refId) {
-    state.journalTypeFilter = 'tickets'; state.ticketOpenId = n.refId;
-    state.journalQuery = ''; state.journalFilter = ''; state.journalPage = 1;
-  } else if (n.refType === 'journal' && n.refId) {
-    state.journalTypeFilter = 'journal'; state.journalOpenId = n.refId;
-    state.journalQuery = ''; state.journalFilter = ''; state.journalPage = 1;
-  }
-  renderJournal();
 }
 function goJournalPage(n) {
   state.journalPage = n; renderJournalList();
   window.scrollTo(0, 0);
-}
-function journalRowHtml(e, idx) {
-  var undone = e.status === 'Đã hoàn tác';
-  var canSwipe = e.undoable && !undone;
-  var open = state.journalOpenId === e.id;
-  var badge = undone ? '<span class="jr-badge">Đã hoàn tác</span>'
-    : (!e.undoable && e.group !== 'Hoàn tác'
-      ? '<span class="jr-badge">Không hoàn tác được</span>' : '');
-  var detail = '';
-  if (open) {
-    var lines = text(e.details) ? e.details.split('\n') : [];
-    detail = '<div class="jr-detail">' +
-      lines.map(function (l) {
-        return '<div class="jr-line">' + esc(l) + '</div>';
-      }).join('') +
-      (undone
-        ? '<div class="jr-line jr-reason">Đã hoàn tác bởi ' + esc(e.undoneByName || e.undoneBy) +
-          (e.undoneAt ? ' · ' + esc(shortTime(e.undoneAt)) : '') + '</div>'
-        : (!e.undoable && e.undoReason
-          ? '<div class="jr-line jr-reason">' + esc(e.undoReason) + '</div>' : '')) +
-      '</div>';
-  }
-  var content = text(e.summary);
-  if (e.action && content.indexOf(e.action + ': ') === 0)
-    content = content.slice(e.action.length + 2);
-  if (!content || content === e.action) content = text(e.target);
-  var main = '<button type="button" class="jr-row" ' +
-    'onclick="toggleJournalDetail(\'' + esc(e.id) + '\')">' +
-    '<span class="stt">' + idx + '</span><span class="jr-main">' +
-    '<span class="jr-top"><span class="jr-kind">Nhật ký</span>' +
-    '<span class="jr-kind">' +
-    esc(e.action || e.group || 'Thao tác') + '</span>' + badge +
-    '<span class="jr-when">' + esc(shortTime(e.time)) + '</span></span>' +
-    (content ? '<span class="jr-target">' + esc(content) + '</span>' : '') +
-    jrWhoHtml(e.actorName || e.actor, e.group) +
-    '</span></button>' + detail;
-  return main;
 }
 /* v247 — thẻ Nhật ký: Chỉnh sửa/Tính năng + thao tác cụ thể + đối tượng
    và thông tin cơ bản như thẻ nhân khẩu; nhấn thẻ mở bảng nổi căn giữa. */
@@ -12544,19 +12351,13 @@ function jrCategory(specific, group, feature) {
     return 'Tính năng';
   return 'Thay đổi thông tin';
 }
-function jrStatus(kind, d) {
-  if (kind === 'tickets') {
-    if (d.status === 'Chờ duyệt' || d.status === 'Đã ghi chờ xác nhận')
-      return ['Chờ phê duyệt', 'tk-wait'];
-    if (d.status === 'Đã phê duyệt') return ['Đã duyệt', 'tk-ok'];
-    return ['Không đồng ý', 'tk-bad'];
-  }
-  if (kind === 'notifications')
-    return d.read ? ['', ''] : ['Chưa đọc', 'tk-wait'];
-  if (d.status === 'Đã hoàn tác' || d.group === 'Hoàn tác')
-    return ['Không đồng ý', 'tk-bad'];
-  /* v254 — thao tác trực tiếp (admin/CTV ghi ngay) không badge Đã duyệt,
-     chỉ giữ tên người thao tác; Đã duyệt chỉ cho phiếu CTV được duyệt */
+function jrStatus(d) {
+  if (d.status === 'Chờ duyệt' || d.status === 'Đã ghi chờ xác nhận')
+    return ['Chờ phê duyệt', 'tk-wait'];
+  if (d.status === 'Đã phê duyệt') return ['Đã duyệt', 'tk-ok'];
+  if (['Từ chối', 'Đã huỷ', 'Đã hoàn tác'].indexOf(d.status) !== -1 ||
+      d.group === 'Hoàn tác') return ['Không đồng ý', 'tk-bad'];
+  if (d.unread) return ['Chưa đọc', 'tk-wait'];
   return ['', ''];
 }
 function jrFindPerson(name) {
@@ -12566,29 +12367,20 @@ function jrFindPerson(name) {
     if (text(list[i].hoTen) === n) return list[i];
   return null;
 }
-function jrNormalize(kind, d) {
-  var rawSpecific, group = '', target = '', actor = '', details = '',
-    summary = '';
-  if (kind === 'tickets') {
-    rawSpecific = d.label; target = d.target;
-    actor = d.actorName || d.actor; details = d.details;
-  } else if (kind === 'notifications') {
-    rawSpecific = d.title; target = d.body; actor = d.fromName || d.from;
-    details = d.body; group = 'Thông báo';
-  } else {
-    rawSpecific = d.action || d.group; group = d.group; target = d.target;
-    actor = d.actorName || d.actor; details = d.details; summary = d.summary;
-  }
+function jrNormalize(d) {
+  var rawSpecific = d.action || d.group, group = d.group || '',
+    target = d.target || '', actor = d.actorName || d.actor,
+    details = d.details || '', summary = d.summary || '';
+  if (!target && summary && summary !== rawSpecific) target = summary;
   var specific = jrSpecific(rawSpecific, group);
-  var settingsInfo = kind === 'journal'
-    ? jrSettingsInfo(specific, group, target) : null;
+  var settingsInfo = jrSettingsInfo(specific, group, target);
   if (settingsInfo) {
     specific = settingsInfo.section;
     target = settingsInfo.target;
   }
-  var cat = kind === 'notifications' ? 'Tính năng'
-    : (settingsInfo ? 'Cài đặt' : jrCategory(specific, group, d.feature));
-  if (cat === 'Tính năng' && kind !== 'notifications') {
+  var cat = settingsInfo ? 'Cài đặt'
+    : jrCategory(specific, group, d.feature);
+  if (cat === 'Tính năng') {
     var feat = text(d.feature);
     if (feat === 'vneid' || group === 'VNeID' || /^VNeID/.test(specific))
       specific = 'VNeID';
@@ -12636,13 +12428,13 @@ function jrNormalize(kind, d) {
   } else {
     if (d.area) { lines.push({ t: d.area, meta: true });
       kv.push(['Địa bàn', d.area]); }
-    if (kind === 'tickets' && d.id) kv.push(['Mã phiếu', d.id]);
+    if (d.feature && d.id) kv.push(['Mã phiếu', d.id]);
     if (summary && summary !== target && summary !== specific)
       lines.push({ t: summary });
   }
   summary = jrHumanize(summary); details = jrHumanize(details);
-  var st = jrStatus(kind, d);
-  return { kind: kind, id: d.id, data: d, cat: cat, specific: specific,
+  var st = jrStatus(d);
+  return { id: d.id, data: d, cat: cat, specific: specific,
     target: displayTarget, actor: actor, time: d.time,
     status: st[0], statusCls: st[1], lines: lines, kv: kv,
     person: person, details: details, summary: summary };
@@ -12655,10 +12447,10 @@ function jrWhenHtml(m) {
   return '<span class="jr2-when">' + esc(t) +
     (m.actor ? ' · <b>' + esc(m.actor) + '</b>' : '') + '</span>';
 }
-function jrCardHtml(kind, d, idx) {
-  var m = jrNormalize(kind, d);
+function jrCardHtml(d, idx) {
+  var m = jrNormalize(d);
   var card = '<button type="button" class="card jr2-card" ' +
-    'onclick="openJrDetail(\'' + kind + '\',\'' + esc(d.id) + '\')">' +
+    'onclick="openJrDetail(\'' + esc(d.id) + '\')">' +
     '<span class="jr2-head"><span class="jr2-stt">' + idx + '</span>' +
     '<span class="jr2-head-main"><span class="jr2-cat">' + esc(m.cat) +
     '</span><span class="jr2-specific" style="display:block">' +
@@ -12779,24 +12571,23 @@ function closeJrDetail() {
   jrUnlockScroll();
   setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 290);
 }
-function openJrDetail(kind, id) {
+function openJrDetail(id) {
   if (jrSwipeSuppressAt && Date.now() - jrSwipeSuppressAt < 400) return;
-  var src = kind === 'tickets' ? state.tickets
-    : kind === 'notifications' ? state.notifications : state.journal;
-  var d = (src || []).filter(function (x) { return x.id === id; })[0];
+  var d = state.records.filter(function (x) { return x.id === id; })[0];
   if (!d) return;
-  if (kind === 'notifications' && !d.read) {
-    d.read = true;
-    state.inboxCounts.unread = Math.max(0, (state.inboxCounts.unread || 1) - 1);
+  if (d.unread) {
+    d.unread = false;
+    state.recordCounts.unread = Math.max(0,
+      (state.recordCounts.unread || 1) - 1);
     renderNav();
-    run('markNotificationRead', [auth.token, id], function (res) {
-      if (res.counts) { state.inboxCounts = res.counts; renderNav(); }
+    run('markRecordRead', [auth.token, id], function (res) {
+      if (res.counts) { state.recordCounts = res.counts; renderNav(); }
     }, function () {});
   }
-  var m = jrNormalize(kind, d);
+  var m = jrNormalize(d);
   var changes = jrChangeLines(m);
   var notes = '';
-  if (kind === 'tickets') {
+  if (d.feature) {
     if (d.decidedBy) notes += '<div class="jr-sheet-note">' +
       (d.status === 'Từ chối' ? 'Không đồng ý' : d.status === 'Đã hoàn tác'
         ? 'Hoàn tác' : d.status === 'Đã huỷ' ? 'Huỷ phiếu' : 'Đồng ý') +
@@ -12806,7 +12597,7 @@ function openJrDetail(kind, id) {
     if (d.reason) notes += '<div class="jr-sheet-note">Lý do: ' +
       esc(d.reason) + '</div>';
   }
-  if (kind === 'journal') {
+  if (!d.feature) {
     if (d.status === 'Đã hoàn tác')
       notes += '<div class="jr-sheet-note">Đã hoàn tác bởi ' +
         esc(d.undoneByName || d.undoneBy) +
@@ -12815,35 +12606,31 @@ function openJrDetail(kind, id) {
     else if (!d.undoable && d.undoReason && d.group !== 'Hoàn tác')
       notes += '<div class="jr-sheet-note">' + esc(d.undoReason) + '</div>';
   }
-  var busy = kind === 'tickets' && state.ticketBusy[d.id];
+  var busy = !!state.recordBusy[d.id];
   var actions = '';
-  if (kind === 'tickets' && isAdminUser() &&
+  if (d.feature && isAdminUser() &&
       (d.status === 'Chờ duyệt' || d.status === 'Đã ghi chờ xác nhận')) {
     actions = '<div class="jr-sheet-actions">' +
       '<button class="jr-act-no" ' + (busy ? 'disabled' : '') +
-      ' onclick="doTicketAction(\'' + d.id + '\',\'' +
+      ' onclick="doRecordAction(\'' + d.id + '\',\'' +
       (d.status === 'Chờ duyệt' ? 'reject' : 'undo') + '\')">' +
       (busy ? 'Đang xử lý…' : 'Không đồng ý') + '</button>' +
       '<button class="jr-act-yes" ' + (busy ? 'disabled' : '') +
-      ' onclick="doTicketAction(\'' + d.id + '\',\'approve\')">' +
+      ' onclick="doRecordAction(\'' + d.id + '\',\'approve\')">' +
       (busy ? 'Đang xử lý…' : 'Đồng ý') + '</button></div>';
-  } else if (kind === 'tickets' && !isAdminUser() &&
+  } else if (d.feature && !isAdminUser() &&
       d.status === 'Chờ duyệt' && auth && d.actor === auth.account.username) {
     actions = hasPerm('journal.cancelOwn')
-      ? '<div class="jr-sheet-actions"><button class="jr-act-no" onclick="doTicketAction(\'' + d.id + '\',\'cancel\')">Huỷ phiếu</button></div>'
+      ? '<div class="jr-sheet-actions"><button class="jr-act-no" onclick="doRecordAction(\'' + d.id + '\',\'cancel\')">Huỷ phiếu</button></div>'
       : '<div class="jr-sheet-actions"><button class="jr-act-no is-locked" aria-disabled="true" onclick="return false">Huỷ phiếu ' + lockIcoHtml() + '</button></div>';
-  } else if (kind === 'journal' && d.undoable &&
+  } else if (!d.feature && d.undoable &&
       d.status !== 'Đã hoàn tác') {
     actions = '<div class="jr-sheet-actions">' +
       '<button class="jr-act-plain" ' +
-      (state.journalBusy[d.id] ? 'disabled' : '') +
+      (state.recordBusy[d.id] ? 'disabled' : '') +
       ' onclick="confirmUndoJournal(\'' + esc(d.id) + '\')">' +
-      (state.journalBusy[d.id] ? 'Đang hoàn tác…' : 'Hoàn tác') +
+      (state.recordBusy[d.id] ? 'Đang hoàn tác…' : 'Hoàn tác') +
       '</button></div>';
-  } else if (kind === 'notifications' && d.refType && d.refId) {
-    actions = '<div class="jr-sheet-actions">' +
-      '<button class="jr-act-plain" onclick="jrOpenRef(\'' + d.refType +
-      '\',\'' + esc(d.refId) + '\')">Xem chi tiết</button></div>';
   }
   var old = $('jrOverlay'); if (old) old.parentNode.removeChild(old);
   var ov = document.createElement('div');
@@ -12901,15 +12688,6 @@ function openJrDetail(kind, id) {
   requestAnimationFrame(function () {
     requestAnimationFrame(function () { ov.classList.add('show'); }); });
 }
-function jrOpenRef(refType, refId) {
-  closeJrDetail();
-  state.journalTypeFilter = refType === 'ticket' ? 'tickets' : 'journal';
-  state.journalQuery = ''; state.journalFilter = ''; state.journalPage = 1;
-  renderJournal();
-  setTimeout(function () {
-    openJrDetail(refType === 'ticket' ? 'tickets' : 'journal', refId);
-  }, 60);
-}
 function jrDayKey(time) {
   var t = text(time);
   var m = t.match(/(\d{2})\/(\d{2})\/(\d{4})/);
@@ -12935,27 +12713,24 @@ function jrDayLabel(key) {
 function renderJournalList() {
   var el = $('journalList'); if (!el) return;
   var items = journalTimeline();
-  if (state.journalLoaded || state.inboxLoaded || items.length)
+  if (state.recordsLoaded || items.length)
     setListCount('journalCount', items.length, 'bản ghi');
   document.body.classList.toggle('has-inline-pager',
     items.length > state.perPage);
-  var markAll = state.notifications.some(function (n) { return !n.read; })
+  var markAll = state.records.some(function (n) { return n.unread; })
     ? '<div class="actions" style="margin-bottom:12px">' +
       '<button class="btn btn-light" onclick="doMarkAllRead()">Đánh dấu tất cả đã đọc</button></div>'
     : '';
   if (!items.length) {
-    var loading = (state.journalLoading && !state.journalLoaded) ||
-      (state.inboxLoading && !state.inboxLoaded) ||
-      (!state.journalLoaded && !state.journalError) ||
-      (!state.inboxLoaded && !state.inboxError);
+    var loading = (state.recordsLoading && !state.recordsLoaded) ||
+      (!state.recordsLoaded && !state.recordsError);
     el.innerHTML = loading ? skeletonCardsHtml(4,
-        (state.inboxCounts.pendingTickets || 0) +
-        (state.inboxCounts.unread || 0))
+        (state.recordCounts.pending || 0) +
+        (state.recordCounts.unread || 0))
       : markAll + '<div class="empty">' +
-        ((state.journalError && !state.journalLoaded) ||
-          (state.inboxError && !state.inboxLoaded)
+        ((state.recordsError && !state.recordsLoaded)
           ? 'Không tải được nhật ký.<br><br>' +
-            '<button class="btn" onclick="state.journalError=\'\';state.inboxError=\'\';loadInbox(true,null);loadJournal(true,null);renderJournalList()">Thử lại</button>'
+            '<button class="btn" onclick="state.recordsError=\'\';loadRecords(true,null);renderJournalList()">Thử lại</button>'
           : 'Không có mục nào khớp.') + '</div>';
     return;
   }
@@ -12975,14 +12750,14 @@ function renderJournalList() {
         ? '<div class="jr-day-sep"><span>' + esc(jrDayLabel(dk)) +
           '</span></div>' : '';
       renderJournalList._day = dk;
-      return sep + jrCardHtml(it.kind, it.data, jrIdx);
+      return sep + jrCardHtml(it, jrIdx);
     }).join('') + '</div>' + pager('bottom');
   renderJournalList._day = null;
 }
 function doMarkAllRead() {
-  run('markAllNotificationsRead', [auth.token], function (res) {
-    state.notifications.forEach(function (n) { n.read = true; });
-    if (res.counts) state.inboxCounts = res.counts;
+  run('markAllRecordsRead', [auth.token], function (res) {
+    state.records.forEach(function (n) { n.unread = false; });
+    if (res.counts) state.recordCounts = res.counts;
     renderNav(); renderJournal();
     toast(res.message || 'Đã đánh dấu tất cả đã đọc.');
   }, function (e) { toast(e.message || 'Không đánh dấu được.'); });
@@ -13058,12 +12833,12 @@ window.addEventListener('scroll', function () {
   if (jrSwipeOpenId && !jrSwipeDrag) closeJrSwipe();
 }, { passive: true });
 function journalEntryById(id) {
-  for (var i = 0; i < state.journal.length; i++)
-    if (state.journal[i].id === id) return state.journal[i];
+  for (var i = 0; i < state.records.length; i++)
+    if (state.records[i].id === id) return state.records[i];
   return null;
 }
 function confirmUndoJournal(id) {
-  var e = journalEntryById(id); if (!e || state.journalBusy[id]) return;
+  var e = journalEntryById(id); if (!e || state.recordBusy[id]) return;
   closeJournalConfirm();
   var wrap = document.createElement('div');
   wrap.className = 'sos-confirm'; wrap.id = 'journalConfirm';
@@ -13086,24 +12861,24 @@ function closeJournalConfirm() {
   if (el && el.parentNode) el.parentNode.removeChild(el);
 }
 function undoJournalYes(btn, id) {
-  if (state.journalBusy[id]) return;
+  if (state.recordBusy[id]) return;
   if (!auth || !auth.token) {
     $('journalWarn').textContent =
       'Cần đăng nhập tài khoản để hoàn tác. Vào Cài đặt → Tài khoản.';
     return;
   }
-  state.journalBusy[id] = true;
+  state.recordBusy[id] = true;
   btn.disabled = true; btn.textContent = 'Đang hoàn tác…';
   var no = btn.parentNode.querySelector('.sos-confirm-no');
   if (no) no.disabled = true;
-  run('undoJournal', [auth.token, id], function (res) {
-    delete state.journalBusy[id];
+  run('undoRecord', [auth.token, id], function (res) {
+    delete state.recordBusy[id];
     closeJrSwipe();
     closeJournalConfirm();
     toast(res.message || 'Đã hoàn tác.');
-    refreshData(function () { loadJournal(true); });
+    refreshData(function () { loadRecords(true, null); });
   }, function (e) {
-    delete state.journalBusy[id];
+    delete state.recordBusy[id];
     btn.disabled = false; btn.textContent = 'Hoàn tác';
     if (no) no.disabled = false;
     $('journalWarn').textContent = e.message || 'Không hoàn tác được.';
