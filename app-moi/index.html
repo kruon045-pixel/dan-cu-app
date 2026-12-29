@@ -985,12 +985,21 @@ body.dark .addr-label{color:#AEAEB2}
   body.dark label.field textarea.test-addr{color:#D1D1D6}
   label.field textarea.test-addr::placeholder{color:#8E8E93}
   .cccd-grouped{white-space:nowrap}
+  /* v191 — khung mờ: bỏ lớp bọc mờ/viền ngoài, thẻ đều chiều dài tới menu */
+  .skl-wrap .card,.skl-wrap .float-search,
+  body.dark .skl-wrap .card,body.dark .skl-wrap .float-search{border:0;box-shadow:none;
+    backdrop-filter:none;-webkit-backdrop-filter:none}
+  .skl-wrap .skl-card{flex:1 1 0;min-height:0}
+  @media (max-height:700px){.skl-card{padding:12px 16px}.skl-line{margin-top:8px}}
+  /* QR chính và QR Test cùng một hộp/kích thước/viền trắng */
+  .sos-qr-card{padding:11px 16px 10px}
+  #testQrCard{margin-top:12px;max-width:728px;margin-left:auto;margin-right:auto}
 </style>
 </head>
 <body>
 <div class="edge-top"></div>
 <header id="header"></header>
-<main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line" style="display:block;width:66%"></span><span class="skl skl-line long" style="display:block"></span><span class="skl skl-line short" style="display:block"></span></div></div></main>
+<main id="main" aria-busy="true"><div class="skl-wrap" aria-hidden="true"><div class="float-search"><span class="skl skl-search-line"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span><span class="skl skl-circle"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div><div class="card skl-card skl-fill"><div class="skl-card-top"><span class="skl skl-stt"></span><span class="skl-grow"><span class="skl skl-name" style="display:block"></span><span class="skl skl-meta" style="display:block"></span></span></div><span class="skl skl-line short" style="display:block"></span><span class="skl skl-line long" style="display:block"></span></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="toast"></div>
 <button type="button" class="to-top" id="toTop" aria-label="Về đầu trang" onclick="goTop()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -998,7 +1007,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '190-test-ma-truc-tiep';
+var VERSION = '191-khung-mo-qr-giong-nhau';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1176,12 +1185,18 @@ function skeletonHtml() {
     '<span class="skl skl-meta" style="display:block"></span></span></div>' +
     '<span class="skl skl-line short" style="display:block"></span>' +
     '<span class="skl skl-line long" style="display:block"></span></div>';
-  var fill = card.replace('card skl-card', 'card skl-card skl-fill');
+  /* Số thẻ theo chiều cao màn hình: mọi thẻ đều chiều dài như nhau,
+     thẻ cuối đủ dòng và sát menu, không thẻ nào bị co/cắt. */
+  var wrapH = window.innerHeight - 104;
+  var count = Math.max(3, Math.round((wrapH - 50) / 144));
+  var cards = '';
+  for (var i = 0; i < count; i++)
+    cards += (i === count - 1)
+      ? card.replace('card skl-card', 'card skl-card skl-fill') : card;
   return '<div class="skl-wrap" aria-hidden="true">' +
     '<div class="float-search"><span class="skl skl-search-line"></span>' +
     '<span class="skl skl-circle"></span><span class="skl skl-circle"></span>' +
-    '<span class="skl skl-circle"></span></div>' +
-    card + card + card + card + fill + '</div>';
+    '<span class="skl skl-circle"></span></div>' + cards + '</div>';
 }
 function skeletonNavHtml() {
   var out = '';
@@ -2161,6 +2176,19 @@ function renderFeatures() {
     sortFilterIcons('feature', !!state.listFilter.feature) + '</div>' + panelHtml() +
     '<div id="featureList">' + featureListHtml() + '</div>';
 }
+/* QR chính và QR Test dùng chung đúng một cấu trúc:
+   payload số căn cước|họ và tên|giới tính|ngày sinh 8 số|địa chỉ,
+   qrcode tự chọn version/số ô (0), mức sửa lỗi M, mask mặc định của
+   thư viện, cellSize 8, margin/viền trắng 16, vẽ SVG scalable. */
+function sosQrPayloadText(cccd, hoTen, gioiTinh, dob8, diaChi) {
+  return [cccd, hoTen, gioiTinh, dob8, diaChi].join('|');
+}
+function sosQrSvg(payload) {
+  var qr = qrcode(0, 'M');
+  qr.addData(payload);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 8, margin: 16, scalable: true });
+}
 function sosPayload(p) {
   var pad = function (n) { return String(n).padStart(2, '0'); };
   var cccd = text(p.cccd).replace(/\s+/g, '');
@@ -2175,16 +2203,13 @@ function sosPayload(p) {
   if (!gender) missing.push('giới tính');
   if (!/^\d{8}$/.test(dob)) missing.push('ngày sinh');
   if (!addr) missing.push('địa chỉ');
-  return { text: [cccd, text(p.hoTen), gender, dob, addr].join('|'), missing: missing };
+  return { text: sosQrPayloadText(cccd, text(p.hoTen), gender, dob, addr), missing: missing };
 }
 function sosQrHtml(p) {
   var data = sosPayload(p);
   var svg = '';
   try {
-    var qr = qrcode(0, 'M');
-    qr.addData(data.text);
-    qr.make();
-    svg = qr.createSvgTag({ cellSize: 8, margin: 16, scalable: true });
+    svg = sosQrSvg(data.text);
   } catch (e) { svg = '<div class="empty">Không tạo được mã QR</div>'; }
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
   var sub = [cccdText(p.cccd), text(p.gioiTinh),
@@ -2488,12 +2513,11 @@ function updateTestQr() {
       '<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>' +
       '<span>Nhập đủ thông tin để hiện mã</span></div>';
   } else {
-    payload = [t.cccd, t.hoTen, t.gioiTinh,
-      pad2(parsed.d) + pad2(parsed.m) + String(parsed.y).padStart(4, '0'), t.diaChi].join('|');
+    payload = sosQrPayloadText(t.cccd, t.hoTen, t.gioiTinh,
+      pad2(parsed.d) + pad2(parsed.m) + String(parsed.y).padStart(4, '0'), t.diaChi);
     var svg = '';
     try {
-      var qr = qrcode(0, 'M'); qr.addData(payload); qr.make();
-      svg = qr.createSvgTag({ cellSize: 8, margin: 16, scalable: true });
+      svg = sosQrSvg(payload);
     } catch (e) {
       problems.push('nội dung quá dài, không tạo được mã');
       head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
