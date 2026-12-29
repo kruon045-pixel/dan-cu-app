@@ -2808,6 +2808,26 @@ body.dark .float-search.search-collapsed{background:transparent;
   .jr2-specific{margin-top:var(--sp-label)}
   .vm-person-meta{margin-top:var(--sp-label)}
   .detail-personal .detail-head-name{margin-bottom:var(--sp-label)}
+  /* v282 — tốc độ: thẻ/hàng danh sách dài (100 thẻ/trang) ngoài màn hình
+     bỏ qua layout+paint, cuộn tới mới dựng; kích thước ước lượng đo thật
+     402px (thẻ người đầy đủ 149, SOS 66, VNeID 199, Nhật ký 155),
+     auto = nhớ chiều cao thật sau lần dựng đầu. Không đổi giao diện:
+     trình duyệt chưa hỗ trợ (Safari cũ) bỏ qua hai dòng này. */
+  button.card.person,div.card.person{content-visibility:auto;contain-intrinsic-size:auto 117px}
+  [data-list-view-mode="compact"] button.card.person{contain-intrinsic-size:auto 62px}
+  .sos-row{content-visibility:auto;contain-intrinsic-size:auto 48px}
+  .vm-row:not(.vm-head){content-visibility:auto;contain-intrinsic-size:auto 205px}
+  @media (max-width:380px){
+    button.card.person,div.card.person{contain-intrinsic-size:auto 135px}
+    .vm-row:not(.vm-head){contain-intrinsic-size:auto 225px}
+  }
+  @media (min-width:700px){
+    button.card.person,div.card.person{contain-intrinsic-size:auto 100px}
+    .vm-row:not(.vm-head){contain-intrinsic-size:auto 185px}
+  }
+  [data-list-view-mode="compact"] .vm-row:not(.vm-head){contain-intrinsic-size:auto 120px}
+  .jr2-card{content-visibility:auto;contain-intrinsic-size:auto 121px}
+  [data-list-view-mode="compact"] .jr2-card{contain-intrinsic-size:auto 100px}
 </style>
 </head>
 <body>
@@ -2817,11 +2837,10 @@ body.dark .float-search.search-collapsed{background:transparent;
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="pagerDock" class="pager-dock" hidden></div>
 <div id="toast"></div>
-<script src="qrcode.js"></script>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '281-chuan-hoa-khoang-cach';
+var VERSION = '282-toi-uu-toc-do';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2839,13 +2858,39 @@ var VERSION = '281-chuan-hoa-khoang-cach';
       }).catch(function () {});
     }
     var cur = parseInt(VERSION, 10);
-    fetch('index.html?check=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.text(); })
-      .then(function (t) {
-        var m = t.match(/var VERSION = '([^']+)'/);
+    /* v282 — kiểm tra phiên bản bằng ETag: máy chủ chưa đổi file thì
+       trả 304 rỗng thay vì tải lại toàn bộ index.html mỗi lần mở app.
+       Chỉ gửi ETag đã lưu khi nó ứng với đúng VERSION đang chạy, và chỉ
+       lưu ETag mới khi bản trên máy chủ không mới hơn bản đang chạy —
+       tránh kẹt ở bản cũ nếu lần tải lại bị ngắt giữa chừng. */
+    var etag = '';
+    try {
+      var saved = JSON.parse(localStorage.getItem('dc-version-etag') || 'null');
+      if (saved && saved.v === VERSION && saved.e) etag = saved.e;
+    } catch (e) {}
+    var opts = { cache: 'no-store' };
+    if (etag) opts.headers = { 'If-None-Match': etag };
+    fetch('index.html?check=' + Date.now(), opts)
+      .then(function (r) {
+        if (r.status === 304) return null;
+        var e2 = r.headers.get('ETag') || '';
+        return r.text().then(function (t) { return { t: t, etag: e2 }; });
+      })
+      .then(function (res) {
+        if (!res) return;
+        var m = res.t.match(/var VERSION = '([^']+)'/);
         if (!m) return;
         var next = parseInt(m[1], 10);
-        if (isNaN(next) || isNaN(cur) || next <= cur) return;
+        if (isNaN(next) || isNaN(cur)) return;
+        if (next <= cur) {
+          if (res.etag) {
+            try {
+              localStorage.setItem('dc-version-etag',
+                JSON.stringify({ v: VERSION, e: res.etag }));
+            } catch (e) {}
+          }
+          return;
+        }
         var key = 'dc-updated-to-' + next;
         if (sessionStorage.getItem(key)) return;
         sessionStorage.setItem(key, '1');
@@ -3328,10 +3373,20 @@ function load() {
       '<button class="btn" onclick="load()">Thử lại</button></div>';
   });
 }
+/* v282 — tra người/hộ theo id bằng bảng chỉ mục dựng một lần cho mỗi
+   mảng dữ liệu (trước quét tuyến tính 5.000 người mỗi lần gọi, thẻ hộ
+   và sắp xếp gọi rất nhiều lần). Mảng bị thay (tải lại dữ liệu) hoặc
+   đổi độ dài (thêm/xoá) thì dựng lại; sửa tại chỗ từng người vẫn đúng
+   vì bảng giữ cùng đối tượng. */
+var _byIdCache = { arr: null, len: -1, map: null };
 function byId(id) {
-  for (var i = 0; i < state.residents.length; i++)
-    if (String(state.residents[i].id) === String(id)) return state.residents[i];
-  return null;
+  var arr = state.residents;
+  if (_byIdCache.arr !== arr || _byIdCache.len !== arr.length) {
+    var map = {};
+    for (var i = 0; i < arr.length; i++) map[String(arr[i].id)] = arr[i];
+    _byIdCache = { arr: arr, len: arr.length, map: map };
+  }
+  return _byIdCache.map[String(id)] || null;
 }
 function mainResidents() {
   return state.residents.filter(function (p) { return !p.canXacMinh; });
@@ -3743,7 +3798,12 @@ function warnBadgeHtml(p) {
   var w = personFieldWarnings(p);
   var keys = Object.keys(w);
   if (!keys.length) return '';
-  var lv = personWarnLevel(p);
+  /* v282 — cấp cảnh báo suy từ chính w, không tính lại personFieldWarnings */
+  var lv = '';
+  keys.forEach(function (k) {
+    if (w[k].level === 'red') lv = 'red';
+    else if (!lv) lv = 'yellow';
+  });
   var miss = keys.map(function (k) { return w[k].reason; });
   return '<span class="warn-icon' + (lv === 'red' ? ' red' : '') +
     '" role="img" aria-label="Cảnh báo: ' + esc(miss.join(', ')) +
@@ -3786,12 +3846,27 @@ function noAccent(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 }
+/* v282 — chuỗi tìm kiếm không dấu của từng người tính một lần rồi nhớ
+   theo đối tượng (WeakMap, không gắn thêm trường vào dữ liệu); trường
+   nào đổi thì vân tay lệch và tính lại. Trước đây mỗi lần lọc đều
+   chuẩn hoá NFD + bỏ dấu cho cả 5.000 người. */
+var _hayCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+function searchHay(p) {
+  var raw = [p.hoTen, p.tenKhac, p.cccd, p.soDienThoai,
+    phoneText(p.soDienThoai), p.soHoKhau,
+    p.tenChuHo, joinedAddr(p, 'ThuongTru')].join(' ');
+  if (!_hayCache) return noAccent(raw);
+  var hit = _hayCache.get(p);
+  if (hit && hit.raw === raw) return hit.hay;
+  var hay = noAccent(raw);
+  _hayCache.set(p, { raw: raw, hay: hay });
+  return hay;
+}
+var _lastQuery = null, _lastQueryNoAccent = '';
 function matches(p, q) {
   if (!q) return true;
-  var hay = noAccent([p.hoTen, p.tenKhac, p.cccd, p.soDienThoai,
-    phoneText(p.soDienThoai), p.soHoKhau,
-    p.tenChuHo, joinedAddr(p, 'ThuongTru')].join(' '));
-  if (hay.indexOf(noAccent(q)) !== -1) return true;
+  if (q !== _lastQuery) { _lastQuery = q; _lastQueryNoAccent = noAccent(q); }
+  if (searchHay(p).indexOf(_lastQueryNoAccent) !== -1) return true;
   var qd = String(q).replace(/\D/g, '');
   return qd.length >= 3 &&
     (String(p.cccd || '') + phonePlain(p.soDienThoai)).indexOf(qd) !== -1;
@@ -3934,7 +4009,16 @@ function captureTabDom() {
       checked: !!el.checked };
   });
   var all = Array.prototype.slice.call(document.querySelectorAll('#main *'));
+  /* v282 — chỉ kiểm tra vùng thật sự cuộn được (có id hoặc lớp cuộn
+     đã biết): đọc scrollHeight của mọi thẻ trong danh sách 100 thẻ
+     ép trình duyệt dựng cả thẻ ngoài màn hình, mất tác dụng
+     content-visibility. Vị trí khôi phục giữ nguyên cách đánh số. */
   var scrolls = all.filter(function (el) {
+    if (!el.id && !(el.classList && (el.classList.contains('ov-bars') ||
+        el.classList.contains('filter-panel') ||
+        el.classList.contains('import-errors') ||
+        el.classList.contains('perm-matrix-wrap') ||
+        el.classList.contains('vneid-matrix-wrap')))) return false;
     return el.scrollHeight > el.clientHeight + 1 ||
       el.scrollWidth > el.clientWidth + 1;
   }).map(function (el) {
@@ -4530,8 +4614,9 @@ function personCard(p, idx, onclickFn, hideAge, extraHtml) {
   var meta = personMeta(p, hideAge);
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
   var addr = joinedAddr(p, 'ThuongTru');
-  return '<button class="card person' + (warnBadgeHtml(p) ? ' has-warn' : '') +
-    '" onclick="' + (onclickFn || 'openDetail') + '(\'' + esc(p.id) + '\')">' + warnBadgeHtml(p) +
+  var warn = warnBadgeHtml(p); /* v282: tính một lần cho mỗi thẻ */
+  return '<button class="card person' + (warn ? ' has-warn' : '') +
+    '" onclick="' + (onclickFn || 'openDetail') + '(\'' + esc(p.id) + '\')">' + warn +
     '<span class="person-top"><span class="stt">' + (idx + 1) + '</span>' +
     '<span style="flex:1;min-width:0"><span class="name' + cls + '">' + esc(dash(p.hoTen)) + '</span>' +
     (p.canXacMinh ? '<span class="verify-badge">Cần xác minh</span>' : '') +
@@ -4584,6 +4669,8 @@ function filteredResidents(query, ctx) {
   return sortResidents(list);
 }
 function sortResidents(list) {
+  /* v282 — khoá sắp xếp (phần tên, tuổi, hộ) tính một lần cho mỗi
+     người thay vì tính lại ở mọi lần so sánh; thứ tự kết quả y hệt. */
   var nameParts = function (p) {
     var parts = text(p.hoTen).replace(/\s+/g, ' ').split(' ').filter(Boolean);
     return {
@@ -4592,44 +4679,51 @@ function sortResidents(list) {
       ho: parts.length > 1 ? parts[0] : ''
     };
   };
-  var byName = function (a, b) {
-    var x = nameParts(a), y = nameParts(b);
-    return x.ten.localeCompare(y.ten, 'vi') ||
-      x.dem.localeCompare(y.dem, 'vi') ||
-      x.ho.localeCompare(y.ho, 'vi');
+  var byName = function (x, y) {
+    return x.np.ten.localeCompare(y.np.ten, 'vi') ||
+      x.np.dem.localeCompare(y.np.dem, 'vi') ||
+      x.np.ho.localeCompare(y.np.ho, 'vi');
   };
-  if (state.sort === 'household' || state.sort === 'householdAgeAsc' || state.sort === 'householdAgeDesc') {
-    var headName = function (p) { return text(p.tenChuHo) || '￿'; };
-    var houseKey = function (p) {
-      return (p.hoId ? '0|' : '1|') + (text(p.hoId) || text(p.soHoKhau) || p.id);
-    };
-    var isHead = function (p) {
+  var hhSort = state.sort === 'household' ||
+    state.sort === 'householdAgeAsc' || state.sort === 'householdAgeDesc';
+  var wrapped = list.map(function (p) {
+    var w = { p: p, np: nameParts(p), age: ageNum(p) };
+    if (hhSort) {
+      w.head = text(p.tenChuHo) || '\uFFFF';
+      w.house = (p.hoId ? '0|' : '1|') +
+        (text(p.hoId) || text(p.soHoKhau) || p.id);
       var h = p.hoId ? householdById(p.hoId) : null;
-      return h ? h.chuHoId === p.id : text(p.mqhChuHo) === 'Chủ hộ';
-    };
-    list.sort(function (a, b) {
-      var h = headName(a).localeCompare(headName(b), 'vi');
+      w.isHead = h ? h.chuHoId === p.id : text(p.mqhChuHo) === 'Chủ hộ';
+    }
+    return w;
+  });
+  if (hhSort) {
+    wrapped.sort(function (a, b) {
+      var h = a.head.localeCompare(b.head, 'vi');
       if (h) return h;
-      var k = houseKey(a).localeCompare(houseKey(b), 'vi');
+      var k = a.house.localeCompare(b.house, 'vi');
       if (k) return k;
-      if (isHead(a) !== isHead(b)) return isHead(a) ? -1 : 1;
-      var x = ageNum(a), y = ageNum(b);
+      if (a.isHead !== b.isHead) return a.isHead ? -1 : 1;
+      var x = a.age, y = b.age;
       if ((x < 0) !== (y < 0)) return x < 0 ? 1 : -1;
-      return (state.sort === 'householdAgeAsc' ? x - y : y - x) || byName(a, b);
+      return (state.sort === 'householdAgeAsc' ? x - y : y - x) ||
+        byName(a, b);
     });
   }
-  else if (state.sort === 'nameDesc') list.sort(function (a, b) { return byName(b, a); });
-  else if (state.sort === 'ageAsc') list.sort(function (a, b) {
-    var x = ageNum(a), y = ageNum(b);
+  else if (state.sort === 'nameDesc')
+    wrapped.sort(function (a, b) { return byName(b, a); });
+  else if (state.sort === 'ageAsc') wrapped.sort(function (a, b) {
+    var x = a.age, y = b.age;
     if ((x < 0) !== (y < 0)) return x < 0 ? 1 : -1;
     return x - y || byName(a, b);
   });
-  else if (state.sort === 'ageDesc') list.sort(function (a, b) {
-    var x = ageNum(a), y = ageNum(b);
+  else if (state.sort === 'ageDesc') wrapped.sort(function (a, b) {
+    var x = a.age, y = b.age;
     if ((x < 0) !== (y < 0)) return x < 0 ? 1 : -1;
     return y - x || byName(a, b);
   });
-  else list.sort(byName);
+  else wrapped.sort(byName);
+  for (var i = 0; i < wrapped.length; i++) list[i] = wrapped[i].p;
   return list;
 }
 function addrOptions(type, level) {
@@ -4883,7 +4977,7 @@ function openPicker(title, options, current, onPick, opts) {
     ((options.length > 8 || (opts && opts.search))
       ? '<input class="picker-search" type="search" placeholder="' +
         esc((opts && opts.placeholder) || 'Tìm…') + '" ' +
-        'oninput="renderPickerList(this.value)">' : '') +
+        'oninput="debounceRender(\'picker\',this.value,function(){var i=document.querySelector(\'.picker-search\');renderPickerList(i?i.value:\'\')})">' : '') +
     '<div class="picker-list" id="pickerList"></div>' +
     (opts && (opts.multi || opts.range)
       ? '<div class="picker-footer">' +
@@ -5651,13 +5745,24 @@ function setListCount(id, n, unit) {
   var el = $(id); if (!el) return;
   el.textContent = 'Tổng ' + Number(n || 0).toLocaleString('vi-VN') + ' ' + unit;
 }
+/* v282 — gõ tìm kiếm: chờ ngừng gõ 130ms mới lọc+dựng lại danh sách
+   (trước mỗi ký tự lọc 5.000 người + dựng 100 thẻ, chặn phím kế).
+   Từ khoá vẫn ghi vào state ngay; xoá trắng thì lọc ngay lập tức. */
+var _debounceTimers = {};
+function debounceRender(key, value, fn) {
+  if (_debounceTimers[key]) clearTimeout(_debounceTimers[key]);
+  if (!value) { delete _debounceTimers[key]; fn(); return; }
+  _debounceTimers[key] = setTimeout(function () {
+    delete _debounceTimers[key]; fn();
+  }, 130);
+}
 function renderSearch() {
   header('Quản lý');
   var filtering = filteringActive('search');
   $('main').innerHTML =
     '<div class="search-row float-search">' +
     '<input class="search" id="q" type="search" placeholder="Tìm kiếm..." value="' +
-    esc(state.query) + '" oninput="state.query=this.value;state.page=1;renderList()">' +
+    esc(state.query) + '" oninput="state.query=this.value;state.page=1;debounceRender(\'list\',this.value,renderList)">' +
     sortFilterIcons('search', filtering) + '</div>' +
     listCountHtml('searchCount') + manageSegHtml() +
     panelHtml() + '<div id="list" data-list-view="search" data-list-view-mode="' + listViewMode('search') + '"></div>';
@@ -5853,7 +5958,7 @@ window.addEventListener('resize', function () {
 
 function photoHtml(src, cls) {
   if (text(src)) return '<img class="' + cls + ' photo-viewable" src="' + esc(src) +
-    '" alt="Ảnh nhân khẩu" draggable="false" role="button" tabindex="0" ' +
+    '" alt="Ảnh nhân khẩu" loading="lazy" decoding="async" draggable="false" role="button" tabindex="0" ' +
     'aria-label="Nhấn để xem ảnh lớn" onclick="openPhotoViewer(this)" ' +
     'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPhotoViewer(this)}" ' +
     'onerror="this.dataset.broken=\'1\'">';
@@ -5893,7 +5998,7 @@ function openPhotoViewer(img) {
     '<div class="photo-viewer-stage" id="photoViewerStage">' +
       '<div class="photo-viewer-loading jr-skl" id="photoViewerLoading"><span class="skl-line" style="display:block;width:120px;height:14px;margin:0 auto"></span></div>' +
       '<img class="photo-viewer-img" id="photoViewerImg" alt="' + esc(photoViewerName()) +
-        '" draggable="false" style="visibility:hidden">' +
+        '" decoding="async" draggable="false" style="visibility:hidden">' +
     '</div>' +
     '<div class="photo-viewer-top"><div class="photo-viewer-name">' +
       esc(photoViewerName()) + '</div>' +
@@ -6465,7 +6570,7 @@ function renderCleaning() {
   };
   var html = '<div class="float-search"><input class="search" type="search" ' +
     'placeholder="Tìm kiếm..." value="' + esc(state.cleanQuery) +
-    '" oninput="state.cleanQuery=this.value;state.cleanPage=1;renderCleaningList()">' +
+    '" oninput="state.cleanQuery=this.value;state.cleanPage=1;debounceRender(\'clean\',this.value,function(){renderCleaningList()})">' +
     '<button class="icon-btn" aria-label="Sắp xếp" onclick="state.cleanSort=' +
     '(state.cleanSort===\'nameAsc\'?\'nameDesc\':\'nameAsc\');renderCleaningList()">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l-3 3M17 7l3 3"/></svg></button>' +
@@ -6638,10 +6743,34 @@ function renderFeatures() {
    local qrcode.js: Reed-Solomon GF(256) 0x11D, interleave block,
    finder/alignment/timing/dark module/format/version info chuẩn ISO).
    QR chính và Test đều chuẩn 7 trường. */
-if (window.qrcode && window.TextEncoder) {
-  qrcode.stringToBytes = function (str) {
-    return Array.from(new TextEncoder().encode(str));
+/* v282 — qrcode.js (57KB) không tải lúc mở app nữa, chỉ nạp khi vào
+   SOS/Kiểm tra mã QR; service worker precache file này nên mất mạng
+   vẫn tạo được mã. Nạp xong thì vẽ lại QR đang chờ. */
+var _qrLibLoading = false, _qrLibWaiters = [];
+function qrLibReady() { return typeof window.qrcode === 'function'; }
+function ensureQrLib(done) {
+  if (qrLibReady()) { if (done) done(true); return; }
+  if (done) _qrLibWaiters.push(done);
+  if (_qrLibLoading) return;
+  _qrLibLoading = true;
+  var s = document.createElement('script');
+  s.src = 'qrcode.js';
+  s.onload = function () {
+    _qrLibLoading = false;
+    if (qrLibReady() && window.TextEncoder) {
+      qrcode.stringToBytes = function (str) {
+        return Array.from(new TextEncoder().encode(str));
+      };
+    }
+    var waiters = _qrLibWaiters; _qrLibWaiters = [];
+    waiters.forEach(function (fn) { try { fn(qrLibReady()); } catch (e) {} });
   };
+  s.onerror = function () {
+    _qrLibLoading = false;
+    var waiters = _qrLibWaiters; _qrLibWaiters = [];
+    waiters.forEach(function (fn) { try { fn(false); } catch (e) {} });
+  };
+  document.head.appendChild(s);
 }
 function qrCccdNormalize(input) {
   input = input || {};
@@ -6665,6 +6794,7 @@ function qrCccdPayload(input) {
   return [d.cccd, d.oldId, d.fullName, d.dob, d.gender, d.address, d.issueDate].join('|');
 }
 function qrCccdEncode(payload) {
+  if (!qrLibReady()) throw new Error('Chưa tải được thư viện QR. Kiểm tra mạng rồi thử lại.');
   var bytes = new TextEncoder().encode(payload).length;
   for (var v = 1; v <= 15; v++) {
     try {
@@ -6796,6 +6926,13 @@ function sosQrHtml(p) {
 function paintSosQr(p) {
   var canvas = $('sosQrCanvas'); if (!canvas || !p) return;
   if (sosPayload(p).missing.length) return;
+  if (!qrLibReady()) {
+    ensureQrLib(function () {
+      if (state.screen === 'sos' && !state.sosTestMode &&
+          state.sosId === p.id) paintSosQr(p);
+    });
+    return;
+  }
   try {
     renderToCanvas(canvas, sosQrData(p));
   } catch (e) {
@@ -6850,8 +6987,10 @@ function selectSosFromWarnings(id) {
 }
 function sosSearchInput(el) {
   state.sosQuery = el.value; state.sosPage = 1;
-  if (sosSyncSelection()) sosRefreshQr();
-  var list = $('sosList'); if (list) list.innerHTML = sosListHtml();
+  debounceRender('sos', el.value, function () {
+    if (sosSyncSelection()) sosRefreshQr();
+    var list = $('sosList'); if (list) list.innerHTML = sosListHtml();
+  });
 }
 function sosMissingFields(p) {
   var f = [];
@@ -7032,8 +7171,7 @@ function saveSosCai(btn, id, value) {
     }
     p.sosDaCai = value;
     if (sosSyncSelection()) sosRefreshQr();
-    var tabs = $('sosTabs'); if (tabs) tabs.innerHTML = sosTabsHtml();
-    var el = $('sosList'); if (el) el.innerHTML = sosListHtml();
+    sosAfterCaiSave(id);
     toast(res && res.recordId ? res.message
       : (value ? 'Đã cài.' : 'Đã bỏ đã cài.'));
   }, function (e) {
@@ -7044,15 +7182,11 @@ function saveSosCai(btn, id, value) {
     toast('Không lưu được đã cài: ' + (e.message || 'lỗi không rõ'));
   }, 25000);
 }
-function sosListHtml() {
-  var list = sosVisibleList();
-  setListCount('sosCount', list.length, 'nhân khẩu');
-  var pages = Math.max(1, Math.ceil(list.length / state.perPage));
-  if (state.sosPage > pages) state.sosPage = pages;
-  if (!list.length) return '<div class="empty">' +
-    (state.sosTab === 'da' ? 'Chưa có người nào đã cài' : 'Không còn người chưa cài') + '</div>';
-  var start = (state.sosPage - 1) * state.perPage;
-  return list.slice(start, start + state.perPage).map(function (p, i) {
+/* v282 — hàng SOS tách riêng + nhớ danh sách đang hiện để sau khi
+   xác nhận Đã cài chỉ bỏ đúng hàng đó (và chèn người kế từ trang sau)
+   thay vì dựng lại cả 100 hàng. */
+var _sosVisibleCache = null;
+function sosRowHtml(p, idx) {
     var meta = [text(p.cccd) ? cccdText(p.cccd) : '',
       dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) || text(p.namSinh)].filter(Boolean).join(' · ');
     var age = ageOf(p) || '— tuổi';
@@ -7067,7 +7201,7 @@ function sosListHtml() {
       '" data-id="' + esc(p.id) + '">' +
       '<button type="button" class="sos-row-main" aria-expanded="' + (on ? 'true' : 'false') +
       '" onclick="selectSos(\'' + esc(p.id) + '\')">' +
-      '<span style="display:flex;align-items:center;gap:12px"><span class="stt">' + (start + i + 1) + '</span>' +
+      '<span style="display:flex;align-items:center;gap:12px"><span class="stt">' + (idx + 1) + '</span>' +
       '<span class="grow"><span class="sos-name-line"><span class="name' + cls + '">' +
       esc(dash(p.hoTen)) + '</span><span class="sos-age">· ' + esc(age) + '</span>' +
       lockBadgeHtml(lockOfResident(p.id)) + '</span>' +
@@ -7087,7 +7221,55 @@ function sosListHtml() {
       '<span class="sos-detail"><span class="sos-detail-inner">' +
         '<span class="sos-detail-lines" style="display:block">' + detail +
         '</span></span></span></div>';
+}
+function sosListHtml() {
+  var list = sosVisibleList();
+  _sosVisibleCache = list;
+  setListCount('sosCount', list.length, 'nhân khẩu');
+  var pages = Math.max(1, Math.ceil(list.length / state.perPage));
+  if (state.sosPage > pages) state.sosPage = pages;
+  if (!list.length) return '<div class="empty">' +
+    (state.sosTab === 'da' ? 'Chưa có người nào đã cài' : 'Không còn người chưa cài') + '</div>';
+  var start = (state.sosPage - 1) * state.perPage;
+  return list.slice(start, start + state.perPage).map(function (p, i) {
+    return sosRowHtml(p, start + i);
   }).join('') + pagerHtmlFor(list.length, 'bottom', state.sosPage, 'goSosPage');
+}
+/* Sau khi lưu Đã cài: người rời khỏi tab hiện tại. Cập nhật tại chỗ
+   (bỏ hàng, đánh số lại, chèn người đầu trang sau, sửa đếm + thanh
+   trang); bất kỳ điều gì không khớp thì dựng lại toàn bộ như cũ. */
+function sosAfterCaiSave(id) {
+  var tabs = $('sosTabs'); if (tabs) tabs.innerHTML = sosTabsHtml();
+  var el = $('sosList'); if (!el) return;
+  var row = el.querySelector('.sos-row[data-id="' + id + '"]');
+  var cache = _sosVisibleCache;
+  var idx = cache ? cache.findIndex(function (p) { return p.id === id; }) : -1;
+  if (!row || idx === -1) { el.innerHTML = sosListHtml(); return; }
+  cache.splice(idx, 1);
+  var start = (state.sosPage - 1) * state.perPage;
+  row.parentNode.removeChild(row);
+  var rows = el.querySelectorAll('.sos-row');
+  if (!rows.length) { el.innerHTML = sosListHtml(); return; }
+  if (rows.length < state.perPage && cache.length > start + rows.length) {
+    var next = cache[start + rows.length];
+    var pager = el.querySelector('.pager');
+    var tmp = document.createElement('div');
+    tmp.innerHTML = sosRowHtml(next, start + rows.length);
+    if (pager) el.insertBefore(tmp.firstChild, pager);
+    else el.appendChild(tmp.firstChild);
+    rows = el.querySelectorAll('.sos-row');
+  }
+  rows.forEach(function (r, i) {
+    var stt = r.querySelector('.stt');
+    if (stt && stt.textContent !== String(start + i + 1))
+      stt.textContent = start + i + 1;
+  });
+  setListCount('sosCount', cache.length, 'nhân khẩu');
+  var pagerEl = el.querySelector('.pager');
+  var pagerHtml = pagerHtmlFor(cache.length, 'bottom', state.sosPage, 'goSosPage');
+  if (pagerEl && pagerHtml) pagerEl.outerHTML = pagerHtml;
+  else if (pagerEl && !pagerHtml) pagerEl.parentNode.removeChild(pagerEl);
+  else if (!pagerEl && pagerHtml) el.innerHTML = sosListHtml();
 }
 function goSosPage(n) {
   state.sosPage = n;
@@ -7096,6 +7278,7 @@ function goSosPage(n) {
   state.sosListScroll = 0;
 }
 function renderSos() {
+  ensureQrLib(); /* v282: nạp thư viện QR khi vào SOS, không nạp lúc mở app */
   var testMode = !!state.sosTestMode;
   hideHeaderKeepBack(testMode ? 'closeSosTest()' : "state.tab='features';state.screen=null;render()");
   if (!testMode) sosSyncSelection();
@@ -7333,7 +7516,16 @@ function updateTestQr() {
       : '<div class="qr-line qr-line-warn">Thiếu địa chỉ</div>');
   card.innerHTML = '<div class="sos-qr-main">' + head +
     '<div class="sos-qr-info">' + qrLines + '</div></div>';
-  if (payload) {
+  if (payload && !qrLibReady()) {
+    ensureQrLib(function (ok) {
+      if (ok && state.sosTestMode) updateTestQr();
+      else if (!ok && state.sosTestMode) {
+        var box = $('testQr');
+        if (box) box.outerHTML =
+          '<div class="sos-qr test-qr-empty" id="testQr" data-payload="" role="button" tabindex="0" aria-label="Quay về SOS" title="Quay về SOS" onclick="closeSosTest()"><span class="qr-empty-text">Không tạo được mã QR</span></div>';
+      }
+    });
+  } else if (payload) {
     try {
       renderToCanvas($('testQrCanvas'), input);
     } catch (e) {
@@ -7350,7 +7542,7 @@ function renderVneid() {
   hideHeaderKeepBack("state.tab='features';state.screen=null;render()");
   $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.tab='features';state.screen=null;render()") +
     '<input class="search" type="search" placeholder="Tìm kiếm..." value="' +
-    esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidPage=1;renderVneidList()">' +
+    esc(state.vneidQuery) + '" oninput="state.vneidQuery=this.value;state.vneidPage=1;debounceRender(\'vneid\',this.value,renderVneidList)">' +
     sortFilterIcons('vneid', filteringActive('vneid')) + '</div>' +
     listCountHtml('vneidCount') + panelHtml() +
     '<div id="vlist" data-list-view="vneid" data-list-view-mode="' + listViewMode('vneid') + '"></div>';
@@ -7472,10 +7664,15 @@ function canEditHousehold() {
     hasPerm('manage.household.edit') || hasPerm('manage.household.head') ||
     hasPerm('manage.household.member');
 }
+var _hhByIdCache = { arr: null, len: -1, map: null };
 function householdById(hoId) {
-  for (var i = 0; i < state.households.length; i++)
-    if (String(state.households[i].hoId) === String(hoId)) return state.households[i];
-  return null;
+  var arr = state.households;
+  if (_hhByIdCache.arr !== arr || _hhByIdCache.len !== arr.length) {
+    var map = {};
+    for (var i = 0; i < arr.length; i++) map[String(arr[i].hoId)] = arr[i];
+    _hhByIdCache = { arr: arr, len: arr.length, map: map };
+  }
+  return _hhByIdCache.map[String(hoId)] || null;
 }
 function unassignedResidents() {
   return mainResidents().filter(function (p) { return !text(p.hoId) && !text(p.soHoKhau); });
@@ -7655,7 +7852,7 @@ function renderHouseholds() {
   var html =
     '<div class="search-row float-search">' +
     '<input class="search" id="hhQ" type="search" placeholder="Tìm kiếm..." value="' +
-    esc(state.hhQuery) + '" oninput="state.hhQuery=this.value;state.hhPage=1;renderHouseholdList()">' +
+    esc(state.hhQuery) + '" oninput="state.hhQuery=this.value;state.hhPage=1;debounceRender(\'hh\',this.value,renderHouseholdList)">' +
     sortFilterIcons('household', filtering) +
     '</div>' + listCountHtml('hhCount') + manageSegHtml() + panelHtml() +
     (!canEditHousehold()
@@ -9096,7 +9293,7 @@ function renderMapTiles() {
       ? 'https://maps.geoapify.com/v1/tile/osm-bright/' + mapPick.z + '/' +
         tx + '/' + y + '.png?apiKey=' + encodeURIComponent(mapPick.geoKey)
       : 'https://tile.openstreetmap.org/' + mapPick.z + '/' + tx + '/' + y + '.png';
-    html += '<img alt="" src="' + tileUrl + '" style="left:' +
+    html += '<img alt="" decoding="async" src="' + tileUrl + '" style="left:' +
       Math.round(x * 256 - (cx - w / 2)) + 'px;top:' +
       Math.round(y * 256 - (cy - h / 2)) + 'px">';
   }
@@ -9373,6 +9570,7 @@ function applySavedResident(res) {
     if (state.residents[i].id === r.id) { idx = i; break; }
   }
   if (idx === -1) state.residents.push(r); else state.residents[idx] = r;
+  _byIdCache.arr = null; _hhByIdCache.arr = null; /* v282: bản ghi bị thay tại chỗ */
   (res.removedHouseholdIds || []).forEach(function (hoId) {
     state.households = state.households.filter(function (h) {
       return h.hoId !== hoId; });
@@ -12043,7 +12241,7 @@ function renderJournal() {
   var search = '<div class="search-row float-search">' +
     '<input class="search" id="jrQ" type="search" placeholder="Tìm kiếm..." value="' +
     esc(state.journalQuery) +
-    '" oninput="state.journalQuery=this.value;state.journalPage=1;renderJournalList()">' +
+    '" oninput="state.journalQuery=this.value;state.journalPage=1;debounceRender(\'journal\',this.value,renderJournalList)">' +
     sortFilterIcons('journal',
       !!state.journalFilter) + '</div>' + panelHtml();
   $('main').innerHTML = search + listCountHtml('journalCount') +

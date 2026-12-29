@@ -4,7 +4,9 @@
    Không ghim số phiên bản vào đường mở app. */
 'use strict';
 var CACHE = 'dan-cu-fallback';
-var PRECACHE = ['vneid-icon.jpg', 'sos-icon.jpg', 'quoc-huy-icon.png'];
+/* v282: qrcode.js nạp lười khi vào SOS nên precache sẵn ở đây để
+   mất mạng vẫn tạo được mã QR như trước. */
+var PRECACHE = ['vneid-icon.jpg', 'sos-icon.jpg', 'quoc-huy-icon.png', 'qrcode.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
@@ -36,8 +38,12 @@ self.addEventListener('fetch', function (e) {
   if (isPage) {
     e.respondWith(
       fetch(req, { cache: 'no-store' }).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        /* v282: chỉ lưu bản dự phòng khi phản hồi tốt — 304 (kiểm tra
+           phiên bản bằng ETag) hay lỗi không được ghi đè bản cũ. */
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
         return res;
       }).catch(function () {
         return caches.match(req, { ignoreSearch: true });
@@ -64,8 +70,10 @@ self.addEventListener('fetch', function (e) {
   }
   e.respondWith(
     fetch(req).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
       return res;
     }).catch(function () {
       return caches.match(req, { ignoreSearch: true });
