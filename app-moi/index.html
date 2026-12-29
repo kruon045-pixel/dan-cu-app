@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Dân cư</title>
-<meta name="theme-color" content="#3EC6A7">
+<meta name="theme-color" content="#F5F5F7">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1212,99 +1212,109 @@ body.dark .addr-label{color:#AEAEB2}
   body.dark .vneid-doc.on .vcheck{background:#111111;color:#fff}
   .picker-row .row-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  /* v202 — Bảng màu B Pastel tươi, linh hoạt theo nhóm/mục.
-     Xanh dương/hồng chỉ còn cho giới tính. */
-  :root{--mint:#3EC6A7;--lav:#A78BFA;--amber:#FFB454;--coral:#FF8A75;--green:#7ED957;
-    --mint-ink:#087A63;--lav-ink:#6547C9;--amber-ink:#9A5A00;--coral-ink:#B23A24;--green-ink:#3E7D1E;
-    --pastel-grad:linear-gradient(135deg,#3EC6A7,#A78BFA)}
-  body{background:#F6FBF8}body.dark{background:#0B100E}
-  .edge-top{background:#F6FBF8}body.dark .edge-top{background:#0B100E}
-  :focus-visible{outline-color:rgba(167,139,250,.75)}
-  a{color:var(--lav-ink)}body.dark a{color:#C4B5FD}
-  .btn,body.dark .btn{background:var(--pastel-grad);color:#17352E;border-color:rgba(255,255,255,.65);
-    box-shadow:0 10px 24px rgba(62,198,167,.30),inset 0 1px 0 rgba(255,255,255,.65);font-weight:700}
-  .btn-light{background:rgba(62,198,167,.16);color:var(--mint-ink);box-shadow:none}
-  body.dark .btn-light{background:rgba(62,198,167,.22);color:#7FE3CB}
+  /* v204 — Chỉ thứ đặc biệt mới dùng màu: giới tính, nút bảng xác nhận,
+     chỉ báo, biểu đồ. Còn lại trung tính trắng/xám/đen, chữ rõ. */
+  :root{--mint:#3EC6A7;--amber:#FFB454;--amber-ink:#9A5A00}
+  body{background:#F5F5F7}body.dark{background:#000000}
+  .edge-top{background:#F5F5F7}body.dark .edge-top{background:#000000}
+  :focus-visible{outline-color:rgba(60,60,67,.65)}
+  body.dark :focus-visible{outline-color:rgba(229,229,234,.7)}
+  a{color:#111111}body.dark a{color:#F2F2F7}
+  .btn,body.dark .btn{background:#111111;color:#FFFFFF;border-color:#111111;
+    box-shadow:0 8px 20px rgba(0,0,0,.18);font-weight:700}
+  body.dark .btn{background:#F2F2F7;color:#111111;border-color:#F2F2F7}
+  .btn-light{background:rgba(120,120,128,.14);color:#111111;box-shadow:none}
+  body.dark .btn-light{background:rgba(120,120,128,.28);color:#F2F2F7}
   .btn-light.hh-cancel{color:#D70015}body.dark .btn-light.hh-cancel{color:#FF6961}
-  .back,.float-search .back-in{background:rgba(167,139,250,.18);color:var(--lav-ink);border-color:rgba(167,139,250,.35)}
-  body.dark .back,body.dark .float-search .back-in{background:rgba(167,139,250,.26);color:#C4B5FD}
-  .search{background:rgba(62,198,167,.13)}
-  body.dark .search{background:rgba(62,198,167,.18)}
-  .stt{background:rgba(62,198,167,.20);color:var(--mint-ink)}
-  body.dark .stt{background:rgba(62,198,167,.26);color:#7FE3CB}
-  /* Mỗi tab một tint pastel riêng */
-  nav button:nth-child(1).on{background:rgba(62,198,167,.24);color:var(--mint-ink)}
-  nav button:nth-child(2).on{background:rgba(167,139,250,.26);color:var(--lav-ink)}
-  nav button:nth-child(3).on{background:rgba(255,180,84,.30);color:var(--amber-ink)}
-  nav button:nth-child(4).on{background:rgba(255,138,117,.28);color:var(--coral-ink)}
-  nav button:nth-child(5).on{background:rgba(126,217,87,.28);color:var(--green-ink)}
-  body.dark nav button:nth-child(1).on{background:rgba(62,198,167,.30);color:#7FE3CB}
-  body.dark nav button:nth-child(2).on{background:rgba(167,139,250,.34);color:#C4B5FD}
-  body.dark nav button:nth-child(3).on{background:rgba(255,180,84,.32);color:#FFCE8A}
-  body.dark nav button:nth-child(4).on{background:rgba(255,138,117,.32);color:#FFB3A3}
-  body.dark nav button:nth-child(5).on{background:rgba(126,217,87,.30);color:#B6F09A}
+  .back,.float-search .back-in{background:rgba(120,120,128,.14);color:#111111;
+    border-color:rgba(60,60,67,.22)}
+  body.dark .back,body.dark .float-search .back-in{background:rgba(120,120,128,.30);
+    color:#F2F2F7;border-color:rgba(229,229,234,.28)}
+  .search{background:rgba(120,120,128,.12)}
+  body.dark .search{background:rgba(120,120,128,.24)}
+  .stt{background:rgba(120,120,128,.16);color:#3A3A3C}
+  body.dark .stt{background:rgba(120,120,128,.32);color:#E5E5EA}
+  nav button.on,nav button:nth-child(n).on{background:#EDEDF0;color:#111111;font-weight:700}
+  body.dark nav button.on,body.dark nav button:nth-child(n).on{background:#3A3A3C;color:#FFFFFF}
   nav button.on .ic,body.dark nav button.on .ic{background:transparent;color:inherit;box-shadow:none}
-  .skl-nav-item.on{background:rgba(62,198,167,.24)}
-  body.dark .skl-nav-item.on{background:rgba(62,198,167,.30)}
-  /* Segmented/chip chọn: màu theo vị trí */
-  .seg button.on{background:rgba(167,139,250,.30);color:var(--lav-ink);box-shadow:0 3px 10px rgba(167,139,250,.28)}
-  body.dark .seg button.on{background:rgba(167,139,250,.38);color:#E4DBFF}
-  .seg button:nth-child(1).on{background:rgba(62,198,167,.28);color:var(--mint-ink)}
-  .seg button:nth-child(2).on{background:rgba(167,139,250,.30);color:var(--lav-ink)}
-  .seg button:nth-child(3).on{background:rgba(255,180,84,.34);color:var(--amber-ink)}
-  .seg button:nth-child(4).on{background:rgba(255,138,117,.32);color:var(--coral-ink)}
-  body.dark .seg button:nth-child(1).on{background:rgba(62,198,167,.34);color:#A9F0DD}
-  body.dark .seg button:nth-child(2).on{background:rgba(167,139,250,.40);color:#E4DBFF}
-  body.dark .seg button:nth-child(3).on{background:rgba(255,180,84,.36);color:#FFE1B3}
-  body.dark .seg button:nth-child(4).on{background:rgba(255,138,117,.36);color:#FFCFC4}
-  .switch.on,body.dark .switch.on{background:var(--pastel-grad);border-color:transparent}
-  .switch.on i,body.dark .switch.on i{background:#fff}
-  .check-row input{accent-color:#12A37F}
-  .icon-btn.on{background:rgba(167,139,250,.26);color:var(--lav-ink);border-color:rgba(167,139,250,.45)}
-  body.dark .icon-btn.on{background:rgba(167,139,250,.36);color:#E4DBFF}
-  .icon-dot{background:var(--coral)}
-  .panel-check,.sos-check{color:var(--mint-ink)}body.dark .panel-check,body.dark .sos-check{color:#7FE3CB}
-  .picker-check{color:var(--lav-ink)}body.dark .picker-check{color:#C4B5FD}
-  .filter-row .row-status.set{color:var(--lav-ink)}body.dark .filter-row .row-status.set{color:#C4B5FD}
-  .pg.on{background:var(--pastel-grad);border-color:transparent;color:#17352E}
-  .toast,body.dark .toast{background:var(--pastel-grad);color:#17352E;font-weight:700}
-  .to-top{background:rgba(62,198,167,.92);color:#17352E;border-color:rgba(255,255,255,.6)}
-  body.dark .to-top{background:rgba(62,198,167,.92);color:#17352E}
-  .dob-cal{background:rgba(255,180,84,.30);color:var(--amber-ink)}
-  body.dark .dob-cal{background:rgba(255,180,84,.34);color:#FFE1B3}
-  /* SOS / Đã cài / Kiểm tra mã QR */
-  .sos-row.on{background:rgba(62,198,167,.14)}body.dark .sos-row.on{background:rgba(62,198,167,.20)}
-  .sos-tab.on{background:rgba(62,198,167,.30);color:var(--mint-ink)}
-  .sos-tab:nth-child(2).on{background:rgba(167,139,250,.32);color:var(--lav-ink)}
-  body.dark .sos-tab.on{background:rgba(62,198,167,.36);color:#A9F0DD}
-  body.dark .sos-tab:nth-child(2).on{background:rgba(167,139,250,.42);color:#E4DBFF}
-  .sos-cai.on{color:var(--mint-ink)}body.dark .sos-cai.on{color:#7FE3CB}
-  .sos-cai.on .box,body.dark .sos-cai.on .box{background:var(--mint);border-color:var(--mint);color:#17352E}
-  .sos-confirm-yes,body.dark .sos-confirm-yes{background:var(--pastel-grad);color:#17352E;font-weight:700}
-  .sos-confirm-no{background:rgba(255,180,84,.22);color:#6B4A12}
-  body.dark .sos-confirm-no{background:rgba(255,180,84,.26);color:#FFE1B3}
-  .sos-test-icon{background:rgba(167,139,250,.20);color:var(--lav-ink);border-color:rgba(167,139,250,.45)}
-  body.dark .sos-test-icon{background:rgba(167,139,250,.30);color:#E4DBFF}
-  .sos-test-icon.on,body.dark .sos-test-icon.on{background:var(--pastel-grad);color:#17352E;border-color:transparent;
-    box-shadow:0 6px 16px rgba(167,139,250,.35)}
-  .test-reset-btn{background:rgba(255,138,117,.20);color:var(--coral-ink);border-color:rgba(255,138,117,.45)}
-  body.dark .test-reset-btn{background:rgba(255,138,117,.28);color:#FFCFC4}
-  .sos-more{color:var(--lav-ink)}body.dark .sos-more{color:#C4B5FD}
-  /* VNeID: mỗi giấy tờ một màu pastel */
-  .vneid-doc.on,body.dark .vneid-doc.on{color:#17352E}
-  .vneid-doc.on .vlab,body.dark .vneid-doc.on .vlab{color:#17352E;font-weight:700}
-  .vneid-doc.c0.on,body.dark .vneid-doc.c0.on{background:var(--mint)}.vneid-doc.c1.on,body.dark .vneid-doc.c1.on{background:var(--lav)}
-  .vneid-doc.c2.on,body.dark .vneid-doc.c2.on{background:var(--amber)}.vneid-doc.c3.on,body.dark .vneid-doc.c3.on{background:var(--coral)}
-  .vneid-doc.c4.on,body.dark .vneid-doc.c4.on{background:var(--green)}
-  .vneid-doc.on .vcheck,body.dark .vneid-doc.on .vcheck{background:#fff;color:#17352E}
-  /* Hộ gia đình */
-  .hh-swipe-action,body.dark .hh-swipe-action{background:linear-gradient(135deg,#FFB454,#FF8A75);color:#4A2A10;font-weight:700}
-  .hh-rel-pill{background:rgba(167,139,250,.24);color:var(--lav-ink)}
-  body.dark .hh-rel-pill{background:rgba(167,139,250,.34);color:#E4DBFF}
-  .hh-rel-pill.head{background:rgba(255,180,84,.32);color:var(--amber-ink)}
-  body.dark .hh-rel-pill.head{background:rgba(255,180,84,.34);color:#FFE1B3}
+  .skl-nav-item.on{background:#EDEDF0}body.dark .skl-nav-item.on{background:#3A3A3C}
+  .seg button.on,.seg button:nth-child(n).on{background:#FFFFFF;color:#111111;font-weight:700;
+    box-shadow:0 3px 10px rgba(0,0,0,.14)}
+  body.dark .seg button.on,body.dark .seg button:nth-child(n).on{background:#636366;color:#FFFFFF;
+    box-shadow:0 3px 10px rgba(0,0,0,.4)}
+  .switch.on,body.dark .switch.on{background:#111111;border-color:#111111}
+  body.dark .switch.on{background:#F2F2F7;border-color:#F2F2F7}
+  .switch.on i{background:#FFFFFF}body.dark .switch.on i{background:#111111}
+  .check-row input{accent-color:#111111}
+  .icon-btn.on{background:#EDEDF0;color:#111111;border-color:rgba(60,60,67,.30)}
+  body.dark .icon-btn.on{background:#3A3A3C;color:#FFFFFF;border-color:rgba(229,229,234,.35)}
+  .icon-dot{background:#FF3B30}
+  .panel-check,.sos-check,.picker-check{color:#111111}
+  body.dark .panel-check,body.dark .sos-check,body.dark .picker-check{color:#F2F2F7}
+  .filter-row .row-status.set{color:#111111;font-weight:700}
+  body.dark .filter-row .row-status.set{color:#F2F2F7}
+  .pg.on{background:#111111;border-color:#111111;color:#FFFFFF}
+  body.dark .pg.on{background:#F2F2F7;border-color:#F2F2F7;color:#111111}
+  .toast,body.dark .toast{background:#111111;color:#FFFFFF;font-weight:700}
+  body.dark .toast{background:#F2F2F7;color:#111111}
+  .to-top,body.dark .to-top{background:#111111;color:#FFFFFF;border-color:rgba(255,255,255,.5)}
+  body.dark .to-top{background:#F2F2F7;color:#111111}
+  .dob-cal{background:rgba(120,120,128,.16);color:#3A3A3C}
+  body.dark .dob-cal{background:rgba(120,120,128,.32);color:#E5E5EA}
+  .sos-row.on{background:rgba(120,120,128,.14)}body.dark .sos-row.on{background:rgba(120,120,128,.26)}
+  .sos-tab.on,.sos-tab:nth-child(2).on{background:#FFFFFF;color:#111111;font-weight:700;
+    box-shadow:0 3px 10px rgba(0,0,0,.14)}
+  body.dark .sos-tab.on,body.dark .sos-tab:nth-child(2).on{background:#636366;color:#FFFFFF}
+  .sos-cai.on{color:#111111}body.dark .sos-cai.on{color:#F2F2F7}
+  .sos-cai.on .box{background:#111111;border-color:#111111;color:#FFFFFF}
+  body.dark .sos-cai.on .box{background:#F2F2F7;border-color:#F2F2F7;color:#111111}
+  /* Nút bảng xác nhận: chính mint, Chưa trung tính xám */
+  .sos-confirm-yes,body.dark .sos-confirm-yes{background:var(--mint);color:#17352E;font-weight:700}
+  .sos-confirm-no{background:rgba(120,120,128,.16);color:#111111}
+  body.dark .sos-confirm-no{background:rgba(120,120,128,.32);color:#F2F2F7}
+  .sos-test-icon{background:rgba(120,120,128,.14);color:#111111;border-color:rgba(60,60,67,.24)}
+  body.dark .sos-test-icon{background:rgba(120,120,128,.30);color:#F2F2F7;
+    border-color:rgba(229,229,234,.28)}
+  .sos-test-icon.on{background:#111111;color:#FFFFFF;border-color:#111111;
+    box-shadow:0 6px 16px rgba(0,0,0,.22)}
+  body.dark .sos-test-icon.on{background:#F2F2F7;color:#111111;border-color:#F2F2F7}
+  .test-reset-btn{background:rgba(120,120,128,.14);color:#111111;border-color:rgba(60,60,67,.24)}
+  body.dark .test-reset-btn{background:rgba(120,120,128,.30);color:#F2F2F7;
+    border-color:rgba(229,229,234,.28)}
+  .sos-more{color:#111111;font-weight:600}body.dark .sos-more{color:#F2F2F7}
+  /* VNeID trung tính; đã tích chỉ dấu ✓ chỉ báo */
+  .vneid-doc.on{background:#EDEDF0;color:#111111}
+  body.dark .vneid-doc.on{background:#3A3A3C;color:#F2F2F7}
+  .vneid-doc.on .vlab{color:#111111;font-weight:700}
+  body.dark .vneid-doc.on .vlab{color:#F2F2F7}
+  .vneid-doc.c0.on,.vneid-doc.c1.on,.vneid-doc.c2.on,.vneid-doc.c3.on,.vneid-doc.c4.on{background:#EDEDF0}
+  body.dark .vneid-doc.c0.on,body.dark .vneid-doc.c1.on,body.dark .vneid-doc.c2.on,
+  body.dark .vneid-doc.c3.on,body.dark .vneid-doc.c4.on{background:#3A3A3C}
+  .vneid-doc.on .vcheck{background:#111111;color:#FFFFFF}
+  body.dark .vneid-doc.on .vcheck{background:#F2F2F7;color:#111111}
+  .hh-swipe-action{background:#111111;color:#FFFFFF;font-weight:700}
+  body.dark .hh-swipe-action{background:#F2F2F7;color:#111111}
+  .hh-rel-pill,.hh-rel-pill.head{background:rgba(120,120,128,.16);color:#3A3A3C}
+  body.dark .hh-rel-pill,body.dark .hh-rel-pill.head{background:rgba(120,120,128,.34);color:#E5E5EA}
+  /* Chỉ báo Cần xác minh giữ amber */
   .verify-badge{background:rgba(255,180,84,.28);color:var(--amber-ink)}
   body.dark .verify-badge{background:rgba(255,180,84,.30);color:#FFE1B3}
+  /* Rõ chữ, viên bọc không lẹm: đệm cân, line-height đủ dấu tiếng Việt,
+     không cắt chữ trong viên */
+  nav{left:10px;right:10px;padding:6px 4px;align-items:stretch}
+  nav button{justify-content:center;min-height:54px;padding:7px 1px 7px;gap:2px;
+    font-size:12px;letter-spacing:-.2px;line-height:1.3;overflow:visible;white-space:nowrap}
+  nav button .ic{line-height:1}
+  @media (max-width:380px){nav button{font-size:11.5px;letter-spacing:-.3px}}
+  .seg button,.sos-tab,.warn-seg button{line-height:1.35;overflow:visible;white-space:nowrap}
+  .seg button{padding:9px 8px}
+  .sos-tab{padding:10px 8px}
+  .warn-seg button{padding:7px 4px}
+  .hh-rel-pill{line-height:1.35;padding:4px 11px;overflow:visible;white-space:nowrap}
+  .verify-badge{line-height:1.35;padding:3px 9px;overflow:visible;white-space:nowrap}
+  .btn,.btn-light,.test-reset-btn,.sos-confirm-btns button{line-height:1.35;overflow:visible}
+  .test-reset-btn{height:auto;min-height:42px;padding:9px 16px}
+  .sos-confirm-btns button{padding:13px 10px}
 </style>
 </head>
 <body>
@@ -1318,7 +1328,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '203-cung-loai-mot-mau';
+var VERSION = '204-chi-dac-biet-moi-mau';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1423,7 +1433,7 @@ var state = {
   tab: 'search', screen: null, residents: [], settings: {}, warningFields: [], warningLevels: {},
   query: '', vneidQuery: '', shown: 100, vneidShown: 100, page: 1, perPage: 100,
   detailId: null, formId: undefined, settingsSection: null, fieldKey: null, infoAddrGroup: null,
-  sosId: null, sosOpen: true, sosShown: 100, sosQuery: '', sosTab: 'chua', sosSaving: {},
+  sosId: null, sosOpen: false, sosShown: 100, sosQuery: '', sosTab: 'chua', sosSaving: {},
   sosTestMode: false, sosListScroll: 0, featureQuery: '', settingsQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
   listSort: JSON.parse(localStorage.getItem('dc-list-sort') || '{}'),
   listFilter: JSON.parse(localStorage.getItem('dc-list-filter') || '{}'),
@@ -1823,7 +1833,7 @@ function warningLevelOf(key) {
   if (lv === 'yellow' || lv === 'red') return lv;
   if (lv === 'off') return '';
   /* Cảnh báo hộ + từng lỗi hộ mặc định Vàng để giữ cảnh báo hiện hành. */
-  if (HH_WARN_KEYS.indexOf(key) !== -1 ||
+  if (key === 'dupCccd' || HH_WARN_KEYS.indexOf(key) !== -1 ||
       HH_ERROR_KEYS.indexOf(key) !== -1) return 'yellow';
   if (state.warningFields.indexOf(key) !== -1) return 'yellow';
   return '';
@@ -1869,6 +1879,23 @@ function importWarnLevel(textValue) {
   });
   return lv;
 }
+var dupCccdCache = { src: null, len: -1, ids: {} };
+function duplicateCccdIds() {
+  if (dupCccdCache.src === state.residents &&
+      dupCccdCache.len === state.residents.length) return dupCccdCache.ids;
+  var byCccd = {};
+  mainResidents().forEach(function (p) {
+    var c = text(p.cccd).replace(/\s+/g, '');
+    if (c) (byCccd[c] = byCccd[c] || []).push(p.id);
+  });
+  var ids = {};
+  Object.keys(byCccd).forEach(function (c) {
+    if (byCccd[c].length > 1)
+      byCccd[c].forEach(function (id) { ids[id] = true; });
+  });
+  dupCccdCache = { src: state.residents, len: state.residents.length, ids: ids };
+  return ids;
+}
 /* Map key -> {level, reason} cho một người: thiếu trường đã cài cấp +
    cảnh báo hộ đặt đúng trường Số hộ khẩu/Tên chủ hộ/Quan hệ. */
 function personFieldWarnings(p) {
@@ -1884,6 +1911,13 @@ function personFieldWarnings(p) {
     if (!fieldValueOf(p, def[0]))
       add(def[0], 'Thiếu ' + warnFieldLabel(def));
   });
+  if (!p.canXacMinh && duplicateCccdIds()[p.id]) {
+    var dlv = warningLevelOf('dupCccd');
+    if (dlv && (!out.cccd || (dlv === 'red' && out.cccd.level !== 'red')))
+      out.cccd = { level: dlv, reason: 'Trùng số căn cước' };
+    else if (dlv && out.cccd.reason.indexOf('Trùng số căn cước') === -1)
+      out.cccd.reason += '; Trùng số căn cước';
+  }
   var errs = householdErrors().byPerson[p.id] || {};
   HH_ERROR_DEFS.forEach(function (d) {
     if (!errs[d[0]]) return;
@@ -2162,6 +2196,7 @@ function goTab(tab) {
     state.screen = null; state.detailId = null;
     state.formId = undefined; state.settingsSection = null; state.fieldKey = null;
     state.hhFormMode = null; state.hhCreateOpen = false; state.detailReturn = null;
+    state.sosId = null; state.sosOpen = false; state.sosTestMode = false;
     render(); window.scrollTo(0, 0);
     toTopTarget = null; toTopLastY = 0;
     saveTabSnapshot(tab);
@@ -2324,12 +2359,12 @@ function renderOverview() {
     return '<div class="ov-block" data-ov="' + id + '">' + blocks[id] + '</div>';
   }).join('') + '</div>';
 }
-function personCard(p, idx) {
+function personCard(p, idx, onclickFn) {
   var meta = personMeta(p);
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
   var addr = joinedAddr(p, 'ThuongTru');
   return '<button class="card person' + (warnBadgeHtml(p) ? ' has-warn' : '') +
-    '" onclick="openDetail(\'' + esc(p.id) + '\')">' + warnBadgeHtml(p) +
+    '" onclick="' + (onclickFn || 'openDetail') + '(\'' + esc(p.id) + '\')">' + warnBadgeHtml(p) +
     '<span class="person-top"><span class="stt">' + (idx + 1) + '</span>' +
     '<span style="flex:1;min-width:0"><span class="name' + cls + '">' + esc(dash(p.hoTen)) + '</span>' +
     (p.canXacMinh ? '<span class="verify-badge">Cần xác minh</span>' : '') +
@@ -3442,7 +3477,6 @@ function sosPayload(p) {
   if (!/^\d{12}$/.test(d.cccd)) missing.push('số căn cước');
   if (!d.fullName) missing.push('họ và tên');
   if (!d.gender) missing.push('giới tính');
-  if (!d.gender) missing.push('giới tính');
   if (!/^\d{8}$/.test(d.dob)) missing.push('ngày sinh');
   if (!d.address) missing.push('địa chỉ');
   return { data: d, text: qrCccdPayload(d), missing: missing };
@@ -3459,13 +3493,27 @@ function sosTestIconHtml() {
     '<path d="M14 10V3h7v7z"/>' +
     '<path d="M14 21v-3.5L20.5 11l2.5 2.5L16.5 20H14z"/></svg></button>';
 }
+var SOS_EMPTY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
+  '<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>';
 function sosQrHtml(p) {
+  if (!p) {
+    return sosTestIconHtml() + '<div class="sos-qr-main">' +
+      '<div class="sos-qr test-qr-empty" id="sosQr" data-payload="">' +
+      SOS_EMPTY_ICON + '<span>Chọn để<br>hiển thị mã</span></div>' +
+      '<div class="sos-qr-info"></div></div>';
+  }
   var data = sosPayload(p);
-  var head = data.text
+  var missing = data.missing.filter(function (x, i) {
+    return data.missing.indexOf(x) === i;
+  });
+  /* Đủ và đúng 5 trường mới hiện mã; thiếu/sai khung ghi rõ thiếu gì */
+  var head = (!missing.length && data.text)
     ? '<div class="sos-qr" id="sosQr" data-payload="' + esc(data.text) + '">' +
       '<canvas class="qr-cccd-canvas" id="sosQrCanvas" role="img" aria-label="Mã QR SOS"></canvas></div>'
     : '<div class="sos-qr test-qr-empty" id="sosQr" data-payload="">' +
-      '<span>Chưa có thông tin<br>để tạo mã</span></div>';
+      SOS_EMPTY_ICON + '<span class="sos-missing" style="margin-top:0">Thiếu: ' +
+      esc(missing.join(', ')) + '</span></div>';
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
   var sub = [cccdText(p.cccd), [text(p.gioiTinh),
     (p.ngaySinh && p.thangSinh && p.namSinh)
@@ -3473,20 +3521,16 @@ function sosQrHtml(p) {
     .filter(Boolean).join(' · ')].filter(Boolean).join('<br>');
   var addrInfo = sosAddrInfo(p);
   var addr = addrInfo.value;
-  var missing = data.missing.filter(function (x, i) {
-    return data.missing.indexOf(x) === i;
-  });
   return sosTestIconHtml() + '<div class="sos-qr-main">' + head +
     '<div class="sos-qr-info"><div class="sos-name' + cls + '">' + esc(dash(p.hoTen)) + '</div>' +
     (sub ? '<div class="sos-sub">' + sub + '</div>' : '') +
     '<div class="sos-addr">' + esc(addrInfo.label) + ': ' +
     esc(addr || '—') + '</div>' +
-    (missing.length
-      ? '<div class="sos-missing">Thiếu: ' + esc(missing.join(', ')) + '</div>' : '') +
     '</div></div>';
 }
 function paintSosQr(p) {
   var canvas = $('sosQrCanvas'); if (!canvas || !p) return;
+  if (sosPayload(p).missing.length) return;
   try {
     renderToCanvas(canvas, sosQrData(p));
   } catch (e) {
@@ -3494,19 +3538,49 @@ function paintSosQr(p) {
     if (box) box.innerHTML = '<div class="empty">Không tạo được mã QR: ' + esc(e.message || e) + '</div>';
   }
 }
+function sosVisibleList() {
+  return filteredResidents(state.sosQuery, 'sos').filter(function (p) {
+    return state.sosTab === 'da' ? !!p.sosDaCai : !p.sosDaCai;
+  });
+}
+function sosSyncSelection() {
+  if (!state.sosId) { state.sosOpen = false; return false; }
+  var visible = sosVisibleList().some(function (p) { return p.id === state.sosId; });
+  if (!visible) { state.sosId = null; state.sosOpen = false; return true; }
+  return false;
+}
+function sosRefreshQr() {
+  var card = $('sosQrCard'); if (!card || state.sosTestMode) return;
+  var p = state.sosId ? byId(state.sosId) : null;
+  card.innerHTML = sosQrHtml(p);
+  if (p) paintSosQr(p);
+}
 function selectSos(id) {
   var p = byId(id); if (!p) return;
-  if (state.sosId === id) state.sosOpen = !state.sosOpen;
+  if (state.sosId === id) { state.sosId = null; state.sosOpen = false; }
   else { state.sosId = id; state.sosOpen = true; }
-  $('sosQrCard').innerHTML = sosQrHtml(p);
-  paintSosQr(p);
+  sosRefreshQr();
   var rows = document.querySelectorAll('.sos-row');
   rows.forEach(function (r) {
-    var on = r.getAttribute('data-id') === id && state.sosOpen;
+    var on = r.getAttribute('data-id') === state.sosId && state.sosOpen;
     r.classList.toggle('on', on);
     var main = r.querySelector('.sos-row-main');
     if (main) main.setAttribute('aria-expanded', on ? 'true' : 'false');
   });
+}
+function selectSosFromWarnings(id) {
+  var p = byId(id); if (!p) return;
+  state.sosId = id; state.sosOpen = true;
+  state.sosTab = p.sosDaCai ? 'da' : 'chua';
+  state.sosQuery = ''; state.sosShown = 100;
+  state.filterGender = ''; state.filterAgeGroup = ''; state.filterAddr = {};
+  state.screen = 'sos'; state.sosTestMode = false; state.panel = null;
+  render(); window.scrollTo(0, 0);
+}
+function sosSearchInput(el) {
+  state.sosQuery = el.value; state.sosShown = 100;
+  if (sosSyncSelection()) sosRefreshQr();
+  var list = $('sosList'); if (list) list.innerHTML = sosListHtml();
 }
 function sosMissingFields(p) {
   var f = [];
@@ -3549,11 +3623,11 @@ function renderSosWarnings() {
   var idx = 0;
   var dupHtml = w.dupGroups.length ? w.dupGroups.map(function (g) {
     return '<h2 class="group">Trùng ' + esc(cccdText(g.cccd)) + ' · ' + g.people.length + ' bản ghi</h2>' +
-      g.people.map(function (p) { return personCard(p, idx++); }).join('');
+      g.people.map(function (p) { return personCard(p, idx++, 'selectSosFromWarnings'); }).join('');
   }).join('') : '<div class="empty">Không có bản ghi trùng</div>';
   var missHtml = w.missingList.length ? w.missingList.map(function (m) {
     return '<div class="sos-warn-note">Thiếu: ' + esc(m.fields.join(', ')) + '</div>' +
-      personCard(m.p, idx++);
+      personCard(m.p, idx++, 'selectSosFromWarnings');
   }).join('') : '<div class="empty">Không có bản ghi thiếu</div>';
   $('main').innerHTML =
     '<div class="float-search">' + backInSearchHtml("state.screen='sos';render()") +
@@ -3576,6 +3650,7 @@ function sosTabsHtml() {
 }
 function setSosTab(tab) {
   state.sosTab = tab; state.sosShown = 100;
+  if (sosSyncSelection()) sosRefreshQr();
   var tabs = $('sosTabs'); if (tabs) tabs.innerHTML = sosTabsHtml();
   var el = $('sosList'); if (el) el.innerHTML = sosListHtml();
 }
@@ -3597,8 +3672,13 @@ function confirmSosCai(id) {
   var info = [['Họ và tên', p.hoTen, nameCls], ['Số căn cước', cccdText(p.cccd)],
     ['Giới tính', p.gioiTinh], ['Ngày sinh', dob],
     [addrInfo.label, addrInfo.value], ['Hộ gia đình', p.tenChuHo]];
+  var miss5 = sosPayload(p).missing.filter(function (x, i, a) {
+    return a.indexOf(x) === i;
+  });
   wrap.innerHTML = '<div class="sos-confirm-box" role="alertdialog" aria-modal="true">' +
     '<div class="sos-confirm-title">Đã cài SOS?</div>' +
+    (miss5.length ? '<div class="sos-missing">Thiếu: ' + esc(miss5.join(', ')) +
+      ' — chưa hiện mã</div>' : '') +
     '<div class="sos-confirm-info">' + info.map(function (r) {
       return '<div class="sos-confirm-row"><span class="k">' + esc(r[0]) +
         '</span><span class="v' + (r[2] || '') + '">' + esc(dash(r[1])) + '</span></div>';
@@ -3625,6 +3705,7 @@ function saveSosCai(btn, id, value) {
     delete state.sosSaving[id];
     p.sosDaCai = value;
     closeSosConfirm();
+    if (sosSyncSelection()) sosRefreshQr();
     var tabs = $('sosTabs'); if (tabs) tabs.innerHTML = sosTabsHtml();
     var el = $('sosList'); if (el) el.innerHTML = sosListHtml();
     toast(value ? 'Đã cài.' : 'Đã bỏ Đã cài.');
@@ -3636,9 +3717,7 @@ function saveSosCai(btn, id, value) {
   });
 }
 function sosListHtml() {
-  var list = filteredResidents(state.sosQuery, 'sos').filter(function (p) {
-    return state.sosTab === 'da' ? !!p.sosDaCai : !p.sosDaCai;
-  });
+  var list = sosVisibleList();
   if (!list.length) return '<div class="empty">' +
     (state.sosTab === 'da' ? 'Chưa có người nào Đã cài' : 'Không còn người Chưa cài') + '</div>';
   return list.slice(0, state.sosShown).map(function (p, i) {
@@ -3673,9 +3752,8 @@ function sosListHtml() {
 function renderSos() {
   var testMode = !!state.sosTestMode;
   hideHeaderKeepBack(testMode ? 'closeSosTest()' : "state.screen=null;render()");
-  if (!byId(state.sosId) || byId(state.sosId).canXacMinh) { var _m = mainResidents(); state.sosId = _m.length ? _m[0].id : null; }
-  var p = byId(state.sosId);
-  if (!p) { $('main').innerHTML = '<div class="empty">Không có người nào</div>'; return; }
+  if (!testMode) sosSyncSelection();
+  var p = state.sosId ? byId(state.sosId) : null;
   var topBar = testMode
     ? '<div class="float-search">' + backInSearchHtml('closeSosTest()') +
       '<span class="search" style="display:flex;align-items:center">Kiểm tra mã QR</span>' +
@@ -3684,7 +3762,7 @@ function renderSos() {
       '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>Làm mới</button></div>'
     : '<div class="float-search">' + backInSearchHtml("state.screen=null;render()") +
       '<input class="search" type="search" placeholder="Tìm tên, số căn cước, điện thoại…" value="' +
-      esc(state.sosQuery) + '" oninput="state.sosQuery=this.value;state.sosShown=100;document.getElementById(\'sosList\').innerHTML=sosListHtml()">' +
+      esc(state.sosQuery) + '" oninput="sosSearchInput(this)">' +
       sortFilterIcons('sos', filteringActive('sos')) + '</div>' + panelHtml();
   var lower = testMode
     ? '<div class="sos-test-scroll" id="sosTestScroll">' + sosTestFormHtml() + '</div>'
@@ -3699,7 +3777,7 @@ function renderSos() {
     growTestAddr($('t_diaChi'));
     updateTestQr();
   } else {
-    paintSosQr(p);
+    if (p) paintSosQr(p);
     var list = $('sosList');
     if (list && state.sosListScroll) list.scrollTop = state.sosListScroll;
   }
@@ -3713,6 +3791,9 @@ function toggleSosTest() {
   var list = $('sosList');
   if (list) state.sosListScroll = list.scrollTop || 0;
   state.sosTest = Object.assign(sosTestDefault(), state.sosTest || {});
+  var _t = state.sosTest;
+  if (!_t.cccd && !_t.oldId && !_t.hoTen && !_t.ngaySinh && !_t.diaChi && !_t.ngayCap)
+    _t.gioiTinh = '';
   state.sosTestMode = true;
   state.screen = 'sos';
   renderSos();
@@ -3827,6 +3908,7 @@ function updateTestQr() {
   if (!d.cccd) missing.push('số căn cước');
   else if (!/^\d{12}$/.test(d.cccd)) invalid.push('số căn cước chưa đủ 12 số');
   if (!d.fullName) missing.push('họ và tên');
+  if (!d.gender) missing.push('giới tính');
   if (!d.dob) missing.push('ngày sinh');
   else if (!validDate8(d.dob) || !parseDobInput(d.dob)) invalid.push('ngày sinh chưa đúng');
   if (!d.address) missing.push('địa chỉ');
@@ -3836,36 +3918,37 @@ function updateTestQr() {
   var sub = [d.cccd ? cccdText(d.cccd) : '', [d.gender,
     parsed ? dobDisplay(parsed.d, parsed.m, parsed.y) : state.sosTest.ngaySinh]
     .filter(Boolean).join(' · ')].filter(Boolean).join('<br>');
-  var payload = qrCccdPayload(input);
-  var head;
-  if (!payload) {
-    head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
-      '<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>' +
-      '<span>Nhập thông tin<br>để hiển thị mã</span></div>';
-  } else if (invalid.length) {
-    head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
-      '<span>Sửa thông tin chưa đúng<br>để hiển thị mã</span></div>';
-    payload = '';
-  } else {
-    head = '<div class="sos-qr" id="testQr" data-payload="' + esc(payload) + '">' +
-      '<canvas class="qr-cccd-canvas" id="testQrCanvas" role="img" aria-label="Mã QR test"></canvas></div>';
-  }
   var uniq = function (arr) {
     return arr.filter(function (x, i) { return arr.indexOf(x) === i; });
   };
   var hasInput = !!(d.cccd || d.oldId || d.fullName || d.gender || d.dob ||
     d.address || d.issueDate);
+  var gateInvalid = invalid.filter(function (x) {
+    return x.indexOf('ngày cấp') !== 0;
+  });
+  var complete = !missing.length && !gateInvalid.length;
+  var payload = complete ? qrCccdPayload(input) : '';
+  var head;
+  if (!hasInput) {
+    head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
+      SOS_EMPTY_ICON + '<span>Nhập thông tin<br>để hiển thị mã</span></div>';
+  } else if (!complete) {
+    var notes = [];
+    if (missing.length) notes.push('Thiếu: ' + uniq(missing).join(', '));
+    if (gateInvalid.length) notes.push('Chưa đúng: ' + uniq(gateInvalid).join(', '));
+    head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
+      SOS_EMPTY_ICON + '<span class="sos-missing" style="margin-top:0">' +
+      esc(notes.join('. ')) + '</span></div>';
+  } else {
+    head = '<div class="sos-qr" id="testQr" data-payload="' + esc(payload) + '">' +
+      '<canvas class="qr-cccd-canvas" id="testQrCanvas" role="img" aria-label="Mã QR test"></canvas></div>';
+  }
   card.innerHTML = sosTestIconHtml() + '<div class="sos-qr-main">' + head +
-    '<div class="sos-qr-info">' + (hasInput
-      ? '<div class="sos-name' + cls + '">' + esc(d.fullName || '—') + '</div>' : '') +
+    '<div class="sos-qr-info">' + (d.fullName
+      ? '<div class="sos-name' + cls + '">' + esc(d.fullName) + '</div>' : '') +
     (hasInput && sub ? '<div class="sos-sub">' + sub + '</div>' : '') +
     (hasInput && d.address ? '<div class="sos-addr">' + esc(d.address) + '</div>' : '') +
-    (invalid.length ? '<div class="sos-missing">Chưa đúng: ' +
-      esc(uniq(invalid).join(', ')) + '</div>' : '') +
-    (missing.length && payload ? '<div class="sos-missing">Thiếu: ' +
-      esc(uniq(missing).join(', ')) + '</div>' : '') + '</div></div>';
+    '</div></div>';
   if (payload) {
     try {
       renderToCanvas($('testQrCanvas'), input);
@@ -5397,8 +5480,14 @@ function renderWarnSettings() {
           if (def[0] === 'mqhChuHo') return !text(pp.mqhChuHo);
           return !fieldValueOf(pp, def[0]);
         }).length;
-        return warnLevelRowHtml(def[0], def[1], fmtNum(missing) + ' thiếu',
+        var row = warnLevelRowHtml(def[0], def[1], fmtNum(missing) + ' thiếu',
           'Cảnh báo ' + warnFieldLabel(def));
+        if (def[0] === 'cccd') {
+          var dupN = Object.keys(duplicateCccdIds()).length;
+          row += warnLevelRowHtml('dupCccd', 'Trùng số căn cước',
+            fmtNum(dupN) + ' người', 'Cảnh báo trùng số căn cước');
+        }
+        return row;
       }).join('') +
       (g === 'Hộ khẩu' ? HH_ERROR_DEFS.map(function (d) {
         return warnLevelRowHtml(d[0], d[1],
@@ -5470,7 +5559,8 @@ function setWarnLevel(key, level, btn) {
   if (!warnLastSaved)
     warnLastSaved = JSON.parse(JSON.stringify(state.warningLevels || {}));
   state.warningLevels = state.warningLevels || {};
-  if (level === 'off' && HH_WARN_KEYS.indexOf(key) === -1 &&
+  if (level === 'off' && key !== 'dupCccd' &&
+      HH_WARN_KEYS.indexOf(key) === -1 &&
       HH_ERROR_KEYS.indexOf(key) === -1)
     delete state.warningLevels[key];
   else state.warningLevels[key] = level;
