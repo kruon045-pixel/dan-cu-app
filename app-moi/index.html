@@ -3102,7 +3102,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '273-ban-ghi-duy-nhat';
+var VERSION = '274-phien-trong-ngay';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3583,7 +3583,7 @@ function load() {
     var had = !!(auth && auth.token);
     clearSessionData();
     renderLoginGate(had
-      ? 'Phiên đăng nhập đã hết hạn (1 ngày). Đăng nhập lại.' : '');
+      ? 'Phiên đăng nhập đã hết hạn. Đăng nhập lại.' : '');
     return;
   }
   scheduleSessionExpiry();
@@ -3629,7 +3629,10 @@ function setAuth(v) {
     else localStorage.removeItem('dcAuth');
   } catch (e) {}
 }
-/* Phiên lưu đúng 1 ngày: chỉ giữ token + hạn, không lưu mật khẩu. */
+/* Phiên chỉ lưu trong ngày: hết hạn đúng 00:00 giờ Việt Nam kế tiếp
+   sau lúc đăng nhập; đăng nhập lại trong khung 00:00–01:00 thì giữ tới
+   00:00 hôm sau, không bị xoá lại trong cùng khung. Chỉ giữ token + hạn,
+   không lưu mật khẩu. */
 var sessionTimer = null;
 function sessionExpiresAt() {
   if (!auth || !auth.token) return 0;
@@ -3637,8 +3640,12 @@ function sessionExpiresAt() {
   if (!exp) exp = Number(String(auth.token).split('.')[1]) || 0;
   return exp;
 }
+function isSessionExpiry(exp) {
+  return !!exp && (exp + 7 * 3600 * 1000) % (24 * 3600 * 1000) === 0;
+}
 function authStillValid() {
-  return !!(auth && auth.token && sessionExpiresAt() > Date.now());
+  var exp = sessionExpiresAt();
+  return !!(auth && auth.token && isSessionExpiry(exp) && exp > Date.now());
 }
 function setAuthFromSession(res) {
   setAuth({ token: res.token, account: res.account,
@@ -3650,7 +3657,7 @@ function scheduleSessionExpiry() {
   if (!authStillValid()) return;
   var wait = sessionExpiresAt() - Date.now();
   sessionTimer = setTimeout(function () {
-    expireSession('Phiên đăng nhập đã hết hạn (1 ngày). Đăng nhập lại.');
+    expireSession('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
   }, Math.min(wait + 250, 2147483647));
 }
 function clearSessionData() {
@@ -3679,6 +3686,16 @@ function expireSession(message) {
   clearSessionData();
   renderLoginGate(message || 'Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
 }
+/* Đang mở app tới 00:00 thì hẹn giờ tự thoát; app ở nền bị hệ thống
+   hoãn hẹn giờ thì kiểm tra lại ngay khi quay lại app. */
+function checkSessionOnResume() {
+  if (auth && auth.token && !authStillValid())
+    expireSession('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
+}
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) checkSessionOnResume();
+});
+window.addEventListener('pageshow', checkSessionOnResume);
 /* Khoá chống thay đổi đè: nhân khẩu/hộ có phiếu đang chờ phê duyệt
    không sửa thêm được tới khi admin xử lý xong phiếu. */
 function lockOfResident(id) {
