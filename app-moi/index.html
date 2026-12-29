@@ -1714,7 +1714,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '228-tai-nen-an-toan';
+var VERSION = '229-phan-quyen';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6424,7 +6424,7 @@ function savePerson() {
 /* ---------- Cài đặt ---------- */
 var SETTINGS_SECTIONS = [['general','Cài đặt chung',''],
   ['account','Tài khoản',''],
-  ['approval','Phê duyệt phiếu thay đổi',''],
+  ['permissions','Phân quyền','Phê duyệt phiếu thay đổi'],
   ['notify','Thông báo',''],
   ['data','Dữ liệu',''],['other','Khác','']];
 function isAdminUser() {
@@ -6433,9 +6433,9 @@ function isAdminUser() {
 function settingsListHtml() {
   var q = noAccent(state.settingsQuery);
   var items = SETTINGS_SECTIONS.filter(function (s) {
-    if (!isAdminUser() && (s[0] === 'approval' || s[0] === 'notify')) return false;
+    if (!isAdminUser() && (s[0] === 'permissions' || s[0] === 'notify')) return false;
     var has = s[0] !== 'other';
-    return (!q || noAccent(s[1]).indexOf(q) !== -1) &&
+    return (!q || noAccent(s[1] + ' ' + (s[2] || '')).indexOf(q) !== -1) &&
       (!state.listFilter.settings || (state.listFilter.settings === 'has') === has);
   });
   if (state.listSort.settings === 'nameAsc' || state.listSort.settings === 'nameDesc') {
@@ -6503,6 +6503,17 @@ function renderSettingsSection() {
     renderImportPage(); return;
   }
   if (section === 'account') { renderAccountPage(); return; }
+  if (section === 'permissions') {
+    if (!isAdminUser()) {
+      $('main').innerHTML = '<div class="empty">Chỉ admin cài được mục này.</div>';
+      return;
+    }
+    $('main').innerHTML = '<div class="card group-card">' +
+      '<button class="ios-row" onclick="state.settingsSection=\'approval\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
+      '<span class="row-title">Phê duyệt phiếu thay đổi</span>' +
+      '<span class="chev">›</span></button></div>';
+    return;
+  }
   if (section === 'approval') { renderApprovalSettings(); return; }
   if (section !== 'info') {
     $('main').innerHTML = '<div class="empty">Chưa có nội dung</div>';
@@ -6665,7 +6676,7 @@ function setWarnLevel(key, level, btn) {
 /* ---------- Tài khoản admin + cộng tác viên ---------- */
 var accountDraft = null;
 function renderApprovalSettings() {
-  header('Phê duyệt phiếu thay đổi', "state.screen=null;render()");
+  header('Phê duyệt phiếu thay đổi', "state.settingsSection='permissions';state.screen='settingsSection';render()");
   if (!isAdminUser()) {
     $('main').innerHTML = '<div class="empty">Chỉ admin cài được mục này.</div>';
     return;
