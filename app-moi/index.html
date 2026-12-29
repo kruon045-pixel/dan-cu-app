@@ -494,14 +494,9 @@
   body.dark .panel-card{box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
 
   /* v137 — Tổng quan */
-  .ov-kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
-  .ov-kpi{margin:0;padding:14px 10px;text-align:center}
-  .ov-kpi .num{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
-  .ov-kpi .lab{font-size:13px;color:#6D6D72;margin-top:4px;line-height:1.3}
-  body.dark .ov-kpi .lab{color:#AEAEB2}
   .ov-card{margin-bottom:12px}
   .ov-block{margin-bottom:12px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-  .ov-block .ov-kpis,.ov-block .ov-card{margin-bottom:0}
+  .ov-block .ov-card{margin-bottom:0}
   .ov-title{font-size:17px;font-weight:700;letter-spacing:-.2px;margin-bottom:14px}
   .ov-donut-wrap{display:flex;align-items:center;gap:18px}
   .ov-donut{width:132px;height:132px;flex:none;border-radius:50%;position:relative;
@@ -522,6 +517,24 @@
   .ov-leg .lab{flex:1;min-width:0}
   .ov-leg .val{color:#6D6D72;white-space:nowrap;text-align:right}
   body.dark .ov-leg .val{color:#AEAEB2}
+  /* v200 — Tổng quan mẫu B: donut số dân căn giữa, chú thích dưới 3 cột */
+  .ov-pop-donut-wrap{display:flex;justify-content:center}
+  .ov-pop-donut{width:168px;height:168px}
+  .ov-pop-donut::after{inset:30px}
+  .ov-pop-donut .ov-donut-center b{font-size:30px;letter-spacing:-.5px}
+  .ov-pop-donut .ov-donut-center span{font-size:13px;margin-top:2px}
+  .ov-pop-legend{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
+    margin-top:18px;padding-top:14px;border-top:1px solid rgba(60,60,67,.14)}
+  body.dark .ov-pop-legend{border-top-color:rgba(255,255,255,.12)}
+  .ov-pop-leg{min-width:0;text-align:center}
+  .ov-pop-leg .lab{display:flex;align-items:center;justify-content:center;gap:6px;
+    font-size:14px;color:#3A3A3C;white-space:nowrap}
+  body.dark .ov-pop-leg .lab{color:#D1D1D6}
+  .ov-pop-leg .val{margin-top:4px;font-size:16px;font-weight:700;white-space:nowrap}
+  .ov-pop-leg .pct{font-size:13px;font-weight:400;color:#6D6D72}
+  body.dark .ov-pop-leg .pct{color:#AEAEB2}
+  @media (max-width:380px){.ov-pop-donut{width:148px;height:148px}
+    .ov-pop-donut::after{inset:27px}.ov-pop-leg .lab{font-size:13px}}
   .ov-note{font-size:13px;color:#6D6D72;margin-top:10px}
   body.dark .ov-note{color:#AEAEB2}
   .ov-bars{display:flex;gap:14px;overflow-x:auto;padding:8px 2px 4px;
@@ -541,7 +554,7 @@
   .ov-bar-legend{display:flex;gap:18px;margin-bottom:6px;font-size:14px}
   .ov-bar-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
   @media (max-width:380px){.ov-donut{width:116px;height:116px}.ov-donut::after{inset:21px}
-    .ov-kpi .num{font-size:22px}.ov-leg{font-size:14px}}
+    .ov-leg{font-size:14px}}
 
   /* v140 — chi tiết: ảnh + Thông tin cá nhân một thẻ */
   .detail-merged{display:flex;gap:16px;align-items:flex-start}
@@ -769,7 +782,7 @@
   .detail-merged{display:block;overflow:visible}
   .detail-merged::after{content:"";display:block;clear:both}
   .detail-photo-space{float:left;width:112px;height:140px}
-  .detail-photo-static{float:left;position:static;
+  .detail-photo-static{float:left;position:relative;z-index:1;
     margin:0 16px 12px 0;background:#fff}
   body.dark .detail-photo-static{background:#1C1C1E}
   .detail-personal{display:block;min-width:0}
@@ -946,6 +959,34 @@ body.dark .addr-label{color:#AEAEB2}
     border:1px solid rgba(60,60,67,.28);background:#fff;display:block;margin:0 auto}
   body.dark .form-photo-big{border-color:rgba(255,255,255,.32)}
   .form-photo-actions{display:flex;gap:10px;justify-content:center;margin-top:12px}
+  /* v200 — nhấn ảnh cư dân xem lớn toàn màn hình (ngoại lệ thu phóng duy nhất) */
+  .photo-viewable{cursor:zoom-in;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+  body.photo-viewer-open{overflow:hidden}
+  .photo-viewer{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.96);color:#fff;
+    opacity:0;transition:opacity .22s ease;touch-action:none;overscroll-behavior:contain;
+    -webkit-tap-highlight-color:transparent}
+  .photo-viewer.show{opacity:1}
+  .photo-viewer-stage{position:absolute;inset:0;overflow:hidden;touch-action:none}
+  .photo-viewer-img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;
+    object-fit:contain;transform:translate(-50%,-50%);transform-origin:center;
+    user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform}
+  .photo-viewer-img.anim{transition:transform .25s ease}
+  .photo-viewer-top{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;
+    align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 26px;
+    background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
+  .photo-viewer-name{flex:1;min-width:0;font-size:17px;font-weight:600;letter-spacing:-.2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .photo-viewer-close{pointer-events:auto;flex:none;width:44px;height:44px;border:0;border-radius:50%;
+    background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .photo-viewer-close svg{width:20px;height:20px}
+  .photo-viewer-close:active{background:rgba(255,255,255,.30)}
+  .photo-viewer-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(320px,calc(100% - 48px));text-align:center;font-size:16px;line-height:1.45;
+    color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);
+    border-radius:16px;padding:18px}
+  .photo-viewer-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-size:15px;color:rgba(255,255,255,.85)}
   label.field>span.dob-wrap{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px}
   .dob-wrap input{flex:1;min-width:0}
   .dob-cal{flex:none;width:38px;height:38px;border-radius:50%;border:0;
@@ -1044,7 +1085,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '199-icon-vneid-sos';
+var VERSION = '200-xem-anh-tong-quan-tron';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1088,19 +1129,26 @@ var VERSION = '199-icon-vneid-sos';
   } catch (e) {}
 });
 /* Bỏ mọi thu phóng: pinch, gesture, double-tap */
+function inPhotoViewer(e) {
+  return !!(e.target && e.target.closest && e.target.closest('.photo-viewer'));
+}
 ['gesturestart','gesturechange','gestureend'].forEach(function (t) {
-  document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener(t, function (e) {
+    if (!inPhotoViewer(e)) e.preventDefault();
+  }, { passive: false });
 });
 document.addEventListener('touchmove', function (e) {
-  if (e.touches && e.touches.length > 1) e.preventDefault();
+  if (e.touches && e.touches.length > 1 && !inPhotoViewer(e)) e.preventDefault();
 }, { passive: false });
 var lastTouchEnd = 0;
 document.addEventListener('touchend', function (e) {
   var now = Date.now();
-  if (now - lastTouchEnd <= 300) e.preventDefault();
+  if (now - lastTouchEnd <= 300 && !inPhotoViewer(e)) e.preventDefault();
   lastTouchEnd = now;
 }, { passive: false });
-document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+document.addEventListener('dblclick', function (e) {
+  if (!inPhotoViewer(e)) e.preventDefault();
+}, { passive: false });
 var FIELDS = [
   ['tenKhac','Tên khác','Thông tin cá nhân'],['cccd','Số căn cước','Thông tin cá nhân'],
   ['ngaySinh','Ngày sinh','Thông tin cá nhân'],['gioiTinh','Giới tính','Thông tin cá nhân'],
@@ -1607,7 +1655,7 @@ function fmtPct(n, total) {
   if (!total) return '0%';
   return (n * 100 / total).toFixed(1).replace('.', ',') + '%';
 }
-function donutHtml(title, items, total) {
+function donutHtml(title, items, total, centerLabel, legendBelow) {
   var acc = 0, parts = [];
   items.forEach(function (it) {
     if (!it.value || !total) return;
@@ -1616,15 +1664,29 @@ function donutHtml(title, items, total) {
     parts.push(it.color + ' ' + from.toFixed(3) + '% ' + to.toFixed(3) + '%');
   });
   if (!parts.length) parts.push('#C7C7CC 0% 100%');
+  var donut = '<div class="ov-donut' + (legendBelow ? ' ov-pop-donut' : '') +
+    '" style="background:conic-gradient(' + parts.join(',') +
+    ')"><div class="ov-donut-center"><b>' + fmtNum(total) + '</b><span>' +
+    esc(centerLabel || 'tổng số') + '</span></div></div>';
+  if (legendBelow) {
+    var popLegend = items.map(function (it) {
+      return '<div class="ov-pop-leg"><div class="lab">' +
+        '<span class="ov-dot" style="background:' + it.color + '"></span>' +
+        esc(it.label) + '</div><div class="val">' + fmtNum(it.value) +
+        ' <span class="pct">· ' + fmtPct(it.value, total) + '</span></div></div>';
+    }).join('');
+    return '<div class="card ov-card"><div class="ov-title">' + esc(title) + '</div>' +
+      '<div class="ov-pop-donut-wrap">' + donut + '</div>' +
+      '<div class="ov-pop-legend">' + popLegend + '</div></div>';
+  }
   var legend = items.map(function (it) {
     return '<div class="ov-leg"><span class="ov-dot" style="background:' + it.color + '"></span>' +
       '<span class="lab">' + esc(it.label) + '</span>' +
       '<span class="val">' + fmtNum(it.value) + ' · ' + fmtPct(it.value, total) + '</span></div>';
   }).join('');
   return '<div class="card ov-card"><div class="ov-title">' + esc(title) + '</div>' +
-    '<div class="ov-donut-wrap"><div class="ov-donut" style="background:conic-gradient(' +
-    parts.join(',') + ')"><div class="ov-donut-center"><b>' + fmtNum(total) +
-    '</b><span>tổng số</span></div></div><div class="ov-legend">' + legend + '</div></div></div>';
+    '<div class="ov-donut-wrap">' + donut +
+    '<div class="ov-legend">' + legend + '</div></div></div>';
 }
 function renderOverview() {
   header('Tổng quan');
@@ -1688,11 +1750,11 @@ function renderOverview() {
       '</div></div><div class="ov-col-lab">' + esc(k) + '</div></div>';
   }).join('');
   var blocks = {
-    kpi: '<div class="ov-kpis">' +
-      '<div class="card ov-kpi"><div class="num">' + fmtNum(total) + '</div><div class="lab">Tổng số dân</div></div>' +
-      '<div class="card ov-kpi"><div class="num">' + fmtNum(thuong) + '</div><div class="lab">Tổng thường trú</div></div>' +
-      '<div class="card ov-kpi"><div class="num">' + fmtNum(tam) + '</div><div class="lab">Tổng tạm trú</div></div>' +
-    '</div>',
+    population: donutHtml('Số dân', [
+      { label:'Thường trú', value:thuong, color:'#3D7BC4' },
+      { label:'Tạm trú', value:tam, color:'#FF9500' },
+      { label:'Chưa rõ', value:chuaRo, color:'#AEAEB2' }
+    ], total, 'Tổng số dân', true),
     gender: donutHtml('Giới tính', genderItems, total),
     age: donutHtml('Tuổi', ageItems, total),
     khu: '<div class="card ov-card"><div class="ov-title">Số dân theo Thôn/Tổ dân phố</div>' +
@@ -1702,7 +1764,7 @@ function renderOverview() {
       (chuaRo ? '<div class="ov-note">Chưa rõ địa chỉ thường trú/tạm trú: ' + fmtNum(chuaRo) + ' người.</div>' : '') +
     '</div>'
   };
-  var order = ['kpi', 'khu', 'gender', 'age'];
+  var order = ['population', 'khu', 'gender', 'age'];
   $('main').innerHTML = '<div id="ovBlocks">' + order.map(function (id) {
     return '<div class="ov-block" data-ov="' + id + '">' + blocks[id] + '</div>';
   }).join('') + '</div>';
@@ -2293,10 +2355,240 @@ function detailRowHtml(r) {
 }
 
 function photoHtml(src, cls) {
-  if (text(src)) return '<img class="' + cls + '" src="' + esc(src) + '" alt="">';
+  if (text(src)) return '<img class="' + cls + ' photo-viewable" src="' + esc(src) +
+    '" alt="Ảnh cư dân" draggable="false" role="button" tabindex="0" ' +
+    'aria-label="Nhấn để xem ảnh lớn" onclick="openPhotoViewer(this)" ' +
+    'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPhotoViewer(this)}" ' +
+    'onerror="this.dataset.broken=\'1\'">';
   return '<div class="' + cls + ' photo-empty" aria-label="Chưa có ảnh">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
     '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg></div>';
+}
+
+/* v200 — xem ảnh cư dân lớn: chạm hai lần/chụm phóng, kéo, vuốt xuống đóng.
+   Overlay riêng, không render lại màn dưới nên cuộn/form chưa lưu giữ nguyên. */
+var photoViewer = null;
+function photoViewerName() {
+  if (state.screen === 'form') {
+    var input = $('f_hoTen');
+    if (input && text(input.value)) return text(input.value);
+    var fp = state.formId ? byId(state.formId) : null;
+    return fp ? text(fp.hoTen) : 'Ảnh cư dân';
+  }
+  var p = state.detailId ? byId(state.detailId) : null;
+  return p ? text(p.hoTen) : 'Ảnh cư dân';
+}
+function openPhotoViewer(img) {
+  if (!img) return;
+  var src = img.currentSrc || img.src || '';
+  if (!src || img.dataset.broken === '1' || (img.complete && !img.naturalWidth)) {
+    toast('Ảnh không tải được. Kiểm tra lại ảnh rồi thử lại.');
+    return;
+  }
+  closePhotoViewer(true);
+  var wrap = document.createElement('div');
+  wrap.className = 'photo-viewer';
+  wrap.id = 'photoViewer';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.setAttribute('aria-label', 'Xem ảnh ' + photoViewerName());
+  wrap.innerHTML =
+    '<div class="photo-viewer-stage" id="photoViewerStage">' +
+      '<div class="photo-viewer-loading" id="photoViewerLoading">Đang tải ảnh…</div>' +
+      '<img class="photo-viewer-img" id="photoViewerImg" alt="' + esc(photoViewerName()) +
+        '" draggable="false" style="visibility:hidden">' +
+    '</div>' +
+    '<div class="photo-viewer-top"><div class="photo-viewer-name">' +
+      esc(photoViewerName()) + '</div>' +
+      '<button type="button" class="photo-viewer-close" id="photoViewerClose" ' +
+        'aria-label="Đóng xem ảnh"><svg viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
+        '<path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+  document.body.appendChild(wrap);
+  document.body.classList.add('photo-viewer-open');
+  var view = photoViewer = {
+    wrap: wrap, stage: wrap.querySelector('#photoViewerStage'),
+    img: wrap.querySelector('#photoViewerImg'),
+    scale: 1, tx: 0, ty: 0, pointers: {}, pinch: null, drag: null,
+    lastTap: null, scrollY: window.scrollY || 0, ready: false
+  };
+  var probe = new Image();
+  probe.onload = function () {
+    if (photoViewer !== view) return;
+    view.img.src = src;
+    view.img.style.visibility = '';
+    view.ready = true;
+    var loading = $('photoViewerLoading');
+    if (loading) loading.remove();
+    applyPhotoViewerTransform(view, false);
+  };
+  probe.onerror = function () {
+    if (photoViewer !== view) return;
+    var loading = $('photoViewerLoading');
+    if (loading) {
+      loading.className = 'photo-viewer-msg';
+      loading.textContent = 'Ảnh không tải được. Nhấn × để quay lại.';
+    }
+  };
+  probe.src = src;
+  wrap.querySelector('#photoViewerClose').addEventListener('click', function (e) {
+    e.stopPropagation(); closePhotoViewer();
+  });
+  wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  view.stage.addEventListener('pointerdown', photoViewerPointerDown);
+  view.stage.addEventListener('pointermove', photoViewerPointerMove);
+  view.stage.addEventListener('pointerup', photoViewerPointerUp);
+  view.stage.addEventListener('pointercancel', photoViewerPointerUp);
+  view.stage.addEventListener('wheel', photoViewerWheel, { passive: false });
+  requestAnimationFrame(function () { wrap.classList.add('show'); });
+}
+function closePhotoViewer(instant) {
+  var view = photoViewer;
+  if (!view) return;
+  photoViewer = null;
+  document.body.classList.remove('photo-viewer-open');
+  var y = view.scrollY;
+  var done = function () {
+    if (view.wrap.parentNode) view.wrap.remove();
+    if (Math.abs((window.scrollY || 0) - y) > 1) window.scrollTo(0, y);
+  };
+  if (instant) { done(); return; }
+  view.wrap.classList.remove('show');
+  setTimeout(done, 180);
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && photoViewer) closePhotoViewer();
+});
+function clampPhotoViewer(view) {
+  view.scale = Math.max(1, Math.min(5, view.scale));
+  if (view.scale <= 1.01) { view.scale = 1; }
+  var stageW = view.stage.clientWidth || window.innerWidth;
+  var stageH = view.stage.clientHeight || window.innerHeight;
+  var baseW = view.img.offsetWidth || stageW;
+  var baseH = view.img.offsetHeight || stageH;
+  var maxX = Math.max(0, (baseW * view.scale - stageW) / 2);
+  var maxY = Math.max(0, (baseH * view.scale - stageH) / 2);
+  if (view.scale > 1) {
+    view.tx = Math.max(-maxX, Math.min(maxX, view.tx));
+    view.ty = Math.max(-maxY, Math.min(maxY, view.ty));
+  }
+}
+function applyPhotoViewerTransform(view, animate) {
+  clampPhotoViewer(view);
+  view.img.classList.toggle('anim', !!animate);
+  view.img.style.transform = 'translate(-50%,-50%) translate(' +
+    view.tx + 'px,' + view.ty + 'px) scale(' + view.scale + ')';
+  view.wrap.style.background = 'rgba(0,0,0,' +
+    (view.swipeDy ? Math.max(.45, .96 - view.swipeDy / 420) : .96) + ')';
+}
+function photoViewerZoomAt(view, nextScale, clientX, clientY, animate) {
+  nextScale = Math.max(1, Math.min(5, nextScale));
+  var rect = view.stage.getBoundingClientRect();
+  var px = clientX - rect.left - rect.width / 2;
+  var py = clientY - rect.top - rect.height / 2;
+  var ratio = nextScale / view.scale;
+  view.tx = px - (px - view.tx) * ratio;
+  view.ty = py - (py - view.ty) * ratio;
+  view.scale = nextScale;
+  if (view.scale <= 1.01) { view.scale = 1; view.tx = 0; view.ty = 0; }
+  applyPhotoViewerTransform(view, animate);
+}
+function photoViewerPointerDown(e) {
+  var view = photoViewer; if (!view || !view.ready) return;
+  try { view.stage.setPointerCapture(e.pointerId); } catch (err) {}
+  view.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  var pts = Object.keys(view.pointers).map(function (k) { return view.pointers[k]; });
+  view.img.classList.remove('anim');
+  if (pts.length === 2) {
+    view.drag = null; view.swipeDy = 0;
+    view.pinch = {
+      dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
+      midX: (pts[0].x + pts[1].x) / 2, midY: (pts[0].y + pts[1].y) / 2,
+      scale: view.scale, tx: view.tx, ty: view.ty
+    };
+  } else if (pts.length === 1) {
+    view.drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY,
+      tx: view.tx, ty: view.ty, moved: false, onImg: e.target === view.img,
+      time: Date.now() };
+  }
+  e.preventDefault();
+}
+function photoViewerPointerMove(e) {
+  var view = photoViewer; if (!view || !view.pointers[e.pointerId]) return;
+  view.pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  var pts = Object.keys(view.pointers).map(function (k) { return view.pointers[k]; });
+  if (pts.length === 2 && view.pinch) {
+    var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    var midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
+    view.scale = view.pinch.scale; view.tx = view.pinch.tx; view.ty = view.pinch.ty;
+    photoViewerZoomAt(view, view.pinch.scale * dist / view.pinch.dist,
+      view.pinch.midX, view.pinch.midY, false);
+    view.tx += midX - view.pinch.midX;
+    view.ty += midY - view.pinch.midY;
+    applyPhotoViewerTransform(view, false);
+  } else if (pts.length === 1 && view.drag && view.drag.id === e.pointerId) {
+    var dx = e.clientX - view.drag.startX, dy = e.clientY - view.drag.startY;
+    if (Math.hypot(dx, dy) > 6) view.drag.moved = true;
+    if (view.scale > 1) {
+      view.tx = view.drag.tx + dx; view.ty = view.drag.ty + dy; view.swipeDy = 0;
+    } else if (dy > 0 && dy > Math.abs(dx)) {
+      view.tx = 0; view.ty = dy; view.swipeDy = dy;
+    } else {
+      view.tx = 0; view.ty = 0; view.swipeDy = 0;
+    }
+    applyPhotoViewerTransform(view, false);
+  }
+  e.preventDefault();
+}
+function photoViewerPointerUp(e) {
+  var view = photoViewer; if (!view) return;
+  var wasPinch = !!view.pinch;
+  delete view.pointers[e.pointerId];
+  var remaining = Object.keys(view.pointers);
+  if (remaining.length < 2) view.pinch = null;
+  if (remaining.length === 1) {
+    var p = view.pointers[remaining[0]];
+    view.drag = { id: Number(remaining[0]), startX: p.x, startY: p.y,
+      tx: view.tx, ty: view.ty, moved: true, onImg: true, time: Date.now() };
+    return;
+  }
+  if (remaining.length) return;
+  var drag = view.drag; view.drag = null;
+  if (wasPinch) {
+    if (view.scale <= 1.01) { view.scale = 1; view.tx = 0; view.ty = 0; }
+    view.swipeDy = 0; applyPhotoViewerTransform(view, true);
+    return;
+  }
+  if (!drag) return;
+  var dy = e.clientY - drag.startY;
+  if (view.scale <= 1 && drag.moved && dy > 90 && dy > Math.abs(e.clientX - drag.startX)) {
+    closePhotoViewer(); return;
+  }
+  view.swipeDy = 0;
+  if (!drag.moved && Date.now() - drag.time < 500) {
+    var now = Date.now();
+    if (drag.onImg && view.lastTap && now - view.lastTap.time < 350 &&
+        Math.hypot(e.clientX - view.lastTap.x, e.clientY - view.lastTap.y) < 44) {
+      view.lastTap = null;
+      if (view.scale > 1) {
+        view.scale = 1; view.tx = 0; view.ty = 0;
+        applyPhotoViewerTransform(view, true);
+      } else {
+        photoViewerZoomAt(view, 2.5, e.clientX, e.clientY, true);
+      }
+      return;
+    }
+    view.lastTap = { time: now, x: e.clientX, y: e.clientY };
+    if (!drag.onImg) { closePhotoViewer(); return; }
+  }
+  if (view.scale <= 1) { view.tx = 0; view.ty = 0; }
+  applyPhotoViewerTransform(view, true);
+}
+function photoViewerWheel(e) {
+  var view = photoViewer; if (!view || !view.ready) return;
+  e.preventDefault();
+  photoViewerZoomAt(view, view.scale * (e.deltaY < 0 ? 1.12 : 0.89),
+    e.clientX, e.clientY, false);
 }
 function pickPhoto(input) {
   var file = input.files && input.files[0];
@@ -4885,7 +5177,7 @@ function saveField() {
 var edgeSwipe = null;
 document.addEventListener('touchstart', function (e) {
   var t = e.touches && e.touches[0];
-  edgeSwipe = (t && t.clientX <= 24 && currentBack)
+  edgeSwipe = (t && t.clientX <= 24 && currentBack && !document.querySelector('.photo-viewer'))
     ? { x: t.clientX, y: t.clientY } : null;
 }, { passive: true });
 document.addEventListener('touchend', function (e) {
