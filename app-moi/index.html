@@ -2630,6 +2630,35 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
   @media (prefers-reduced-motion:reduce){
     .filter-group-btn .fg-chev svg,.filter-group-body{transition:none}}
 
+
+  /* v259 — SOS: nền bọc thẻ đang chọn bo góc nhẹ, gọn trong khung */
+  .sos-row.on{border-radius:14px}
+  .sos-row.on::before,.sos-row.on+.sos-row::before{opacity:0}
+  /* v259 — Kiểm tra mã: hai chip cuối trang rộng đều, mép ngoài
+     căn thẳng hai mép trang, khe giữa 10px chuẩn app */
+  .test-end-actions{width:100%;display:grid;
+    grid-template-columns:1fr 1fr}
+  .test-end-actions .test-back-chip,.test-end-actions .test-reset-btn{
+    min-width:0;width:100%;justify-content:center}
+  /* v259 — nút lấy vị trí hiện tại nhanh trên hàng Vị trí */
+  .location-gps-btn{flex:none;width:44px;height:44px;border:0;
+    border-radius:50%;background:rgba(120,120,128,.16);color:#111111;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  body.dark .location-gps-btn{background:rgba(120,120,128,.32);color:#F2F2F7}
+  .location-gps-btn svg{width:22px;height:22px;display:block}
+  .location-gps-btn:active{transform:scale(.92)}
+  .location-gps-btn:disabled{opacity:.45;transform:none}
+  .location-gps-btn.busy svg{animation:loc-gps-spin 1s linear infinite}
+  @keyframes loc-gps-spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){
+    .location-gps-btn.busy svg{animation:none}}
+  .location-status{flex-basis:100%;font-size:14px;color:#6D6D72;
+    padding:0 0 8px 0}
+  body.dark .location-status{color:#AEAEB2}
+  .location-status.err{color:#D70015}
+  body.dark .location-status.err{color:#FF6961}
+  .location-field{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -2643,7 +2672,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '258-loc-day-du-vuot-canh-trai';
+var VERSION = '259-cai-dat-bo-tim-kiem-ho-khau-3-truong';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3904,6 +3933,9 @@ function confirmLeaveDirty(onLeave) {
    xác nhận xong mới chạy đúng thao tác gốc. */
 document.addEventListener('click', function (e) {
   if (leaveBypass || !formIsDirty()) return;
+  /* v259 — bảng chọn (chọn hộ/mục chọn) nằm trong form: bấm hàng
+     chọn không phải rời form, không hỏi lưu */
+  if (e.target.closest && e.target.closest('.picker')) return;
   var el = e.target.closest ? e.target.closest(
     'header .back, .back-in, .hh-cancel, .form-back, .ios-row') : null;
   if (!el) {
@@ -5347,6 +5379,7 @@ function detailGroups(p) {
   function group(title) { var g = { title: title, rows: [] }; groups.push(g); return g; }
   function add(g, key, label, value) { if (shownField(key)) g.rows.push([label, value, key]); }
   var g = group('Thông tin cá nhân');
+  add(g, 'tenKhac', 'Tên khác', p.tenKhac);
   add(g, 'cccd', 'Số căn cước', cccdText(p.cccd));
   add(g, 'ngaySinh', 'Ngày sinh', birthText(p));
   add(g, 'gioiTinh', 'Giới tính', p.gioiTinh);
@@ -7789,11 +7822,9 @@ function householdFormHtml(p) {
   var label = h ? ((h.tenChuHo || 'Chưa có chủ hộ') + ' · ' + h.soHoKhau) : 'Chưa thuộc hộ';
   var labelHtml = h ? (headNameHtml(h) + ' · ' + esc(h.soHoKhau)) : 'Chưa thuộc hộ';
   if (!canEditHousehold()) {
-    return '<label class="field" data-warn-row="soHoKhau"><span>Hộ gia đình</span>' +
-      '<input value="' + esc(label) + '" disabled>' +
-      formWarnIcon('soHoKhau', !!h, 'Hộ gia đình — chưa thuộc hộ', p) + '</label>' +
-      '<label class="field"><span>Số hộ khẩu</span>' +
-      '<input value="' + esc(p ? p.soHoKhau : '') + '" disabled></label>' +
+    return '<label class="field" data-warn-row="soHoKhau"><span>Số hộ khẩu</span>' +
+      '<input value="' + esc(p ? p.soHoKhau : '') + '" disabled>' +
+      formWarnIcon('soHoKhau', !!h, 'Số hộ khẩu', p) + '</label>' +
       '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ</span>' +
       '<input value="' + esc(p ? p.tenChuHo : '') + '" disabled>' +
       formWarnIcon('tenChuHo', !!(p && p.tenChuHo), 'Tên chủ hộ', p) + '</label>' +
@@ -7806,13 +7837,29 @@ function householdFormHtml(p) {
       '<div class="note-row" style="color:var(--muted)">Phần hộ chỉ admin hoặc cộng tác viên ' +
       'được cấp quyền Sửa hộ gia đình mới sửa được.</div>';
   }
-  return '<div class="field" data-warn-row="soHoKhau" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px">' +
-    '<span style="flex:none;white-space:nowrap;font-size:17px">Hộ gia đình</span>' +
-    '<input type="hidden" id="f_hoId" value="' + esc(p ? p.hoId : '') + '">' +
+  /* v259 — HỘ KHẨU hiện riêng đủ 3 trường, trống vẫn hiện; bấm Số hộ
+     khẩu hoặc Tên chủ hộ đều mở bảng chọn hộ như cũ */
+  var soWarn = formWarnIcon('soHoKhau', !!h, 'Số hộ khẩu', p);
+  var tenWarn = formWarnIcon('tenChuHo', !!(h && h.tenChuHo), 'Tên chủ hộ', p);
+  var rowStyle = 'display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px';
+  var soRow = shownField('soHoKhau')
+    ? '<div class="field" data-warn-row="soHoKhau" style="' + rowStyle + '">' +
+      '<span style="flex:none;white-space:nowrap;font-size:17px">Số hộ khẩu</span>' +
+      '<button type="button" class="choice-btn hh-choice" id="fbtn_hhSo" ' +
+      'aria-label="Chọn hộ gia đình" onclick="openFormHouseholdPicker()">' +
+      '<span class="cv">' + esc(h ? h.soHoKhau : 'Chưa thuộc hộ') + '</span>' +
+      '<span class="chev">›</span></button>' + soWarn + '</div>' : '';
+  var tenRow = shownField('tenChuHo')
+    ? '<div class="field" data-warn-row="tenChuHo" style="' + rowStyle + '">' +
+      '<span style="flex:none;white-space:nowrap;font-size:17px">Tên chủ hộ</span>' +
+      '<button type="button" class="choice-btn hh-choice" id="fbtn_hhTen" ' +
+      'aria-label="Chọn hộ gia đình" onclick="openFormHouseholdPicker()">' +
+      '<span class="cv">' + (h ? headNameHtml(h)
+        : (tenWarn ? '' : '—')) + '</span>' +
+      '<span class="chev">›</span></button>' + tenWarn + '</div>' : '';
+  return '<input type="hidden" id="f_hoId" value="' + esc(p ? p.hoId : '') + '">' +
     '<input type="hidden" id="f_soHoKhau" value="' + esc(p ? p.soHoKhau : '') + '">' +
-    '<button type="button" class="choice-btn hh-choice" id="fbtn_hoGiaDinh" onclick="openFormHouseholdPicker()">' +
-    '<span class="cv">' + labelHtml + '</span><span class="chev">›</span></button>' +
-    formWarnIcon('soHoKhau', !!h, 'Hộ gia đình — chưa thuộc hộ', p) + '</div>' +
+    soRow + tenRow +
     '<div id="newHouseholdBox" style="display:none">' +
     '<label class="field"><span>Số hộ khẩu mới <span class="req-star">*</span></span>' +
     '<input id="f_taoHoMoiSoHoKhau"></label>' +
@@ -7831,13 +7878,15 @@ function openFormHouseholdPicker() {
   var cur = ($('f_hoId') || {}).value || '';
   openPicker('Hộ gia đình', options, cur, function (v) {
     var hoInput = $('f_hoId'), soInput = $('f_soHoKhau');
-    var btn = $('fbtn_hoGiaDinh');
+    var btnSo = $('fbtn_hhSo'), btnTen = $('fbtn_hhTen');
     var box = $('newHouseholdBox');
     if (v === '__new__') {
       if (hoInput) hoInput.value = '';
       if (soInput) soInput.value = '';
       if (box) box.style.display = '';
-      if (btn) btn.querySelector('.cv').textContent = 'Tạo hộ mới';
+      if (btnSo) btnSo.querySelector('.cv').textContent = 'Tạo hộ mới';
+      if (btnTen) btnTen.querySelector('.cv').textContent =
+        text(($('f_hoTen') || {}).value) || '—';
       var mqh = $('f_mqhChuHo');
       if (mqh) {
         mqh.value = 'Chủ hộ';
@@ -7852,8 +7901,10 @@ function openFormHouseholdPicker() {
     var h = v ? householdById(v) : null;
     if (hoInput) hoInput.value = v;
     if (soInput) soInput.value = h ? h.soHoKhau : '';
-    if (btn) btn.querySelector('.cv').innerHTML = h
-      ? (headNameHtml(h) + ' · ' + esc(h.soHoKhau)) : 'Chưa thuộc hộ';
+    if (btnSo) btnSo.querySelector('.cv').textContent =
+      h ? h.soHoKhau : 'Chưa thuộc hộ';
+    if (btnTen) btnTen.querySelector('.cv').innerHTML =
+      h ? headNameHtml(h) : '—';
     refreshFormWarn();
   }, { search: true, placeholder: 'Tìm tên chủ hộ, số hộ khẩu…' });
 }
@@ -8058,7 +8109,7 @@ function refreshFormWarn() {
     /* Ô chọn trống: ⚠ thay “—”; hết cảnh báo thì “—” trở lại. */
     var cv = row.querySelector('.choice-btn .cv');
     var hidden = row.querySelector('input[type="hidden"]');
-    if (cv && hidden)
+    if (cv && hidden && !row.querySelector('.hh-choice'))
       cv.textContent = text(hidden.value) || (need ? '' : '—');
   });
 }
@@ -8113,6 +8164,9 @@ function formField(p, def) {
   if (key === 'soDienThoai') { type = 'tel'; extra = ' inputmode="tel"'; }
   if (/_viTri$/.test(key)) {
     var vc = parseCoords(value);
+    /* v259 — nút lấy vị trí hiện tại nhanh ngay trên hàng: bấm lấy
+       GPS điền luôn không mở bản đồ; phần còn lại của hàng vẫn mở
+       bản đồ như mẫu A */
     return '<div class="field location-field" data-warn-row="' + key + '">' +
       '<input type="hidden" id="f_' + key + '" value="' + esc(value) + '">' +
       '<button type="button" class="location-row" ' +
@@ -8124,7 +8178,16 @@ function formField(p, def) {
       (vc ? esc(vc.lat.toFixed(6) + ', ' + vc.lng.toFixed(6)) : '') +
       '</span><span class="location-pin">' + pinSvg() + '</span>' +
       '<span class="chev">›</span></span></button>' +
-      formWarnIcon(key, !!value, label, p) + '</div>';
+      '<button type="button" class="location-gps-btn" ' +
+      'aria-label="Lấy vị trí hiện tại" title="Lấy vị trí hiện tại" ' +
+      'onclick="quickGps(\'' + key + '\',this)">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round">' +
+      '<circle cx="12" cy="12" r="3.2"/>' +
+      '<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>' +
+      formWarnIcon(key, !!value, label, p) +
+      '<div class="location-status" id="f_' + key + '_gpsStatus" ' +
+      'style="display:none" role="status"></div></div>';
   }
   var shownValue = key === 'soDienThoai' ? phoneText(value) : value;
   var phoneExtra = key === 'soDienThoai' ? ' oninput="phoneTyped(this)"' : '';
@@ -8335,6 +8398,69 @@ function mapGps(btn) {
   }, function () {
     btn.disabled = false;
     toast('Chưa lấy được vị trí. Kiểm tra quyền định vị.');
+  }, { enableHighAccuracy: true, timeout: 12000 });
+}
+/* v259 — lấy vị trí hiện tại nhanh từ hàng Vị trí: GPS điền toạ độ
+   luôn, reverse geocode điền Địa chỉ cụ thể nếu đang trống như luồng
+   bản đồ; đang lấy khoá nút, lỗi báo rõ tại chỗ dưới hàng */
+function quickGps(key, btn) {
+  var status = $('f_' + key + '_gpsStatus');
+  function showStatus(t, err) {
+    if (!status) return;
+    status.textContent = t || '';
+    status.className = 'location-status' + (err ? ' err' : '');
+    status.style.display = t ? '' : 'none';
+  }
+  if (!navigator.geolocation) {
+    showStatus('Thiết bị chưa hỗ trợ định vị.', true);
+    toast('Thiết bị chưa hỗ trợ định vị.');
+    return;
+  }
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.classList.add('busy');
+  btn.setAttribute('aria-label', 'Đang lấy vị trí hiện tại');
+  showStatus('Đang lấy vị trí hiện tại…', false);
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    var lat = pos.coords.latitude, lng = pos.coords.longitude;
+    btn.disabled = false;
+    btn.classList.remove('busy');
+    btn.setAttribute('aria-label', 'Lấy vị trí hiện tại');
+    setLocationValue(key, lat.toFixed(6) + ',' + lng.toFixed(6),
+      'Đã lấy vị trí hiện tại.');
+    showStatus('', false);
+    var fillAddr = function (geoKey) {
+      if (!geoKey) return;
+      var url = 'https://api.geoapify.com/v1/geocode/reverse?lat=' +
+        encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) +
+        '&lang=vi&apiKey=' + encodeURIComponent(geoKey);
+      fetch(url).then(function (r) { return r.json(); })
+        .then(function (data) {
+          var f = data && data.features && data.features[0];
+          var addr = f && f.properties && f.properties.formatted;
+          if (!addr) return;
+          var cuThe = $('f_' + locationPrefix(key) + '_cuThe');
+          if (cuThe && !text(cuThe.value)) {
+            cuThe.value = addr;
+            cuThe.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }).catch(function () {});
+    };
+    if (mapsKeyCache !== null) fillAddr(mapsKeyCache);
+    else run('getGeoapifyConfig', [auth ? auth.token : ''],
+      function (res) {
+        mapsKeyCache = res && res.key ? res.key : '';
+        fillAddr(mapsKeyCache);
+      }, function () { fillAddr(''); });
+  }, function (err) {
+    btn.disabled = false;
+    btn.classList.remove('busy');
+    btn.setAttribute('aria-label', 'Lấy vị trí hiện tại');
+    var msg = err && err.code === 1
+      ? 'Chưa được cấp quyền định vị. Bật quyền vị trí cho trình duyệt rồi thử lại.'
+      : 'Chưa lấy được vị trí hiện tại. Kiểm tra GPS rồi thử lại.';
+    showStatus(msg, true);
+    toast(msg);
   }, { enableHighAccuracy: true, timeout: 12000 });
 }
 function mapZoom(d) {
@@ -8854,12 +8980,11 @@ function renderSettingsSection() {
     $('main').innerHTML = '<div class="empty">Chưa có nội dung</div>';
     return;
   }
-  hideHeaderKeepBack("state.tab='settings';state.settingsSection='data';state.screen='settingsSection';render()");
-  $('main').innerHTML = '<div class="float-search">' + backInSearchHtml("state.tab='settings';state.settingsSection='data';state.screen='settingsSection';render()") +
-    '<input class="search" type="search" placeholder="Tìm kiếm..." value="' +
-    esc(state.infoQuery) + '" oninput="state.infoQuery=this.value;document.getElementById(\'infoList\').innerHTML=infoListHtml()">' +
-    sortFilterIcons('info', !!state.listFilter.info) + '</div>' + panelHtml() +
-    '<div id="infoList">' + infoListHtml() + '</div>';
+  /* v259 — bỏ mọi thanh tìm kiếm ở tab Cài đặt, kể cả trang Thông
+     tin; chỉ giữ nút quay lại, danh sách hiện đủ 32 trường */
+  header('Thông tin', "state.tab='settings';state.settingsSection='data';state.screen='settingsSection';render()");
+  state.infoQuery = ''; state.listFilter.info = ''; state.listSort.info = '';
+  $('main').innerHTML = '<div id="infoList">' + infoListHtml() + '</div>';
 }
 
 
@@ -11019,7 +11144,7 @@ function jrHumanize(t) {
     .replace(/\bFieldSettings\b/g, 'Cài đặt trường thông tin')
     .replace(/\bWarningLevels\b/g, 'Cấp cảnh báo')
     .replace(/\bWarningFields\b/g, 'Trường cảnh báo');
-  var feat = { residentAdd: 'Thêm người', residentEdit: 'Chỉnh sửa thông tin',
+  var feat = { residentAdd: 'Thêm người', residentEdit: 'Chỉnh sửa',
     householdCreate: 'Thêm hộ gia đình',
     householdEdit: 'Chỉnh sửa hộ gia đình',
     householdMember: 'Thêm / chuyển / rời nhân khẩu',
@@ -11039,8 +11164,9 @@ function jrHumanize(t) {
 }
 function jrSpecific(raw, group) {
   var a = text(raw).replace(/^SOS · /, 'SOS ').replace(/^VNeID · /, 'VNeID ');
-  var map = { 'Sửa người': 'Chỉnh sửa thông tin', 'Thêm người': 'Thêm nhân khẩu',
-    'Xoá người': 'Xoá nhân khẩu', 'Sửa người chờ xác minh': 'Chỉnh sửa thông tin',
+  var map = { 'Sửa người': 'Chỉnh sửa', 'Thêm người': 'Thêm nhân khẩu',
+    'Xoá người': 'Xoá nhân khẩu', 'Sửa người chờ xác minh': 'Chỉnh sửa',
+    'Chỉnh sửa thông tin': 'Chỉnh sửa',
     'Thêm người chờ xác minh': 'Thêm nhân khẩu',
     'Sửa hộ gia đình': 'Chỉnh sửa hộ gia đình', 'Đổi chủ hộ': 'Chỉnh sửa hộ gia đình',
     'Rời hộ': 'Rời hộ gia đình',
