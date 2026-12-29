@@ -1890,7 +1890,6 @@ body.dark .login-setup .note-row{color:#AEAEB2}
 .sos-qr-card .sos-name{overflow:hidden}
 .sos-qr-card .sos-addr{display:-webkit-box;-webkit-line-clamp:3;
  -webkit-box-orient:vertical;overflow:hidden}
-.sos-row,.sos-detail{transition:none}
 @media (max-width:380px){.sos-wrap .sos-qr-card{height:184px}}
 @media (min-width:700px){.sos-wrap .sos-qr-card{height:232px}
  .sos-qr-card .sos-addr{-webkit-line-clamp:3}}
@@ -2019,6 +2018,36 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 .float-search.search-collapsed .search-mag{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){
  .float-search,.float-search>*,.search-mag{transition:none}}
+  /* v248 — chuyển động mượt toàn app: một nhịp 240–280ms, một lớp,
+     không giật/nhảy/chồng lớp */
+  nav button{transition:background-color 280ms ease,color 280ms ease}
+  nav button .ic{transition:transform 280ms cubic-bezier(.32,.72,.24,1)}
+  nav button.on .ic{transform:translateY(-1px)}
+  .seg button,.sos-tab,.warn-seg button,.chip,.btn,.btn-light{
+    transition:background-color 240ms ease,color 240ms ease,
+      box-shadow 240ms ease,opacity 240ms ease}
+  .panel-card{animation:panelIn 220ms cubic-bezier(.32,.72,.24,1)}
+  @keyframes panelIn{from{opacity:0;transform:translateY(-6px)}
+    to{opacity:1;transform:none}}
+  main.tab-enter-r{animation:tabInR 260ms cubic-bezier(.32,.72,.24,1)}
+  main.tab-enter-l{animation:tabInL 260ms cubic-bezier(.32,.72,.24,1)}
+  @keyframes tabInR{from{opacity:0;transform:translateX(14px)}
+    to{opacity:1;transform:none}}
+  @keyframes tabInL{from{opacity:0;transform:translateX(-14px)}
+    to{opacity:1;transform:none}}
+  .sos-row{transition:background-color 280ms ease,padding-bottom 280ms ease}
+  .sos-detail{transition:grid-template-rows 280ms cubic-bezier(.32,.72,.24,1),
+    opacity 240ms ease}
+  .float-search.search-collapsed{overflow:hidden}
+  .float-search.search-collapsed>*:not(.search-mag){
+    visibility:hidden;opacity:0}
+  .jr-sheet{transition:transform 280ms cubic-bezier(.32,.72,.24,1)}
+  .card.person,.jr2-card,.feature-row{transition:background-color 240ms ease}
+  @media (prefers-reduced-motion:reduce){
+    main.tab-enter-r,main.tab-enter-l,.panel-card{animation:none}
+    nav button,nav button .ic,.seg button,.sos-tab,.chip,.btn,.btn-light,
+    .sos-row,.sos-detail,.jr-sheet,.jr-overlay{transition:none}}
+
 </style>
 </head>
 <body>
@@ -2033,7 +2062,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '247-the-bang-noi-nhat-ky-vien-menu-can-deu';
+var VERSION = '248-chuyen-dong-muot-toan-app';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3150,7 +3179,12 @@ function goTab(tab) {
      các trường kiểm tra khác vẫn nhớ như cũ. */
   if (state.tab === 'features' && state.sosTest) state.sosTest.gioiTinh = '';
   saveTabSnapshot(state.tab);
+  var _order = TABS.map(function (t) { return t[0]; });
+  var _dir = _order.indexOf(tab) >= _order.indexOf(state.tab) ? 'r' : 'l';
   state.tab = tab;
+  var _main = $('main');
+  if (_main) { _main.classList.remove('tab-enter-r', 'tab-enter-l');
+    void _main.offsetWidth; _main.classList.add('tab-enter-' + _dir); }
   if (_tt) { _tt.classList.remove('test-hidden'); _tt.classList.remove('show'); }
   if (!restoreTabSnapshot(tab)) {
     state.screen = null; state.detailId = null;
