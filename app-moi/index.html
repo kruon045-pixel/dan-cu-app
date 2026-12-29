@@ -2812,6 +2812,46 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
   @media (min-width:700px){.vneid-matrix{min-width:0}
     .vm-row{grid-template-columns:minmax(240px,1fr) repeat(5,84px)}}
   @media (prefers-reduced-motion:reduce){.vm-doc{transition:none}}
+
+  /* v262 — không khuyết chữ toàn app: bỏ cắt .../kẹp dòng ở thẻ,
+     danh sách, chi tiết, form, bảng; chữ dài xuống dòng hiện đủ */
+  .name,.sos-name,.sos-row .meta,.sos-row .sos-name-line .name,
+  .hh-compact-name,.hh-compact-line,.hh-member-name,.hh-member-meta,
+  .hh-move-title,.picker-row .row-title,.picker-hh-name,
+  .choice-btn .cv,.field .choice-btn .cv,.filter-row .row-status,
+  .sos-warn-btn .w-sum,.my-account-name,.my-account-sub,
+  .import-map-src small,.photo-viewer-name,.map-head b,.map-coord,
+  .location-coord,.pager-info,.row-title,.row-sub,.meta,.line,
+  .detail-value,.pi-value,.addr-value,.jr2-cat,.jr2-sub,.jr2-actor,
+  .warn-level-row .grow,.perm-name,.acct-one .acct-a-label{
+    white-space:normal!important;overflow:visible!important;
+    text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.35}
+  .sos-qr-card .sos-name,.sos-qr-card .sos-addr,
+  .sos-qr-info .qr-line-addr{display:block!important;
+    -webkit-line-clamp:unset!important;overflow:visible!important;
+    white-space:normal;overflow-wrap:anywhere}
+  .sos-wrap .sos-qr-card{height:auto!important;min-height:172px}
+  @media (max-width:380px){.sos-wrap .sos-qr-card{min-height:150px}}
+  @media (min-width:700px){.sos-wrap .sos-qr-card{min-height:194px}}
+  .person-top{align-items:flex-start}
+  .hh-compact-name{flex:1 1 auto}
+  .hh-compact-so{flex:none;white-space:nowrap;text-align:right;
+    font-variant-numeric:tabular-nums;padding-top:3px}
+  .has-warn .hh-compact-so{margin-right:32px}
+  .hh-compact-line{margin-top:var(--sp-label)}
+  .hh-member-top{flex-wrap:wrap}
+  .filter-row .row-status{max-width:none;text-align:right}
+  .choice-btn{height:auto;min-height:44px}
+  .choice-btn .cv{text-align:right}
+  .ios-row,.detail-row,label.field,.switch-row,.check-row{height:auto}
+  .row{align-items:flex-start}
+  .map-head{align-items:flex-start;height:auto;min-height:52px}
+  .pager{flex-wrap:wrap;height:auto}
+
+  .nowrap-cluster{white-space:nowrap}
+  .hh-full-meta{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
+  .name,.meta,.line,.hh-compact-line,.detail-value,.pi-value,.addr-value,
+  .row-title,.row-sub{text-wrap:balance}
 </style>
 </head>
 <body>
@@ -2825,7 +2865,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '261-qr-ten-khac-icon-cai-dat-vneid-ma-tran-ghi-chu-khoang-cach';
+var VERSION = '262-khong-khuyet-chu';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -7419,8 +7459,9 @@ function householdCard(h, idx) {
     genderNameCls(householdHead(h) && householdHead(h).gioiTinh) + '">' +
     esc(h.tenChuHo || 'Chưa có chủ hộ') + '</span>' +
     lockBadgeHtml(lockOfHousehold(h.hoId)) +
-    '<span class="meta" style="display:block">Số hộ khẩu: ' + esc(h.soHoKhau) +
-    ' · ' + h.memberCount + ' nhân khẩu</span></span></span>' +
+    '<span class="meta hh-full-meta"><span class="nowrap-cluster">Số hộ khẩu: ' +
+    esc(h.soHoKhau) + '</span><span class="meta-dot">·</span>' +
+    '<span class="nowrap-cluster">' + h.memberCount + ' nhân khẩu</span></span></span></span>' +
     '<span class="line" style="display:block">Thường trú:' +
     (householdThuongTru(h) ? ' ' + esc(householdThuongTru(h)) : '') + '</span>' +
 
