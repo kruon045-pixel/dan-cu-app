@@ -1643,6 +1643,46 @@ body.dark .tk-bad{color:#F87171}
 .notif-unread{font-weight:700}
 .notif-dot{width:9px;height:9px;border-radius:50%;background:#F59E0B;flex:none}
 .login-wrap{max-width:420px;margin:8vh auto 0}
+body.login-mode header,body.login-mode nav,body.login-mode .to-top,
+body.login-mode .pager-dock{display:none!important}
+body.login-mode main{padding:0 16px calc(28px + env(safe-area-inset-bottom));
+ min-height:100dvh;display:flex;flex-direction:column;justify-content:center}
+.login-wrap{width:100%;max-width:400px;margin:0 auto;padding:24px 0}
+.login-brand{text-align:center;margin-bottom:22px}
+.login-brand img{width:84px;height:84px;border-radius:22px;display:block;
+ margin:0 auto 14px;box-shadow:0 12px 28px rgba(15,23,42,.16)}
+.login-brand h1{margin:0;font-size:32px;font-weight:800;letter-spacing:-.5px}
+.login-brand p{margin:6px 0 0;color:#6D6D72;font-size:15.5px}
+body.dark .login-brand p{color:#AEAEB2}
+.login-card{padding:20px 18px 18px}
+.login-card label.field{flex-direction:column;align-items:stretch;gap:6px;
+ padding:0;min-height:0;margin-bottom:14px}
+.login-card label.field::before{display:none}
+.login-card label.field>span{flex:none;font-size:15px;font-weight:600}
+.login-card label.field input{width:100%;min-height:52px;font-size:16px;
+ text-align:left;padding:12px 14px;border:1px solid rgba(60,60,67,.24);
+ border-radius:14px;background:rgba(120,120,128,.08)}
+body.dark .login-card label.field input{border-color:rgba(255,255,255,.24);
+ background:rgba(120,120,128,.18);color:#fff}
+.login-pass{position:relative;display:block;width:100%}
+.login-pass input{padding-right:52px!important}
+.login-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+ width:44px;height:44px;border:0;background:transparent;color:#6D6D72;
+ display:flex;align-items:center;justify-content:center;padding:0}
+body.dark .login-eye{color:#AEAEB2}
+.login-eye svg{width:23px;height:23px}
+.login-error{display:none;background:rgba(255,59,48,.10);color:#C62828;
+ border:1px solid rgba(255,59,48,.28);border-radius:14px;
+ padding:11px 14px;font-size:15px;font-weight:600;margin-bottom:14px}
+body.dark .login-error{color:#FF8A80}
+.login-error.show{display:block}
+.login-submit{width:100%;min-height:52px;font-size:17px;margin-top:2px}
+.login-note{text-align:center;color:#6D6D72;font-size:14px;margin:16px 0 0}
+body.dark .login-note{color:#AEAEB2}
+.login-setup{margin-top:18px;text-align:center}
+.login-setup .note-row{color:#6D6D72;font-size:14.5px;padding:0 8px 10px}
+body.dark .login-setup .note-row{color:#AEAEB2}
+.login-setup .btn{width:100%;min-height:50px}
 .scope-sel{max-width:170px}
 .clean-count{margin-left:auto;color:var(--muted);font-size:15px}
 .lock-badge{background:rgba(245,158,11,.22);color:#B45309;font-weight:700}
@@ -1663,7 +1703,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '225-khoa-phieu-cho-duyet';
+var VERSION = '226-dang-nhap-luu-1-ngay';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1886,6 +1926,12 @@ function run(fn, args, ok, fail) {
     if (done) return; done = true; clearTimeout(timer); cleanup();
     if (data && data.error) {
       var e = new Error(data.error);
+      if (fn !== 'login' && fn !== 'setupAdmin' && fn !== 'authStatus' &&
+          auth && auth.token &&
+          /phiên đăng nhập đã hết hạn/i.test(e.message || '')) {
+        expireSession('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
+        return;
+      }
       if (fail) fail(e); else toast(e.message);
     } else ok(data);
   };
@@ -1926,19 +1972,96 @@ function skeletonNavHtml() {
       '<span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span>';
   return out;
 }
-function renderLoginGate() {
-  header('Dân cư');
+var loginBusy = false;
+var loginHasAdmin = null;
+var EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>' +
+  '<circle cx="12" cy="12" r="3.2"/></svg>';
+var EYE_OFF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M4 4l16 16"/><path d="M9.9 6.2A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-3.3 3.7' +
+  'M6.6 8.1A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.3 3.3-.7"/>' +
+  '<path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg>';
+function toggleLoginPass(btn) {
+  var input = $('acctPass');
+  if (!input) return;
+  var show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.innerHTML = show ? EYE_OFF_ICON : EYE_ICON;
+  btn.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+  input.focus();
+}
+function loginError(msg) {
+  var w = $('acctWarn');
+  if (!w) return;
+  w.textContent = msg || '';
+  w.classList.toggle('show', !!msg);
+}
+function setLoginBusy(busy, label) {
+  loginBusy = busy;
+  ['acctUser', 'acctPass', 'acctLogin', 'acctSetup', 'acctEye'].forEach(function (id) {
+    var el = $(id); if (el) el.disabled = busy;
+  });
+  var b = $('acctLogin');
+  if (b) b.textContent = busy ? (label || 'Đang đăng nhập…') : 'Đăng nhập';
+}
+function renderLoginGate(message) {
+  document.body.classList.add('login-mode');
+  document.body.classList.add('no-header');
+  $('header').innerHTML = '';
   $('nav').innerHTML = '';
+  setPagerDock('');
+  $('main').removeAttribute('aria-busy');
+  var setup = loginHasAdmin === false
+    ? '<div class="login-setup"><div class="note-row">Chưa có tài khoản admin. ' +
+      'Nhập tên + mật khẩu ở trên rồi tạo admin lần đầu.</div>' +
+      '<button type="button" class="btn btn-light" id="acctSetup" ' +
+      'onclick="doSetupAdmin()">Tạo tài khoản admin</button></div>'
+    : '';
   $('main').innerHTML = '<div class="login-wrap">' +
-    '<div class="warn" id="acctWarn"></div>' +
-    '<h2 class="group">Đăng nhập</h2><div class="card form-card acct-form">' +
-    '<label class="field"><span>Tên đăng nhập</span><input id="acctUser" autocomplete="username"></label>' +
-    '<label class="field"><span>Mật khẩu</span><input id="acctPass" type="password" autocomplete="current-password"></label></div>' +
-    '<div class="actions"><button class="btn" id="acctLogin" onclick="doLogin()">Đăng nhập</button></div>' +
-    '<h2 class="group">Chưa có admin?</h2><div class="card group-card">' +
-    '<div class="note-row">Lần đầu: nhập tên + mật khẩu ở trên rồi tạo admin.</div></div>' +
-    '<div class="actions"><button class="btn btn-light" id="acctSetup" onclick="doSetupAdmin()">Tạo tài khoản admin</button></div>' +
-    '</div>';
+    '<div class="login-brand"><img src="../icon-192.png" alt="">' +
+    '<h1>Dân cư</h1><p>Đăng nhập để tiếp tục</p></div>' +
+    '<form class="card login-card" onsubmit="return submitLogin(event)">' +
+    '<div class="login-error" id="acctWarn" role="alert"></div>' +
+    '<label class="field"><span>Tên đăng nhập</span>' +
+    '<input id="acctUser" autocomplete="username" autocapitalize="none" ' +
+    'autocorrect="off" spellcheck="false" enterkeyhint="next"></label>' +
+    '<label class="field"><span>Mật khẩu</span><span class="login-pass">' +
+    '<input id="acctPass" type="password" autocomplete="current-password" ' +
+    'enterkeyhint="go">' +
+    '<button type="button" class="login-eye" id="acctEye" ' +
+    'aria-label="Hiện mật khẩu" onclick="toggleLoginPass(this)">' +
+    EYE_ICON + '</button></span></label>' +
+    '<button type="submit" class="btn login-submit" id="acctLogin">Đăng nhập</button>' +
+    setup + '</form>' +
+    '<p class="login-note">Đăng nhập được lưu 1 ngày trên máy này.</p></div>';
+  if (message) loginError(message);
+  ['acctUser', 'acctPass'].forEach(function (id) {
+    var el = $(id);
+    if (el) el.addEventListener('focus', function () {
+      setTimeout(function () {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 250);
+    });
+  });
+  if (loginHasAdmin === null) {
+    run('authStatus', [], function (res) {
+      loginHasAdmin = !!(res && res.hasAdmin);
+      if (!auth && document.body.classList.contains('login-mode') &&
+          loginHasAdmin === false) {
+        var keepUser = $('acctUser') ? $('acctUser').value : '';
+        var keepWarn = $('acctWarn') ? $('acctWarn').textContent : '';
+        renderLoginGate(keepWarn);
+        if ($('acctUser')) $('acctUser').value = keepUser;
+      }
+    }, function () { loginHasAdmin = true; });
+  }
+}
+function submitLogin(ev) {
+  if (ev) ev.preventDefault();
+  doLogin();
+  return false;
 }
 function applyResidentsData(data) {
   state.residents = data.residents || [];
@@ -1953,7 +2076,14 @@ function applyResidentsData(data) {
   if (data.account && auth) { auth.account = data.account; setAuth(auth); }
 }
 function load() {
-  if (!auth || !auth.token) { renderLoginGate(); return; }
+  if (!authStillValid()) {
+    var had = !!(auth && auth.token);
+    clearSessionData();
+    renderLoginGate(had
+      ? 'Phiên đăng nhập đã hết hạn (1 ngày). Đăng nhập lại.' : '');
+    return;
+  }
+  scheduleSessionExpiry();
   $('main').setAttribute('aria-busy', 'true');
   $('main').innerHTML = skeletonHtml();
   $('nav').setAttribute('aria-hidden', 'true');
@@ -1966,11 +2096,8 @@ function load() {
   }, function (e) {
     $('main').removeAttribute('aria-busy');
     $('nav').removeAttribute('aria-hidden');
-    if (/đăng nhập|phiên/i.test(e.message || '')) {
-      setAuth(null); state.residents = []; state.households = [];
-      renderLoginGate();
-      var w = $('acctWarn');
-      if (w) w.textContent = 'Phiên đăng nhập đã hết. Đăng nhập lại.';
+    if (/phiên đăng nhập đã hết hạn/i.test(e.message || '')) {
+      expireSession('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
       return;
     }
     renderNav();
@@ -1997,6 +2124,50 @@ function setAuth(v) {
     if (v) localStorage.setItem('dcAuth', JSON.stringify(v));
     else localStorage.removeItem('dcAuth');
   } catch (e) {}
+}
+/* Phiên lưu đúng 1 ngày: chỉ giữ token + hạn, không lưu mật khẩu. */
+var sessionTimer = null;
+function sessionExpiresAt() {
+  if (!auth || !auth.token) return 0;
+  var exp = Number(auth.expiresAt) || 0;
+  if (!exp) exp = Number(String(auth.token).split('.')[1]) || 0;
+  return exp;
+}
+function authStillValid() {
+  return !!(auth && auth.token && sessionExpiresAt() > Date.now());
+}
+function setAuthFromSession(res) {
+  setAuth({ token: res.token, account: res.account,
+    expiresAt: Number(res.expiresAt) || 0 });
+  scheduleSessionExpiry();
+}
+function scheduleSessionExpiry() {
+  if (sessionTimer) { clearTimeout(sessionTimer); sessionTimer = null; }
+  if (!authStillValid()) return;
+  var wait = sessionExpiresAt() - Date.now();
+  sessionTimer = setTimeout(function () {
+    expireSession('Phiên đăng nhập đã hết hạn (1 ngày). Đăng nhập lại.');
+  }, Math.min(wait + 250, 2147483647));
+}
+function clearSessionData() {
+  if (sessionTimer) { clearTimeout(sessionTimer); sessionTimer = null; }
+  setAuth(null);
+  accountDraft = null;
+  state.residents = []; state.households = []; state.tickets = [];
+  state.notifications = []; state.journal = []; state.journalLoaded = false;
+  state.inboxLoaded = false;
+  state.inboxCounts = { pendingTickets: 0, unread: 0 };
+  state.pendingLocks = { residents: {}, households: {} };
+  state.areas = []; state.noArea = false;
+  state.approvalModes = null; state.approvalFeatures = [];
+  state.cleanPreview = null;
+  state.tab = 'overview'; state.screen = null; state.detailId = null;
+  state.householdId = null; state.settingsSection = null;
+  tabSnapshots = {};
+}
+function expireSession(message) {
+  clearSessionData();
+  renderLoginGate(message || 'Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
 }
 /* Khoá chống thay đổi đè: cư dân/hộ có phiếu đang chờ phê duyệt
    không sửa thêm được tới khi admin xử lý xong phiếu. */
@@ -2644,6 +2815,7 @@ function goTab(tab) {
   }
 }
 function render() {
+  document.body.classList.remove('login-mode');
   applyTheme(); renderNav(); setPagerDock(''); document.body.classList.remove('has-inline-pager');
   if (state.screen === 'detail') return renderDetail();
   if (state.screen === 'form') return renderForm();
@@ -6567,7 +6739,11 @@ function renderAccountPage() {
         '<br>Địa bàn: ' + ((a.areas && a.areas.length) ? esc(a.areas.join(', ')) : 'chưa gán') +
         ' · Xem: ' + (a.viewScope === 'all' ? 'toàn bộ' : 'chỉ địa bàn') +
         ' · Thao tác: ' + (a.actionScope === 'all' ? 'toàn bộ' : 'chỉ địa bàn')) +
-      '</small></div><button class="btn btn-light" onclick="doLogout()">Đăng xuất</button></div></div>';
+      '</small></div><button class="btn btn-light" id="acctLogout" onclick="doLogout(this)">Đăng xuất</button></div></div>' +
+      '<h2 class="group">Đổi mật khẩu</h2><div class="card form-card acct-form">' +
+      '<label class="field"><span>Mật khẩu hiện tại</span><input id="curPass" type="password" autocomplete="current-password"></label>' +
+      '<label class="field"><span>Mật khẩu mới</span><input id="newPass2" type="password" autocomplete="new-password"></label></div>' +
+      '<div class="actions"><button class="btn btn-light" id="acctChangePass" onclick="doChangePassword()">Đổi mật khẩu</button></div>';
     if (a.role === 'admin') {
       html += '<h2 class="group">Thêm cộng tác viên</h2><div class="card form-card acct-form">' +
         '<label class="field"><span>Tên đăng nhập</span><input id="newUser" autocomplete="off"></label>' +
@@ -6694,35 +6870,72 @@ function acctBusy(id, label) {
   var b = $(id); if (b) { b.disabled = true; b.textContent = label; }
   return b;
 }
-function doLogout() {
-  setAuth(null); accountDraft = null;
-  state.residents = []; state.households = []; state.tickets = [];
-  state.notifications = []; state.journal = []; state.journalLoaded = false;
-  state.inboxLoaded = false; state.inboxCounts = { pendingTickets: 0, unread: 0 };
-  state.pendingLocks = { residents: {}, households: {} };
-  state.tab = 'overview'; state.screen = null; tabSnapshots = {};
-  renderLoginGate(); toast('Đã đăng xuất.');
+function doLogout(btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang đăng xuất…'; }
+  var token = auth ? auth.token : '';
+  var done = function () {
+    clearSessionData();
+    renderLoginGate();
+    toast('Đã đăng xuất.');
+  };
+  if (!token) { done(); return; }
+  run('logout', [token], done, done);
+}
+function doChangePassword() {
+  var b = acctBusy('acctChangePass', 'Đang đổi…');
+  run('changePassword',
+    [auth.token, $('curPass').value, $('newPass2').value],
+    function (res) {
+      setAuthFromSession(res);
+      renderAccountPage();
+      toast(res.message || 'Đã đổi mật khẩu.');
+    }, function (e) {
+      if (b) { b.disabled = false; b.textContent = 'Đổi mật khẩu'; }
+      var w = $('acctWarn');
+      if (w) w.textContent = e.message || 'Không đổi được mật khẩu.';
+    });
 }
 function doLogin() {
-  var b = acctBusy('acctLogin', 'Đang đăng nhập…');
-  run('login', [$('acctUser').value, $('acctPass').value], function (res) {
-    setAuth({ token: res.token, account: res.account });
+  if (loginBusy) return;
+  var user = $('acctUser') ? $('acctUser').value.trim() : '';
+  var pass = $('acctPass') ? $('acctPass').value : '';
+  if (!user || !pass) {
+    loginError('Nhập tên đăng nhập và mật khẩu.');
+    return;
+  }
+  loginError('');
+  setLoginBusy(true, 'Đang đăng nhập…');
+  run('login', [user, pass], function (res) {
+    setLoginBusy(false);
+    loginHasAdmin = true;
+    setAuthFromSession(res);
     accountDraft = null; state.tab = 'overview'; state.screen = null;
     load(); toast(res.message || 'Đã đăng nhập.');
   }, function (e) {
-    if (b) { b.disabled = false; b.textContent = 'Đăng nhập'; }
-    $('acctWarn').textContent = e.message || 'Không đăng nhập được.';
+    setLoginBusy(false);
+    loginError(e.message || 'Không đăng nhập được.');
+    var p = $('acctPass'); if (p) { p.value = ''; p.focus(); }
   });
 }
 function doSetupAdmin() {
-  var b = acctBusy('acctSetup', 'Đang tạo…');
-  run('setupAdmin', [$('acctUser').value, $('acctPass').value], function (res) {
-    setAuth({ token: res.token, account: res.account });
+  if (loginBusy) return;
+  var user = $('acctUser') ? $('acctUser').value.trim() : '';
+  var pass = $('acctPass') ? $('acctPass').value : '';
+  if (!user || !pass) {
+    loginError('Nhập tên đăng nhập và mật khẩu.');
+    return;
+  }
+  loginError('');
+  setLoginBusy(true, 'Đang tạo…');
+  run('setupAdmin', [user, pass], function (res) {
+    setLoginBusy(false);
+    loginHasAdmin = true;
+    setAuthFromSession(res);
     accountDraft = null; state.tab = 'overview'; state.screen = null;
     load(); toast(res.message || 'Đã tạo admin.');
   }, function (e) {
-    if (b) { b.disabled = false; b.textContent = 'Tạo tài khoản admin'; }
-    $('acctWarn').textContent = e.message || 'Không tạo được admin.';
+    setLoginBusy(false);
+    loginError(e.message || 'Không tạo được admin.');
   });
 }
 function doCreateAccount() {
@@ -7882,8 +8095,6 @@ function undoJournalYes(btn, id) {
 }
 
 applyTheme();
-renderNav();
-header('Tổng quan');
 load();
 </script>
 </body>
