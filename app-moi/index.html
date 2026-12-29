@@ -2897,7 +2897,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '263-kieu-hien-thi-gon-day-du';
+var VERSION = '264-lam-sach-3-nhom-gon';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6416,13 +6416,13 @@ function renderCleaning() {
       'Nhân khẩu nhập từ file, chưa vào dữ liệu chính']];
   if (!state.cleanGroup) {
     /* v234 — 3 nhóm xếp dọc, bấm mở trang riêng từng nhóm. */
-    header('Làm sạch dữ liệu', "state.tab='features';state.screen=null;render()", listViewBtnHtml('cleaningHome') + infoBtnHtml('cleaningHome'));
-    $('main').innerHTML = '<div class="card group-card" data-list-view="cleaningHome" data-list-view-mode="' + listViewMode('cleaningHome') + '">' +
+    header('Làm sạch dữ liệu', "state.tab='features';state.screen=null;render()", infoBtnHtml('cleaningHome'));
+    $('main').innerHTML = '<div class="card group-card" data-list-view-mode="compact">' +
       groups.map(function (g) {
         return '<button class="ios-row" onclick="openCleanGroup(\'' + g[0] + '\')">' +
           '<span style="flex:1;min-width:0;text-align:left">' +
           '<span class="row-title" style="display:block">' + g[1] + '</span>' +
-          '<span class="clean-group-desc">' + esc(g[3]) + '</span></span>' +
+          '</span>' +
           '<span class="row-status">' + g[2] + ' người</span>' +
           '<span class="chev">›</span></button>';
       }).join('') + '</div>';
