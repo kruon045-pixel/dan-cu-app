@@ -2765,6 +2765,49 @@ body.dark .float-search.search-collapsed{background:transparent;
      giữ nguyên), cùng tông amber sẵn có; màu giới tính không đổi */
   .tk-wait,.lock-badge{color:#A84D08}
   body.dark .tk-wait,body.dark .lock-badge{color:#FBBF24}
+  /* v281 đợt G — chuẩn hoá khoảng cách về một hệ v261 (đệm thẻ 16,
+     hàng 12, nhãn→giá trị 3, tiêu đề nhóm trên 22/dưới 8, thẻ cách
+     thẻ 12). Đo trước @280: main trên 19px màn gốc (= safe+8) vs 8px
+     màn con (dưới header) vốn cùng một hệ 8 — giữ nguyên, chỉ cân
+     nội dung đầu từng màn về đúng 8 dưới header/safe; gap thẻ có
+     tiêu đề nhóm 45 = 22+15+8 đúng hệ — giữ; gap 18 form (inline
+     margin-top) và 8 Hộ khẩu gọn đưa về 12 ở dưới + bỏ inline.
+     Giữ nguyên có ghi nhận: đệm gọn 11 thẻ Gọn, thẻ QR SOS 10/14 +
+     khung danh sách SOS (chiều cao cố định, chốt v271), thẻ tài
+     khoản gọn 12 (v268), hàng min-height 52–54 đệm dọc 6–10
+     (ios/field/switch/tài khoản/cảnh báo — nhịp hàng do min-height,
+     đổi đệm là đổi dáng hàng), hàng SOS trong khung, tiêu đề
+     Kiểm tra QR margin 2 (cộng gap flex + margin thẻ ra đúng
+     khoảng nhìn thấy 22/8). */
+  /* nội dung đầu cân mọi màn: SOS safe+8 như màn gốc khác (trước +10) */
+  .sos-wrap{top:calc(max(env(safe-area-inset-top,0px),11px) + 8px)}
+  /* tiêu đề nhóm đầu trang: sát đúng 8 dưới header như thẻ đầu trang
+     (trước +4 thành 12; màn Tài khoản/Phê duyệt/Cảnh báo bị div
+     .warn/note trống trước tiêu đề làm mất :first-child, đẩy xuống
+     22–36px) */
+  main>h2.group:first-child,#infoList>h2.group:first-child,
+  .warn:empty+h2.group,.note-row:empty+h2.group{margin-top:0}
+  /* dòng trạng thái/cảnh báo trống không chiếm chỗ đẩy thẻ/tiêu đề
+     xuống (.warn trống trước vẫn margin-top 6) */
+  .note-row:empty{padding:0!important}
+  .warn:empty{margin-top:0}
+  /* thẻ Cài đặt trường là thẻ hàng như thẻ nhóm: đệm 0, hàng tự đệm
+     16 (trước bị .card đè thành 14, nhãn lệch trục thẻ dưới) */
+  .card.field-setting-card{padding:0}
+  /* tiêu đề nhóm trong hộp Chuyển hộ: trên 22 như mọi nhóm
+     (trước first-child 4, gap thẻ→thẻ 35 thay vì 45) */
+  #hhMoveBox>h2.group{margin-top:var(--sp-group-top)}
+  /* thẻ cách thẻ 12: Hộ khẩu/Nhân khẩu gọn trước 8 */
+  [data-list-view-mode="compact"] button.card.person{margin-bottom:var(--sp-card)}
+  /* đệm thẻ 16 đủ bốn phía (trước 14 dọc; Nhật ký 14/16/12) */
+  .ov-card,.detail-merged,.field-mode-card,button.card.person,
+  .jr2-card{padding:16px var(--sp-x)}
+  /* hàng nhân khẩu trong hộ: đệm dọc 12 (trước 13,4/13,5) */
+  .hh-member-row{padding:var(--sp-row) var(--sp-x)}
+  /* nhãn→giá trị 3 (trước 2) */
+  .jr2-specific{margin-top:var(--sp-label)}
+  .vm-person-meta{margin-top:var(--sp-label)}
+  .detail-personal .detail-head-name{margin-bottom:var(--sp-label)}
 </style>
 </head>
 <body>
@@ -2778,7 +2821,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '280-vung-cham-tuong-phan';
+var VERSION = '281-chuan-hoa-khoang-cach';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -9217,7 +9260,7 @@ function renderForm() {
       var tail = FIELDS.filter(function (d) {
         return ['ngheNghiep','noiLamViec','soDienThoai'].indexOf(d[0]) !== -1;
       }).map(function (d) { return formField(p, d); }).join('');
-      if (tail) html += '<div class="card form-card" style="margin-top:18px">' +
+      if (tail) html += '<div class="card form-card">' +
         tail + '</div>';
     }
   });
@@ -10104,7 +10147,7 @@ function renderAccountPage(mineOnly) {
         (accountDraft ? accountListHtml(accountDraft)
           : '<div class="note-row jr-skl"><span class="skl-line" style="display:block;width:55%;height:15px"></span></div>') + '</div>' +
         (state.acctAddOpen
-          ? '<div class="card form-card acct-form" style="margin-top:10px">' +
+          ? '<div class="card form-card acct-form">' +
             '<label class="field"><span>Tên tài khoản</span><input id="newDisplayName" autocomplete="off"></label>' +
             '<label class="field"><span>Tên đăng nhập</span><input id="newUser" autocomplete="off"></label>' +
             '<label class="field"><span>Mật khẩu</span><input id="newPass" type="password" autocomplete="new-password"></label>' +
@@ -10126,7 +10169,7 @@ function renderAccountPage(mineOnly) {
         '<div class="card group-card" id="permMatrix">' +
         (accountDraft ? permMatrixHtml(accountDraft)
           : '<div class="note-row jr-skl"><span class="skl-line" style="display:block;width:55%;height:15px"></span></div>') + '</div>' +
-        '<div class="card group-card" style="margin-top:10px">' +
+        '<div class="card group-card">' +
         '<button class="ios-row' + (hasPerm('settings.approval') ? '' : ' is-locked') +
         '" ' + (hasPerm('settings.approval')
           ? 'onclick="state.settingsSection=\'approval\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)"'
