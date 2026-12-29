@@ -4,7 +4,7 @@
    Không ghim số phiên bản vào đường mở app. */
 'use strict';
 var CACHE = 'dan-cu-fallback';
-var PRECACHE = ['vneid-icon.jpg', 'sos-icon.jpg'];
+var PRECACHE = ['vneid-icon.jpg', 'sos-icon.jpg', 'quoc-huy-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(

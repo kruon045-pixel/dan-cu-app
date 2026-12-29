@@ -18,6 +18,7 @@
      service worker giữ cache nên các lần sau hiện ngay, không chớp/pop-in -->
 <link rel="preload" as="image" href="vneid-icon.jpg" fetchpriority="high">
 <link rel="preload" as="image" href="sos-icon.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="quoc-huy-icon.png" fetchpriority="high">
 <style>
   * { box-sizing: border-box; }
   *{-webkit-tap-highlight-color:transparent}
@@ -1658,7 +1659,7 @@ body.dark .tk-bad{color:#F87171}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '222-ctv-khong-xoa';
+var VERSION = '223-quoc-huy-lam-sach';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1694,7 +1695,7 @@ var VERSION = '222-ctv-khong-xoa';
 /* v199: giải mã sẵn icon VNeID/SOS ngay lúc mở app (file local 120x120,
    preload trong head + service worker cache-first) để vào Chức năng là
    icon đã sẵn trong bộ nhớ, không chớp trắng/pop-in khi chuyển tab. */
-['vneid-icon.jpg', 'sos-icon.jpg'].forEach(function (src) {
+['vneid-icon.jpg', 'sos-icon.jpg', 'quoc-huy-icon.png'].forEach(function (src) {
   try {
     var im = new Image();
     im.src = src;
@@ -3763,7 +3764,7 @@ function featureListHtml() {
   var items = [
     ['vneid','vneid-icon.jpg','VNeID','','doc'],
     ['sos','sos-icon.jpg','SOS An ninh trật tự CATP HCM','','sos'],
-    ['cleaning','','Làm sạch dữ liệu','','clean']
+    ['cleaning','quoc-huy-icon.png','Làm sạch dữ liệu','','clean']
   ].filter(function (it) {
     return (!q || noAccent(it[2]).indexOf(q) !== -1) &&
       (!state.listFilter.feature || it[4] === state.listFilter.feature);
