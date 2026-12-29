@@ -984,7 +984,17 @@ body.dark .addr-label{color:#AEAEB2}
   .form-photo-big{width:144px;height:192px;object-fit:cover;border-radius:14px;
     border:1px solid rgba(60,60,67,.28);background:#fff;display:block;margin:0 auto}
   body.dark .form-photo-big{border-color:rgba(255,255,255,.32)}
-  .form-photo-actions{display:flex;gap:10px;justify-content:center;margin-top:12px}
+  .form-photo-frame{position:relative;width:144px;margin:0 auto}
+  .photo-pick{position:absolute;right:8px;bottom:8px;cursor:pointer;z-index:2}
+  .photo-pick-pill{display:inline-flex;align-items:center;gap:5px;height:32px;
+    padding:0 10px;border-radius:999px;background:rgba(28,28,30,.72);color:#fff;
+    font-size:13px;font-weight:600;backdrop-filter:blur(6px)}
+  .photo-pick-pill svg{width:16px;height:16px}
+  .form-photo-frame:has(.photo-empty) .photo-pick{inset:0;right:0;bottom:0;
+    display:flex;align-items:center;justify-content:center}
+  .photo-del{position:absolute;top:8px;right:8px;z-index:2;width:32px;height:32px;
+    border:0;border-radius:50%;background:rgba(28,28,30,.72);color:#fff;
+    font-size:20px;line-height:1;cursor:pointer}
   /* v200 — nhấn ảnh nhân khẩu xem lớn toàn màn hình (ngoại lệ thu phóng duy nhất) */
   .photo-viewable{cursor:zoom-in;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
   body.photo-viewer-open{overflow:hidden}
@@ -1031,6 +1041,43 @@ body.dark .addr-label{color:#AEAEB2}
     box-shadow:0 10px 28px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
   .to-top.show{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
   .to-top svg{width:21px;height:21px}
+  /* Nút × xoá từ khoá trong mọi ô tìm kiếm (v237) */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration{display:none;-webkit-appearance:none}
+  .search-wrap{position:relative;flex:1;min-width:0;display:flex}
+  .search-wrap>input[type="search"]{flex:1;min-width:0;width:100%}
+  .search-wrap>input.has-clear{padding-right:42px}
+  .search-clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);
+    width:28px;height:28px;border:0;border-radius:50%;padding:0;cursor:pointer;
+    background:rgba(60,60,67,.16);color:#3A3A3C;display:none;
+    align-items:center;justify-content:center}
+  body.dark .search-clear{background:rgba(235,235,245,.22);color:#E5E5EA}
+  .search-clear.show{display:flex}
+  .search-clear svg{width:14px;height:14px;display:block}
+  .search-clear:active{transform:translateY(-50%) scale(.9)}
+  /* Ma trận phân quyền: cột CTV, hàng quyền theo nhóm tab (v237) */
+  .perm-matrix-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .perm-matrix{border-collapse:separate;border-spacing:0;min-width:100%}
+  .perm-matrix th,.perm-matrix td{padding:0;text-align:center;
+    border-bottom:1px solid rgba(60,60,67,.14)}
+  body.dark .perm-matrix th,body.dark .perm-matrix td{
+    border-bottom-color:rgba(235,235,245,.16)}
+  .perm-matrix tr:last-child th,.perm-matrix tr:last-child td{border-bottom:0}
+  .perm-matrix thead th{font-size:14px;font-weight:600;padding:12px 8px;
+    white-space:nowrap}
+  .perm-matrix .perm-name{position:sticky;left:0;z-index:1;text-align:left;
+    font-size:15px;font-weight:400;padding:10px 12px 10px 16px;min-width:150px;
+    background:#FFFFFF}
+  body.dark .perm-matrix .perm-name{background:#1C1C1E}
+  .perm-matrix .perm-group th{position:sticky;left:0;text-align:left;
+    font-size:12.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;
+    color:var(--muted,#6D6D72);padding:12px 16px 4px;background:#FFFFFF}
+  body.dark .perm-matrix .perm-group th{background:#1C1C1E}
+  .perm-cell{display:flex;align-items:center;justify-content:center;
+    width:56px;height:48px;margin:0 auto;cursor:pointer}
+  .perm-cell input{width:22px;height:22px;margin:0}
+  .clean-extra{margin-top:6px;color:var(--muted,#6D6D72);font-size:14.5px;
+    line-height:1.45;text-align:left}
   @media (prefers-reduced-motion:reduce){.to-top{transition:none}}
   /* Test mã QR: icon nhỏ cạnh QR, màn Test như màn QR chính */
   .sos-qr-card{position:relative}
@@ -1130,12 +1177,18 @@ body.dark .addr-label{color:#AEAEB2}
      gạch cạnh ảnh không nối vào ảnh */
   .warn-icon.red{background:rgba(255,59,48,.16);color:#D70015}
   body.dark .warn-icon.red{background:rgba(255,69,58,.26);color:#FF6961}
-  .field-warn{flex:none;width:24px;height:24px;border-radius:999px;display:inline-flex;
-    align-items:center;justify-content:center;background:rgba(255,149,0,.18);color:#B25E00}
-  .field-warn svg{width:15px;height:15px;display:block}
-  .field-warn.red{background:rgba(255,59,48,.16);color:#D70015}
-  body.dark .field-warn{background:rgba(255,149,0,.24);color:#FFB340}
-  body.dark .field-warn.red{background:rgba(255,69,58,.26);color:#FF6961}
+  /* v237 — ⚠ cuối trường một dáng: tam giác trơn vàng/đỏ, không vòng nền,
+     tâm dọc giữa hàng, mép phải đều 16px, không đẩy giá trị */
+  .field-warn{flex:none;width:24px;height:24px;display:inline-flex;
+    align-items:center;justify-content:center;background:transparent;color:#B25E00}
+  .field-warn svg{width:20px;height:20px;display:block}
+  .field-warn.red{background:transparent;color:#D70015}
+  body.dark .field-warn{background:transparent;color:#FFB340}
+  body.dark .field-warn.red{background:transparent;color:#FF6961}
+  label.field>.field-warn,div.field>.field-warn,.detail-row>.field-warn{
+    position:absolute;right:16px;top:50%;transform:translateY(-50%)}
+  label.field:has(>.field-warn),div.field:has(>.field-warn),
+  .detail-row:has(>.field-warn){padding-right:48px!important}
   .detail-row .field-warn{align-self:center}
   .pi-row{border-top:0}
   .pi-row::before{content:"";position:absolute;top:0;left:var(--pi-line-left,0px);right:0;
@@ -1505,7 +1558,6 @@ body.dark .addr-label{color:#AEAEB2}
   .verify-badge{line-height:1.25;padding:2px 8px;vertical-align:1px}
   .sos-list-card .pager{margin:10px 12px}
   .sos-list-card .pager-top{margin-bottom:2px}
-  .to-top.sos-hidden{display:none!important}
   /* v213 — khung thành phần mờ ở cột thông tin QR khi chưa chọn/chưa nhập,
      mô phỏng đúng vị trí dòng tên/căn cước/sinh-giới tính/địa chỉ/hộ */
   .sos-info-skl .skl{display:block}
@@ -1680,6 +1732,59 @@ body.dark .addr-label{color:#AEAEB2}
     overflow-wrap:anywhere}
   body.dark .jr-sub{color:#AEAEB2}
   .jr-name{font-size:16.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  /* v237 A — tên trường xám nhỏ, nội dung đậm rõ màu chính; hàng thiếu
+     giữ nguyên rộng/cao như hàng đủ, cột thẳng mọi hàng */
+  .detail-label{font-size:13.5px;color:#6D6D72;font-weight:500;align-self:center}
+  body.dark .detail-label{color:#AEAEB2}
+  .detail-value{font-size:16.5px;font-weight:600;color:#171C24;min-height:24px;
+    display:flex;align-items:center;justify-content:flex-end}
+  body.dark .detail-value{color:#F2F2F7}
+  .pi-value,.addr-value{font-weight:600;color:#171C24;min-height:23px}
+  body.dark .pi-value,body.dark .addr-value{color:#F2F2F7}
+  .pi-label,.addr-label{font-weight:500}
+  label.field>span:not(.dob-wrap),div.field>span:first-child{
+    font-size:14px!important;color:#6D6D72!important;font-weight:500;white-space:nowrap}
+  body.dark label.field>span:not(.dob-wrap),
+  body.dark div.field>span:first-child{color:#AEAEB2!important}
+  label.field input,label.field select{font-size:17px;font-weight:600;color:#171C24}
+  body.dark label.field input,body.dark label.field select{color:#F2F2F7}
+  .choice-btn{font-size:17px;font-weight:600;color:#171C24;min-height:38px}
+  body.dark .choice-btn{color:#F2F2F7}
+  .acct-form label.field>span:not(.dob-wrap){font-size:13px!important}
+  /* v237 — ghim vị trí như icon gọi; bản đồ trong app (OSM) */
+  .maps-btn{width:36px;height:36px;background:rgba(255,59,48,.14);color:#D70015;
+    border:0;box-shadow:none}
+  body.dark .maps-btn{background:rgba(255,69,58,.22);color:#FF6961}
+  .maps-btn svg{width:19px;height:19px}
+  .map-overlay{position:fixed;inset:0;z-index:60;background:#E8E4DC;
+    display:flex;flex-direction:column}
+  .map-head{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+    background:rgba(253,254,255,.96);color:#171C24}
+  body.dark .map-head{background:rgba(25,30,39,.96);color:#F2F2F7}
+  .map-head b{flex:1;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .map-head button{border:0;border-radius:999px;padding:9px 14px;font-size:15px;
+    font-weight:600;cursor:pointer;background:rgba(120,120,128,.16);color:inherit}
+  .map-head .map-confirm{background:#171C24;color:#fff}
+  body.dark .map-head .map-confirm{background:#F2F2F7;color:#171C24}
+  .map-view{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab}
+  .map-view img{position:absolute;width:256px;height:256px;user-select:none;
+    -webkit-user-drag:none;pointer-events:none}
+  .map-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);
+    color:#D70015;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+  .map-pin svg{width:42px;height:42px;display:block}
+  .map-tools{position:absolute;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;gap:10px}
+  .map-tools button{width:46px;height:46px;border:0;border-radius:50%;
+    background:rgba(253,254,255,.96);color:#171C24;font-size:22px;font-weight:600;
+    box-shadow:0 6px 18px rgba(15,23,42,.22);cursor:pointer;
+    display:flex;align-items:center;justify-content:center}
+  .map-tools svg{width:22px;height:22px}
+  .map-attr{position:absolute;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));
+    font-size:11px;color:#333;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:6px}
+  .map-coord{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(28,28,30,.78);
+    color:#fff;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;
+    white-space:nowrap;pointer-events:none}
 </style>
 
 <style>
@@ -1807,7 +1912,7 @@ body.dark .lock-badge{color:#FBBF24}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '236-nhan-khau-bo-canh-bao-ho';
+var VERSION = '237-gom-nhat-ky-ban-do';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -1931,7 +2036,7 @@ var state = {
   journal: [], journalLoaded: false, journalLoading: false, journalError: '',
   journalQuery: '', journalPage: 1, journalFilter: '', journalSort: 'new',
   journalOpenId: null, journalBusy: {},
-  journalMode: 'tickets', tickets: [], notifications: [],
+  journalMode: 'tickets', journalTypeFilter: '', tickets: [], notifications: [],
   inboxCounts: { pendingTickets: 0, unread: 0 }, inboxLoaded: false,
   ticketOpenId: null, ticketBusy: {}, notifQuery: '',
   areas: [], noArea: false, approvalModes: null, approvalFeatures: [],
@@ -2307,8 +2412,9 @@ function lockBannerHtml(lock) {
 }
 function openLockedTicket(ticketId) {
   var open = function () {
-    state.tab = 'journal'; state.journalMode = 'tickets';
-    state.ticketOpenId = ticketId; state.screen = null; state.notifQuery = '';
+    state.tab = 'journal'; state.journalTypeFilter = 'tickets';
+    state.ticketOpenId = ticketId; state.screen = null; state.journalQuery = '';
+    state.journalFilter = ''; state.journalPage = 1;
     render(); window.scrollTo(0, 0);
   };
   if (state.tickets.some(function (t) { return t.id === ticketId; })) { open(); return; }
@@ -2745,7 +2851,7 @@ var TAB_ICONS = {
   features:'<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>',
   journal:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M12 7.5V12l3 2"/>',
   manage:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
-  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'
+  settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'
 };
 function renderNav() {
   $('nav').innerHTML = TABS.map(function (t) {
@@ -2774,7 +2880,7 @@ var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'householdId','hhFormMode','hhCreateOpen','hhCreateMode','hhCreateHeadId','hhNewSo',
   'hhEditChuHoId','hhAddMode','hhAddResidentId','hhMemberId','hhMoveTargetId','hhMoveMqh',
   'hhListScroll','hhDetailScroll','detailReturn','journalQuery','journalPage',
-  'journalFilter','journalSort','journalOpenId','journalMode','ticketOpenId',
+  'journalFilter','journalSort','journalOpenId','journalMode','journalTypeFilter','ticketOpenId',
   'notifQuery','cleanTab','cleanGroup','cleanHomeScroll','cleanQuery','cleanPage','cleanSort'];
 var tabRestoreToken = 0;
 function cloneTabValue(v) {
@@ -2855,6 +2961,9 @@ function restoreTabDom(dom) {
     updateTestQr();
   }
   if (typeof refreshFormWarn === 'function') refreshFormWarn();
+  if (typeof syncSearchClear === 'function')
+    document.querySelectorAll('#main input[type="search"]')
+      .forEach(syncSearchClear);
 }
 function applyTabScrolls(dom) {
   if (!dom) return;
@@ -2933,6 +3042,7 @@ function goTab(tab) {
 function render() {
   document.body.classList.remove('login-mode');
   applyTheme(); renderNav(); setPagerDock(''); document.body.classList.remove('has-inline-pager');
+  setToTopEligible(0);
   if (state.screen === 'detail') return renderDetail();
   if (state.screen === 'form') return renderForm();
   if (state.screen === 'vneid') return renderVneid();
@@ -3077,7 +3187,7 @@ function renderOverview() {
     return '<div class="ov-block" data-ov="' + id + '">' + blocks[id] + '</div>';
   }).join('') + '</div>';
 }
-function personCard(p, idx, onclickFn, hideAge) {
+function personCard(p, idx, onclickFn, hideAge, extraHtml) {
   var meta = personMeta(p, hideAge);
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
   var addr = joinedAddr(p, 'ThuongTru');
@@ -3093,6 +3203,7 @@ function personCard(p, idx, onclickFn, hideAge) {
       (text(p.tenChuHo) ? ' ' + esc(p.tenChuHo) : '') + '</span>' +
     '<span class="line" style="display:block">Thường trú:' +
       (addr ? ' ' + esc(addr) : '') + '</span>' +
+    (extraHtml || '') +
     '</button>';
 }
 
@@ -3463,7 +3574,20 @@ function panelHtml() {
         panelRow('Cũ nhất', 'Trước', state.journalSort === 'old', "setJournalSort('old')") +
         '</div>';
     }
+    var typeRows = [['','Tất cả'],['tickets','Phiếu thay đổi'],
+      ['journal','Nhật ký'],['notifications','Thông báo']].map(function (t) {
+        var n = t[0] === 'tickets' ? state.tickets.length
+          : t[0] === 'journal' ? state.journal.length
+          : t[0] === 'notifications' ? state.notifications.length
+          : state.tickets.length + state.journal.length +
+            state.notifications.length;
+        return panelRow(t[1], n + ' mục',
+          (state.journalTypeFilter || '') === t[0],
+          "setJournalTypeFilter('" + t[0] + "')");
+      }).join('');
     return '<div class="card group-card panel-card">' +
+      '<div class="filter-group">Loại</div>' + typeRows +
+      '<div class="filter-group">Nhóm thao tác</div>' +
       JOURNAL_GROUPS.map(function (g) {
         var n = g[0]
           ? state.journal.filter(function (e) { return e.group === g[0]; }).length
@@ -3622,6 +3746,7 @@ function goPage(n) {
 function renderList() {
   var list = filteredResidents();
   var el = $('list'); if (!el) return;
+  setToTopEligible(list.length);
   setPagerDock('');
   document.body.classList.toggle('has-inline-pager', list.length > state.perPage);
   if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; toTopPagerCheck(); return; }
@@ -3662,7 +3787,7 @@ function detailGroups(p) {
     var href = shownField(t[1] + '_viTri') ? mapsHref(a.viTri) : '';
     var viTriText = (shownField(t[1] + '_viTri') && !href && text(a.viTri)) ? text(a.viTri) : '';
     if (anyShown || href || viTriText)
-      g.rows.push({ addrLabel: t[2], addrValue: parts.join(', '), mapsHref: href, viTriText: viTriText,
+      g.rows.push({ addrLabel: t[2], addrValue: parts.join(', '), mapsHref: href, viTriRaw: text(a.viTri), viTriText: viTriText,
         addrKeys: ADDR_LEVELS.map(function (l) { return t[1] + '_' + l[0]; }).concat([t[1] + '_viTri']) });
   });
   g = group('Hộ khẩu');
@@ -3683,16 +3808,29 @@ function mapsHref(v) {
   if (/^https:\/\//.test(s)) return s;
   return '';
 }
-function mapsBtnHtml(href, label) {
-  if (!href) return '';
-  return '<a class="maps-btn" href="' + esc(href) + '" target="_blank" rel="noopener" ' +
-    'aria-label="Mở Google Maps — ' + esc(label) + '" title="Mở Google Maps">' +
-    '<svg viewBox="0 0 48 48" aria-hidden="true">' +
-    '<path fill="#EA4335" d="M24 4c8.3 0 15 6.5 15 14.6C39 29 24 44 24 44S9 29 9 18.6C9 10.5 15.7 4 24 4z"/>' +
-    '<path fill="#FBBC04" d="M24 44S9 29 9 18.6c0-3.4 1.2-6.6 3.2-9.1L24 24z"/>' +
-    '<path fill="#34A853" d="M24 44s15-15 15-25.4c0-1.5-.2-2.9-.7-4.3L24 24z"/>' +
-    '<path fill="#4285F4" d="M38.3 14.3C36 8.2 30.5 4 24 4c-4.7 0-8.9 2.1-11.8 5.5L24 24z"/>' +
-    '<circle cx="24" cy="18.6" r="6.2" fill="#fff"/><circle cx="24" cy="18.6" r="3.4" fill="#4285F4"/></svg></a>';
+function pinSvg() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 21.5S5.5 15.8 5.5 10a6.5 6.5 0 1 1 13 0c0 5.8-6.5 11.5-6.5 11.5z"/>' +
+    '<circle cx="12" cy="10" r="2.6"/></svg>';
+}
+function parseCoords(v) {
+  var s = text(v); if (!s) return null;
+  var m = s.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  if (!m) m = s.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/);
+  if (!m) return null;
+  var lat = Number(m[1]), lng = Number(m[2]);
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat: lat, lng: lng };
+}
+function mapsBtnHtml(href, label, raw) {
+  if (!href && !raw) return '';
+  var c = parseCoords(raw || href);
+  if (!c) return '';
+  return '<button type="button" class="maps-btn" ' +
+    'onclick="openMapViewer(' + c.lat + ',' + c.lng + ',\'' + esc(label) + '\')" ' +
+    'aria-label="Xem vị trí — ' + esc(label) + '" title="Xem vị trí">' +
+    pinSvg() + '</button>';
 }
 var detailWarnMap = {};
 function detailRowHtml(r) {
@@ -4033,7 +4171,7 @@ function renderDetail() {
           });
           return '<div class="addr-row' + (r.mapsHref ? ' has-maps' : '') +
             (aw ? ' has-field-warn' : '') + '"><div class="addr-label"><span>' + esc(r.addrLabel) + '</span></div>' +
-            mapsBtnHtml(r.mapsHref, r.addrLabel) +
+            mapsBtnHtml(r.mapsHref, r.addrLabel, r.viTriRaw) +
             (aw ? fieldWarnIconHtml(aw.level, aw.reason, aw.key) : '') +
             '<div class="addr-value">' + esc(valueOrDash(r.addrValue, aw)) + '</div>' +
             (r.viTriText ? '<div class="addr-value">' + esc(r.viTriText) + '</div>' : '') + '</div>';
@@ -4148,22 +4286,29 @@ function cleanNormalizeProposal(p) {
   };
   var name = text(p.hoTen);
   if (name && title(name) !== name)
-    out.push('Họ và tên: ' + name + ' → ' + title(name));
+    out.push('Họ và tên: ' + name + ' → ' + title(name) +
+      ' (viết hoa chữ đầu, bỏ khoảng trắng thừa)');
   var phone = text(p.soDienThoai);
   var digits = phone.replace(/\D/g, '');
-  if (digits.indexOf('84') === 0 && digits.length === 11)
+  /* v237: điện thoại cách khoảng đúng 10 số (0330 498 818) là đúng
+     chuẩn hiển thị 4-3-3, không đề xuất bỏ khoảng trắng. Chỉ chuẩn
+     hoá khi đổi đầu 84/+84 thành 0. */
+  if (digits.indexOf('84') === 0 && digits.length === 11) {
     digits = '0' + digits.slice(2);
-  if (phone && digits.length === 10 && phone !== digits)
-    out.push('Số điện thoại: ' + phone + ' → ' + digits);
+    out.push('Số điện thoại: ' + phone + ' → ' + phoneText(digits) +
+      ' (đổi đầu 84 thành 0)');
+  }
   var g = clean(p.gioiTinh).toLowerCase();
   var gMap = { nam: 'Nam', n: 'Nam', m: 'Nam', male: 'Nam',
     'nữ': 'Nữ', nu: 'Nữ', f: 'Nữ', female: 'Nữ', 'khác': 'Khác', khac: 'Khác' };
   if (gMap[g] && text(p.gioiTinh) !== gMap[g])
-    out.push('Giới tính: ' + text(p.gioiTinh) + ' → ' + gMap[g]);
+    out.push('Giới tính: ' + text(p.gioiTinh) + ' → ' + gMap[g] +
+      ' (viết đúng chuẩn)');
   var cccd = text(p.cccd);
   var cc = cccd.replace(/[\s.]/g, '');
   if (cccd && cccd !== cc && /^\d{12}$/.test(cc))
-    out.push('Số căn cước: ' + cccd + ' → ' + cc);
+    out.push('Số căn cước: ' + cccd + ' → ' + cc +
+      ' (bỏ khoảng trắng, dấu chấm thừa)');
   return out;
 }
 /* v233 — Làm sạch dữ liệu 3 chip: Thiếu thông tin (thiếu trường bắt buộc
@@ -4314,130 +4459,132 @@ function renderCleaning() {
   $('main').innerHTML = html;
   renderCleaningList(lists);
 }
+function cleanPersonSearch(p) {
+  return noAccent([p.hoTen, p.cccd, p.soDienThoai, p.thuongTru,
+    p.tamTru, p.noiOHienNay, p.soHoKhau].join(' '));
+}
 function cleanVisible(lists) {
   lists = lists || cleanLists();
   var q = noAccent(state.cleanQuery);
   var dir = state.cleanSort === 'nameDesc' ? -1 : 1;
   var byName = function (a, b) {
-    return dir * text(a.hoTen).localeCompare(text(b.hoTen), 'vi');
+    return dir * text(a.p.hoTen).localeCompare(text(b.p.hoTen), 'vi');
   };
   if (state.cleanTab === 'dup') {
-    var groups = lists.dupGroups.map(function (g) {
-      return { kind: g.kind, value: g.value,
-        people: g.people.slice().sort(byName) };
+    return lists.dupGroups.filter(function (g) {
+      return !q || g.people.some(function (p) {
+        return cleanPersonSearch(p).indexOf(q) !== -1;
+      }) || noAccent(g.kind + ' ' + g.value).indexOf(q) !== -1;
     });
-    if (q) groups = groups.filter(function (g) {
-      return noAccent(g.kind + ' ' + g.value).indexOf(q) !== -1 ||
-        g.people.some(function (p) {
-          return noAccent([p.hoTen, p.cccd].join(' ')).indexOf(q) !== -1;
-        });
-    });
-    groups.sort(function (a, b) {
-      return dir * text(a.people[0].hoTen)
-        .localeCompare(text(b.people[0].hoTen), 'vi');
-    });
-    return groups;
   }
-  var items = (state.cleanTab === 'fresh' ? lists.fresh : lists.missing).slice();
-  if (q) items = items.filter(function (it) {
-    return noAccent([it.p.hoTen, it.p.cccd, it.reasons.join('; ')].join(' '))
-      .indexOf(q) !== -1;
-  });
-  items.sort(function (a, b) { return byName(a.p, b.p); });
-  return items;
+  var items = state.cleanTab === 'fresh' ? lists.fresh : lists.missing;
+  return items.filter(function (it) {
+    return !q || cleanPersonSearch(it.p).indexOf(q) !== -1 ||
+      noAccent(it.reasons.join(' ')).indexOf(q) !== -1;
+  }).sort(byName);
 }
 function goCleanPage(n) {
-  state.cleanPage = n; renderCleaningList(); window.scrollTo(0, 0);
-}
-function cleanNameCls(p) {
-  return p.gioiTinh === 'Nam' ? ' name-nam'
-    : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
+  state.cleanPage = n; renderCleaningList();
+  window.scrollTo(0, 0);
 }
 function renderCleaningList(lists) {
   var el = $('cleanList'); if (!el) return;
-  var items = cleanVisible(lists);
-  var formatIds = [];
-  if (state.cleanTab === 'missing') {
-    var seen = {};
-    items.forEach(function (it) {
-      if (it.format.length && !seen[it.p.id] && !lockOfResident(it.p.id)) {
-        seen[it.p.id] = true; formatIds.push(it.p.id); }
-    });
-  }
-  var bulk = formatIds.length
-    ? '<div class="actions" style="margin-bottom:12px">' +
-      '<button class="btn btn-light" id="cleanBulkBtn" onclick="previewBulkNormalize()">' +
-      'Xem trước chuẩn hoá ' + formatIds.length + ' người</button></div>'
-    : '';
+  var pager = function (pos, total) {
+    return pagerHtmlFor(total, pos, state.cleanPage, 'goCleanPage');
+  };
   if (state.cleanPreview) {
-    el.innerHTML = '<h2 class="group">Xem trước chuẩn hoá · ' +
-      state.cleanPreview.length + ' người</h2>' +
-      '<div class="card group-card">' +
-      state.cleanPreview.slice(0, 100).map(function (x) {
-        return '<div class="note-row"><b>' + esc(x.name) + '</b><br>' +
-          x.props.map(esc).join('<br>') + '</div>';
-      }).join('') + '</div>' +
-      '<div class="tk-actions"><button class="btn btn-light" ' +
-      'onclick="state.cleanPreview=null;renderCleaningList()">Huỷ</button>' +
-      '<button class="btn" id="cleanApplyBtn" ' +
-      (state.cleanBusy ? 'disabled' : '') + ' onclick="applyBulkNormalize()">' +
+    var pv = state.cleanPreview;
+    setToTopEligible(pv.length);
+    document.body.classList.toggle('has-inline-pager',
+      pv.length > state.perPage);
+    var pvPages = Math.max(1, Math.ceil(pv.length / state.perPage));
+    if (state.cleanPage > pvPages) state.cleanPage = pvPages;
+    var pvStart = (state.cleanPage - 1) * state.perPage;
+    var pvBody = pv.slice(pvStart, pvStart + state.perPage)
+      .map(function (x, i) {
+        var lines = x.props.map(function (pr) {
+          return '<span class="line clean-extra" style="display:block">' +
+            esc(pr) + '</span>';
+        }).join('');
+        return x.p ? personCard(x.p, pvStart + i + 1, 'openCleanPerson',
+          true, lines)
+          : '<div class="card person">' + esc(x.name) + lines + '</div>';
+      }).join('');
+    el.innerHTML = '<div class="note-row" style="padding:0 4px 10px;' +
+      'color:var(--muted)">Xem trước chuẩn hoá ' + pv.length +
+      ' người. Chỉ áp dụng khi bấm Xác nhận.</div>' +
+      (state.cleanPage > 1 ? pager('top', pv.length) : '') + pvBody +
+      pager('bottom', pv.length) +
+      '<div class="actions" style="margin-top:12px">' +
+      '<button class="btn btn-light" style="color:#C62828" ' +
+      (state.cleanBusy ? 'disabled' : '') +
+      ' onclick="state.cleanPreview=null;state.cleanPage=1;' +
+      'renderCleaningList()">Huỷ</button>' +
+      '<button class="btn" id="cleanApplyBtn" style="white-space:nowrap" ' +
+      (state.cleanBusy ? 'disabled' : '') +
+      ' onclick="applyBulkNormalize()">' +
       (state.cleanBusy ? 'Đang chuẩn hoá…' : 'Xác nhận chuẩn hoá') +
       '</button></div>';
+    toTopPagerCheck();
     return;
   }
+  var items = cleanVisible(lists);
+  var total = state.cleanTab === 'dup'
+    ? items.reduce(function (n, g) { return n + g.people.length; }, 0)
+    : items.length;
+  setToTopEligible(total);
+  document.body.classList.toggle('has-inline-pager',
+    total > state.perPage);
+  var formatN = state.cleanTab === 'dup' ? 0
+    : items.filter(function (it) {
+        return it.format && it.format.length && !lockOfResident(it.p.id);
+      }).length;
+  var bulk = formatN
+    ? '<div class="actions" style="margin-bottom:12px">' +
+      '<button class="btn btn-light" id="cleanBulkBtn" ' +
+      'onclick="previewBulkNormalize()">Xem trước chuẩn hoá · ' +
+      formatN + ' người</button></div>'
+    : '';
   if (!items.length) {
-    var empty = { missing: 'Không còn nhân khẩu thiếu thông tin.',
-      dup: 'Không có nhân khẩu trùng thông tin.',
-      fresh: 'Không có nhân khẩu mới chờ xác minh.' }[state.cleanTab];
-    el.innerHTML = bulk + '<div class="empty">' + empty + '</div>';
+    el.innerHTML = bulk + '<div class="empty">Không có nhân khẩu nào ' +
+      'trong nhóm này.</div>';
+    toTopPagerCheck();
     return;
   }
   var pages = Math.max(1, Math.ceil(items.length / state.perPage));
   if (state.cleanPage > pages) state.cleanPage = pages;
   var start = (state.cleanPage - 1) * state.perPage;
-  var pager = function (pos) {
-    return pagerHtmlFor(items.length, pos, state.cleanPage, 'goCleanPage');
-  };
   var pageItems = items.slice(start, start + state.perPage);
   var body;
   if (state.cleanTab === 'dup') {
+    var dupIdx = start + 1;
     body = pageItems.map(function (g) {
-      return '<div class="card jr-card" style="margin-bottom:12px">' +
-        '<div class="clean-dup-head"><span class="tk-status tk-wait">' +
-        esc(g.kind) + '</span><span class="clean-dup-val">' + esc(g.value) +
-        '</span><span class="clean-count">' + g.people.length +
-        ' người</span></div>' +
+      return '<div class="clean-dup-head" style="margin:4px 4px 10px">' +
+        '<span class="tk-status tk-wait">' + esc(g.kind) + '</span>' +
+        '<span class="clean-dup-val">' + esc(g.value) + '</span>' +
+        '<span class="clean-count">' + g.people.length + ' người</span></div>' +
         g.people.map(function (p) {
-          var meta = [text(p.cccd) ? cccdText(p.cccd) : '', cleanDob(p),
-            text(p.gioiTinh)].filter(Boolean).join(' · ');
-          return '<div class="jr-row jr-block" style="cursor:pointer" ' +
-            'onclick="openCleanPerson(\'' + esc(p.id) + '\')">' +
-            '<div class="jr-top"><span class="jr-name' + cleanNameCls(p) +
-            '">' + esc(p.hoTen) + '</span>' +
-            lockBadgeHtml(lockOfResident(p.id)) + '</div>' +
-            (meta ? '<div class="jr-sub">' + esc(meta) + '</div>' : '') +
-            '</div>';
-        }).join('') + '</div>';
+          return personCard(p, dupIdx++, 'openCleanPerson', true,
+            '<span class="line clean-extra" style="display:block">⚠ ' +
+            esc(g.kind) + ': ' + esc(g.value) + '</span>');
+        }).join('');
     }).join('');
   } else {
-    body = '<div class="card jr-card">' + pageItems.map(function (it) {
+    body = pageItems.map(function (it, i) {
       var badge = state.cleanTab === 'fresh'
-        ? '<span class="tk-status tk-wait">Cần xác minh</span>'
-        : '<span class="tk-status tk-wait">Thiếu ' + it.reasons.length +
-          ' mục</span>';
+        ? 'Cần xác minh'
+        : 'Thiếu ' + it.reasons.length + ' mục';
       var sub = it.reasons.length
         ? '⚠ ' + it.reasons.map(esc).join('; ')
         : 'Nhập từ file, chưa xác minh';
-      return '<div class="jr-row jr-block" style="cursor:pointer" ' +
-        'onclick="openCleanPerson(\'' + esc(it.p.id) + '\')">' +
-        '<div class="jr-top"><span class="jr-name' + cleanNameCls(it.p) +
-        '">' + esc(it.p.hoTen) + '</span>' + badge +
-        lockBadgeHtml(lockOfResident(it.p.id)) + '</div>' +
-        '<div class="jr-sub">' + sub + '</div></div>';
-    }).join('') + '</div>';
+      return personCard(it.p, start + i + 1, 'openCleanPerson', true,
+        '<span class="line clean-extra" style="display:block">' +
+        '<span class="tk-status tk-wait">' + badge + '</span> ' + sub +
+        '</span>');
+    }).join('');
   }
-  el.innerHTML = bulk + (state.cleanPage > 1 ? pager('top') : '') +
-    body + pager('bottom');
+  el.innerHTML = bulk + (state.cleanPage > 1 ? pager('top', total) : '') +
+    body + pager('bottom', total);
   toTopPagerCheck();
 }
 function previewBulkNormalize() {
@@ -4447,7 +4594,7 @@ function previewBulkNormalize() {
   items.forEach(function (it) {
     if (seen[it.p.id] || lockOfResident(it.p.id)) return;
     seen[it.p.id] = true;
-    preview.push({ id: it.p.id, name: it.p.hoTen,
+    preview.push({ id: it.p.id, name: it.p.hoTen, p: it.p,
       props: cleanNormalizeProposal(it.p) });
   });
   state.cleanPreview = preview;
@@ -4789,6 +4936,7 @@ function renderSosWarnings() {
     '<h2 class="group">Trùng số căn cước · ' + w.dup + ' bản ghi</h2>' +
     '<h2 class="group">Thiếu thông tin · ' + w.missing + ' bản ghi</h2>' +
     html;
+  setToTopEligible(total);
   setPagerDock(pagerHtmlFor(total, 'bottom', state.sosWarnPage, 'goSosWarnPage'));
 }
 function sosCounts() {
@@ -4885,6 +5033,7 @@ function saveSosCai(btn, id, value) {
 }
 function sosListHtml() {
   var list = sosVisibleList();
+  setToTopEligible(list.length);
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
   if (state.sosPage > pages) state.sosPage = pages;
   setPagerDock(pagerHtmlFor(list.length, 'bottom', state.sosPage, 'goSosPage'), true);
@@ -4941,7 +5090,7 @@ function renderSos() {
     : '<div class="float-search sos-bar">' + backInSearchHtml("state.screen=null;render()") +
       '<input class="search" type="search" placeholder="Tìm kiếm..." aria-label="Tìm tên, số căn cước" value="' +
       esc(state.sosQuery) + '" oninput="sosSearchInput(this)">' +
-      sosTestIconHtml() + sosWarnIconHtml() +
+      sosTestIconHtml() +
       sortFilterIcons('sos', filteringActive('sos')) + '</div>' + panelHtml();
   if (testMode) setPagerDock('');
   var lower = testMode
@@ -4950,7 +5099,8 @@ function renderSos() {
       '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div>';
   var _tt = $('toTop');
   if (_tt) { _tt.classList.toggle('test-hidden', testMode);
-    _tt.classList.toggle('sos-hidden', !testMode); _tt.classList.remove('show'); }
+    _tt.classList.remove('show'); }
+  if (testMode) setToTopEligible(0);
   $('main').innerHTML = '<div class="sos-wrap" id="sosWrap">' + topBar +
     '<div class="card sos-qr-card" id="sosQrCard">' +
     (testMode ? '' : sosQrHtml(p)) + '</div>' + lower + '</div>';
@@ -4991,7 +5141,6 @@ function resetSosTest() {
   state.sosTest = { cccd:'', oldId:'', hoTen:'', gioiTinh:'', ngaySinh:'',
     diaChi:'', ngayCap:'' };
   renderSos();
-  toast('Đã xoá thông tin kiểm tra.');
 }
 function sosTestFormHtml() {
   var t = Object.assign(sosTestDefault(), state.sosTest || {});
@@ -5021,7 +5170,7 @@ function sosTestFormHtml() {
     }).join('') + '</span></div>' +
     '<label class="field"><span>Ngày sinh</span>' +
     '<span class="dob-wrap"><input id="t_ngaySinh" type="text" inputmode="numeric" ' +
-    'placeholder="01/01/2026" maxlength="10" value="' + esc(t.ngaySinh) + '" ' +
+    'maxlength="10" value="' + esc(t.ngaySinh) + '" ' +
     'oninput="dobTyped(this,event);updateTestQr()" onblur="dobBlur(this);updateTestQr()">' +
     '<button type="button" class="dob-cal" aria-label="Chọn lịch" onclick="openTestDobCalendar()">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
@@ -5178,6 +5327,7 @@ var VNEID_SHORT = { giayKhaiSinh:'Khai sinh', giayPhepLaiXe:'Lái xe', dangKyXe:
 function renderVneidList() {
   var list = filteredResidents(state.vneidQuery);
   var el = $('vlist'); if (!el) return;
+  setToTopEligible(list.length);
   setPagerDock(pagerHtmlFor(list.length, 'bottom', state.vneidPage, 'goVneidPage'));
   if (!list.length) { el.innerHTML = '<div class="empty">Không có người nào</div>'; return; }
   var pages = Math.max(1, Math.ceil(list.length / state.perPage));
@@ -5385,6 +5535,7 @@ function hhPagerHtml(total, pos) {
 function renderHouseholdList() {
   var el = $('hhList'); if (!el) return;
   var list = filteredHouseholds();
+  setToTopEligible(list.length);
   setPagerDock('');
   document.body.classList.toggle('has-inline-pager', list.length > state.perPage);
   if (!list.length) { el.innerHTML = '<div class="empty">Không có hộ nào</div>'; toTopPagerCheck(); return; }
@@ -5461,7 +5612,7 @@ function personPickerOptions(list) {
 function minimalPersonFieldsHtml(prefix) {
   return '<label class="field"><span>Họ và tên *</span><input id="' + prefix + 'HoTen"></label>' +
     '<label class="field"><span>Số căn cước</span><input id="' + prefix + 'Cccd" inputmode="numeric" maxlength="12"></label>' +
-    '<label class="field"><span>Ngày sinh</span><input id="' + prefix + 'NgaySinh" type="text" inputmode="numeric" placeholder="01/01/2026" maxlength="10" oninput="dobTyped(this,event)"></label>' +
+    '<label class="field"><span>Ngày sinh</span><input id="' + prefix + 'NgaySinh" type="text" inputmode="numeric" maxlength="10" oninput="dobTyped(this,event)"></label>' +
     '<label class="field"><span>Giới tính</span><input id="' + prefix + 'GioiTinh" placeholder="Nam / Nữ / Khác"></label>' +
     '<label class="field"><span>Số điện thoại</span><input id="' + prefix + 'SoDienThoai" type="tel" inputmode="tel" oninput="phoneTyped(this)"></label>';
 }
@@ -6256,7 +6407,7 @@ function formField(p, def) {
       pad2(p.thangSinh || 1) + '-' + pad2(p.ngaySinh || 1);
     return '<label class="field" data-warn-row="ngaySinh"><span>' + label + req + '</span>' +
       '<span class="dob-wrap"><input id="f_ngaySinh" type="text" inputmode="numeric" ' +
-      'placeholder="01/01/2026" maxlength="10" value="' + esc(value) + '" ' +
+      'maxlength="10" value="' + esc(value) + '" ' +
       'oninput="dobTyped(this,event)" onblur="dobBlur(this)">' +
       '<button type="button" class="dob-cal" aria-label="Chọn lịch" ' +
       'onclick="openDobCalendar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
@@ -6287,13 +6438,11 @@ function formField(p, def) {
   if (key === 'soDienThoai') { type = 'tel'; extra = ' inputmode="tel"'; }
   if (/_viTri$/.test(key)) {
     return '<label class="field" data-warn-row="' + key + '"><span>' + label + req + '</span>' +
-      '<input id="f_' + key + '" type="text" placeholder="Link Maps hoặc toạ độ" ' +
+      '<input id="f_' + key + '" type="text" placeholder="Chưa chọn vị trí" readonly ' +
       'autocapitalize="off" autocorrect="off" value="' + esc(value) + '">' +
       formWarnIcon(key, !!value, label, p) + '</label>' +
       '<div class="location-actions">' +
-      '<button type="button" onclick="openMapsPicker(\'' + key + '\',this)">Chọn trên Maps</button>' +
-      '<button type="button" onclick="pinCurrentLocation(\'' + key + '\',this)">Đang ở đây</button>' +
-      '<button type="button" onclick="pasteLocation(\'' + key + '\',this)">Dán link</button></div>';
+      '<button type="button" onclick="openMapPicker(\'' + key + '\')">Chọn vị trí trên bản đồ</button></div>';
   }
   var shownValue = key === 'soDienThoai' ? phoneText(value) : value;
   var phoneExtra = key === 'soDienThoai' ? ' oninput="phoneTyped(this)"' : '';
@@ -6330,6 +6479,177 @@ function dobPicked(cal) {
   var parts = cal.value.split('-');
   $('f_ngaySinh').value = dobDisplay(Number(parts[2]), Number(parts[1]), Number(parts[0]));
 }
+
+/* Bản đồ trong app: ô bản đồ mở OpenStreetMap, tự vẽ lưới ô, kéo/chụm
+   phóng/chạm ghim; overlay riêng nên form chưa lưu giữ nguyên. */
+var mapPick = null;
+function openMapPicker(key) {
+  var el = $('f_' + key);
+  var c = parseCoords(el ? el.value : '') || { lat: 10.7769, lng: 106.7009 };
+  var labels = { thuongTru_viTri: 'Vị trí Thường trú',
+    tamTru_viTri: 'Vị trí Tạm trú',
+    noiOHienNay_viTri: 'Vị trí Nơi ở hiện nay' };
+  openMapOverlay({ key: key, lat: c.lat, lng: c.lng, z: 16,
+    title: labels[key] || 'Chọn vị trí', viewOnly: false });
+}
+function openMapViewer(lat, lng, label) {
+  openMapOverlay({ key: '', lat: lat, lng: lng, z: 16,
+    title: 'Vị trí ' + label, viewOnly: true });
+}
+function openMapOverlay(cfg) {
+  closeMapOverlay();
+  mapPick = cfg;
+  var wrap = document.createElement('div');
+  wrap.className = 'map-overlay'; wrap.id = 'mapOverlay';
+  wrap.innerHTML = '<div class="map-head">' +
+    '<button type="button" onclick="closeMapOverlay()">Đóng</button>' +
+    '<b>' + esc(cfg.title) + '</b>' +
+    (cfg.viewOnly ? '' :
+      '<button type="button" class="map-confirm" id="mapConfirmBtn" ' +
+      'onclick="confirmMapPick()">Xác nhận</button>') + '</div>' +
+    '<div class="map-view" id="mapView"><div id="mapTiles"></div>' +
+    '<div class="map-pin"><svg viewBox="0 0 24 24" fill="currentColor" ' +
+    'aria-hidden="true"><path d="M12 22S5 16 5 10a7 7 0 1 1 14 0c0 6-7 12-7 12z"/>' +
+    '<circle cx="12" cy="10" r="2.8" fill="#fff"/></svg></div>' +
+    '<div class="map-coord" id="mapCoord"></div>' +
+    '<div class="map-attr">© OpenStreetMap</div>' +
+    '<div class="map-tools">' +
+    '<button type="button" aria-label="Phóng to" onclick="mapZoom(1)">+</button>' +
+    '<button type="button" aria-label="Thu nhỏ" onclick="mapZoom(-1)">−</button>' +
+    (cfg.viewOnly ? '' :
+      '<button type="button" id="mapGpsBtn" aria-label="Đang ở đây" ' +
+      'onclick="mapGps(this)"><svg viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+      '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>' +
+      '</svg></button>') + '</div></div>';
+  document.body.appendChild(wrap);
+  document.body.style.overflow = 'hidden';
+  bindMapGestures();
+  renderMapTiles();
+}
+function closeMapOverlay() {
+  var el = $('mapOverlay');
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+  document.body.style.overflow = '';
+  mapPick = null;
+}
+function confirmMapPick() {
+  if (!mapPick || mapPick.viewOnly) return;
+  var key = mapPick.key;
+  var value = mapPick.lat.toFixed(6) + ',' + mapPick.lng.toFixed(6);
+  closeMapOverlay();
+  setLocationValue(key, value, 'Đã chọn vị trí.');
+}
+function mapGps(btn) {
+  if (!navigator.geolocation) { toast('Thiết bị chưa hỗ trợ định vị.'); return; }
+  btn.disabled = true;
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    btn.disabled = false;
+    if (!mapPick) return;
+    mapPick.lat = pos.coords.latitude;
+    mapPick.lng = pos.coords.longitude;
+    if (mapPick.z < 16) mapPick.z = 16;
+    renderMapTiles();
+  }, function () {
+    btn.disabled = false;
+    toast('Chưa lấy được vị trí. Kiểm tra quyền định vị.');
+  }, { enableHighAccuracy: true, timeout: 12000 });
+}
+function mapZoom(d) {
+  if (!mapPick) return;
+  mapPick.z = Math.max(3, Math.min(19, mapPick.z + d));
+  renderMapTiles();
+}
+function lngToX(lng, z) { return (lng + 180) / 360 * Math.pow(2, z) * 256; }
+function latToY(lat, z) {
+  var r = lat * Math.PI / 180;
+  return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 *
+    Math.pow(2, z) * 256;
+}
+function xToLng(x, z) { return x / (Math.pow(2, z) * 256) * 360 - 180; }
+function yToLat(y, z) {
+  var n = Math.PI - 2 * Math.PI * y / (Math.pow(2, z) * 256);
+  return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+}
+function renderMapTiles() {
+  var view = $('mapView'), tiles = $('mapTiles');
+  if (!view || !tiles || !mapPick) return;
+  var w = view.clientWidth, h = view.clientHeight;
+  var cx = lngToX(mapPick.lng, mapPick.z);
+  var cy = latToY(mapPick.lat, mapPick.z);
+  var x0 = Math.floor((cx - w / 2) / 256), x1 = Math.floor((cx + w / 2) / 256);
+  var y0 = Math.floor((cy - h / 2) / 256), y1 = Math.floor((cy + h / 2) / 256);
+  var max = Math.pow(2, mapPick.z);
+  var html = '';
+  for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) {
+    if (y < 0 || y >= max) continue;
+    var tx = ((x % max) + max) % max;
+    html += '<img alt="" src="https://tile.openstreetmap.org/' + mapPick.z +
+      '/' + tx + '/' + y + '.png" style="left:' +
+      Math.round(x * 256 - (cx - w / 2)) + 'px;top:' +
+      Math.round(y * 256 - (cy - h / 2)) + 'px">';
+  }
+  tiles.innerHTML = html;
+  var coord = $('mapCoord');
+  if (coord) coord.textContent =
+    mapPick.lat.toFixed(6) + ', ' + mapPick.lng.toFixed(6);
+}
+function bindMapGestures() {
+  var view = $('mapView'); if (!view) return;
+  var pointers = {}, last = null, pinchD = 0, moved = 0, downAt = 0;
+  view.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest('.map-tools')) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    last = { x: e.clientX, y: e.clientY }; moved = 0; downAt = Date.now();
+    view.setPointerCapture(e.pointerId);
+  });
+  view.addEventListener('pointermove', function (e) {
+    if (!pointers[e.pointerId] || !mapPick) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(pointers);
+    if (ids.length === 2) {
+      var a = pointers[ids[0]], b = pointers[ids[1]];
+      var d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchD && Math.abs(d - pinchD) > 42) {
+        mapZoom(d > pinchD ? 1 : -1); pinchD = d;
+      } else if (!pinchD) pinchD = d;
+      moved = 99; return;
+    }
+    if (!last) return;
+    var dx = e.clientX - last.x, dy = e.clientY - last.y;
+    moved += Math.abs(dx) + Math.abs(dy);
+    last = { x: e.clientX, y: e.clientY };
+    var cx = lngToX(mapPick.lng, mapPick.z) - dx;
+    var cy = latToY(mapPick.lat, mapPick.z) - dy;
+    mapPick.lng = xToLng(cx, mapPick.z);
+    mapPick.lat = Math.max(-85, Math.min(85, yToLat(cy, mapPick.z)));
+    renderMapTiles();
+  });
+  var end = function (e) {
+    var wasTap = moved < 8 && Date.now() - downAt < 400 &&
+      Object.keys(pointers).length === 1;
+    delete pointers[e.pointerId];
+    if (!Object.keys(pointers).length) { last = null; pinchD = 0; }
+    if (wasTap && mapPick && !mapPick.viewOnly &&
+        !(e.target.closest && e.target.closest('.map-tools'))) {
+      var r = view.getBoundingClientRect();
+      var cx = lngToX(mapPick.lng, mapPick.z) +
+        (e.clientX - r.left - r.width / 2);
+      var cy = latToY(mapPick.lat, mapPick.z) +
+        (e.clientY - r.top - r.height / 2);
+      mapPick.lng = xToLng(cx, mapPick.z);
+      mapPick.lat = Math.max(-85, Math.min(85, yToLat(cy, mapPick.z)));
+      renderMapTiles();
+    }
+  };
+  view.addEventListener('pointerup', end);
+  view.addEventListener('pointercancel', end);
+  view.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    mapZoom(e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+  view.addEventListener('dblclick', function () { mapZoom(1); });
+}
 function locationPrefix(key) { return key.replace(/_viTri$/, ''); }
 function locationAddressText(key) {
   var prefix = locationPrefix(key);
@@ -6343,64 +6663,6 @@ function setLocationValue(key, value, msg) {
   el.value = value;
   el.dispatchEvent(new Event('input', { bubbles: true }));
   toast(msg);
-}
-function openMapsPicker(key, btn) {
-  var el = $('f_' + key);
-  var value = el ? text(el.value) : '';
-  var url;
-  if (/^https:\/\//.test(value)) url = value;
-  else {
-    var query = value || locationAddressText(key) || 'Việt Nam';
-    url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
-  }
-  window.open(url, '_blank', 'noopener');
-  toast('Chọn vị trí trên Google Maps, sao chép link rồi quay lại bấm Dán link.');
-}
-function extractLocationValue(raw) {
-  var s = text(raw); if (!s) return '';
-  var url = s.match(/https:\/\/(?:www\.google\.[^\s]+\/maps[^\s]*|maps\.google\.[^\s]+|maps\.app\.goo\.gl\/[^\s]+|goo\.gl\/maps\/[^\s]+)/i);
-  if (url) return url[0].replace(/[),.]+$/, '');
-  var coord = s.match(/(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/);
-  if (coord) {
-    var lat = Number(coord[1]), lng = Number(coord[2]);
-    if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)
-      return lat.toFixed(6) + ',' + lng.toFixed(6);
-  }
-  return '';
-}
-function pasteLocation(key, btn) {
-  if (!navigator.clipboard || !navigator.clipboard.readText) {
-    toast('Máy chưa cho đọc bộ nhớ tạm. Dán link vào ô Vị trí.');
-    var el = $('f_' + key); if (el) el.focus();
-    return;
-  }
-  var old = btn.textContent;
-  btn.disabled = true; btn.textContent = 'Đang lấy…';
-  navigator.clipboard.readText().then(function (raw) {
-    btn.disabled = false; btn.textContent = old;
-    var value = extractLocationValue(raw);
-    if (!value) { toast('Bộ nhớ tạm chưa có link Google Maps hoặc toạ độ.'); return; }
-    setLocationValue(key, value, 'Đã lấy vị trí về app.');
-  }).catch(function () {
-    btn.disabled = false; btn.textContent = old;
-    toast('Chưa đọc được bộ nhớ tạm. Dán link vào ô Vị trí.');
-    var el = $('f_' + key); if (el) el.focus();
-  });
-}
-function pinCurrentLocation(key, btn) {
-  if (!navigator.geolocation) { toast('Thiết bị chưa hỗ trợ định vị.'); return; }
-  var old = btn.textContent;
-  btn.disabled = true; btn.textContent = 'Đang lấy…';
-  navigator.geolocation.getCurrentPosition(function (pos) {
-    btn.disabled = false; btn.textContent = old;
-    var value = pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6);
-    setLocationValue(key, value, 'Đã ghim vị trí hiện tại.');
-  }, function (err) {
-    btn.disabled = false; btn.textContent = old;
-    toast(err && err.code === 1
-      ? 'Chưa được phép dùng vị trí. Bật quyền vị trí cho app/trình duyệt.'
-      : 'Chưa lấy được vị trí hiện tại. Thử lại ngoài trời hoặc chọn trên Maps.');
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 }
 function openFormChoice(key, label) {
   var options = ((window._choiceOptions || {})[key] || []).slice();
@@ -6440,12 +6702,18 @@ function renderForm() {
   });
   state.formPhoto = p ? text(p.anhChanDung) : '';
   /* Ảnh to căn giữa, đẩy lên trên chip Thông tin cá nhân; trường rộng hết thẻ */
-  var html = '<div class="form-photo-wrap"><div id="photoBox">' +
-    photoHtml(state.formPhoto, 'form-photo-big') + '</div>' +
-    '<div class="form-photo-actions"><label class="btn btn-light photo-pick">Chọn ảnh' +
+  var html = '<div class="form-photo-wrap"><div class="form-photo-frame">' +
+    '<div id="photoBox">' + photoHtml(state.formPhoto, 'form-photo-big') + '</div>' +
+    '<label class="photo-pick" aria-label="Chọn ảnh">' +
+    '<span class="photo-pick-pill"><svg viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+    'stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/>' +
+    '<circle cx="12" cy="13.5" r="3.2"/></svg>Chọn ảnh</span>' +
     '<input type="file" accept="image/*" hidden onchange="pickPhoto(this)"></label>' +
-    '<button type="button" class="btn btn-light" id="photoDel" onclick="removePhoto()" ' +
-    (state.formPhoto ? '' : 'style="display:none"') + '>Xoá ảnh</button></div></div>';
+    '<button type="button" class="photo-del" id="photoDel" aria-label="Xoá ảnh" ' +
+    'onclick="removePhoto()" ' +
+    (state.formPhoto ? '' : 'style="display:none"') + '>×</button>' +
+    '</div></div>';
   groups.forEach(function (g) {
     if (g === 'Hộ khẩu') {
       html += '<h2 class="group">Hộ khẩu</h2><div class="card form-card">' +
@@ -7015,7 +7283,12 @@ function renderAccountPage(mineOnly) {
             '<button class="btn" id="acctCreate" onclick="doCreateAccount()">Thêm cộng tác viên</button></div>'
           : '<div class="actions"><button class="btn btn-light" id="acctAddOpen" ' +
             'onclick="state.acctAddOpen=true;renderAccountPage()">+ Thêm cộng tác viên</button></div>') +
-        '<h2 class="group">Phân quyền</h2><div class="card group-card">' +
+        '<h2 class="group">Phân quyền</h2>' +
+        '<div class="note-row" id="acctSaveStatus" style="padding:0 4px 8px;color:var(--muted)"></div>' +
+        '<div class="card group-card" id="permMatrix">' +
+        (accountDraft ? permMatrixHtml(accountDraft)
+          : '<div class="note-row">Đang tải…</div>') + '</div>' +
+        '<div class="card group-card" style="margin-top:10px">' +
         '<button class="ios-row" onclick="state.settingsSection=\'approval\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">' +
         '<span class="row-title">Phê duyệt phiếu thay đổi</span>' +
         '<span class="chev">›</span></button></div>';
@@ -7026,10 +7299,33 @@ function renderAccountPage(mineOnly) {
     run('listAccounts', [auth.token], function (res) {
       accountDraft = res.accounts || [];
       var el = $('acctList'); if (el) el.innerHTML = accountListHtml(accountDraft);
+      var pm = $('permMatrix'); if (pm) pm.innerHTML = permMatrixHtml(accountDraft);
     }, function (e) {
       var w = $('acctWarn'); if (w) w.textContent = e.message || 'Không tải được tài khoản.';
     });
   }
+}
+function permMatrixHtml(list) {
+  var ctv = (list || []).filter(function (a) { return a.role !== 'admin'; });
+  if (!ctv.length)
+    return '<div class="note-row">Chưa có cộng tác viên nào.</div>';
+  var rows = [['Quản lý', 'household', 'Sửa hộ gia đình', 'canEditHousehold'],
+    ['Chức năng', 'verify', 'Xác minh nhập liệu', 'canVerify']];
+  var html = '<div class="perm-matrix-wrap"><table class="perm-matrix"><thead><tr>' +
+    '<th class="perm-name"></th>' + ctv.map(function (a) {
+      return '<th>' + esc(a.username) + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+  rows.forEach(function (r) {
+    html += '<tr class="perm-group"><th>' + r[0] + '</th>' +
+      ctv.map(function () { return '<td></td>'; }).join('') + '</tr>' +
+      '<tr><th class="perm-name">' + r[2] + '</th>' + ctv.map(function (a) {
+        return '<td><label class="perm-cell" aria-label="' + r[2] + ' — ' +
+          esc(a.username) + '"><input type="checkbox" ' +
+          (a[r[3]] ? 'checked' : '') + ' onchange="doSetPermission(this,\'' +
+          esc(a.username) + '\',\'' + r[1] + '\')"></label></td>';
+      }).join('') + '</tr>';
+  });
+  return html + '</tbody></table></div>';
 }
 function accountListHtml(list) {
   var ctv = list.filter(function (a) { return a.role !== 'admin'; });
@@ -7137,12 +7433,6 @@ function renderAcctEditPage() {
           (val === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('') + '</select></div>';
   };
-  var permRow = function (checked, kind, label) {
-    return '<label class="check-row"><input type="checkbox" ' +
-      (checked ? 'checked' : '') + ' onchange="doSetPermission(this,\'' +
-      esc(username) + '\',\'' + kind + '\')">' +
-      '<span class="grow">' + label + '</span></label>';
-  };
   $('main').innerHTML =
     '<div class="warn" id="acctWarn"></div>' +
     '<div class="note-row" id="acctSaveStatus" style="padding:0 4px 8px;color:var(--muted)"></div>' +
@@ -7159,10 +7449,6 @@ function renderAcctEditPage() {
     '</div>' +
     '<div class="note-row" style="padding:8px 4px 0;color:var(--muted)">' +
     'Dữ liệu Cần xác minh mới nhập: cộng tác viên có quyền xác minh luôn xem/chỉnh để đưa về địa bàn.</div>' +
-    '<h2 class="group">Quản lý</h2><div class="card group-card">' +
-    permRow(a.canEditHousehold, 'household', 'Quyền sửa hộ gia đình') + '</div>' +
-    '<h2 class="group">Chức năng</h2><div class="card group-card">' +
-    permRow(a.canVerify, 'verify', 'Quyền xác minh nhập liệu') + '</div>' +
     '<h2 class="group">Nhật ký</h2><div class="card group-card">' +
     scopeRow('Phạm vi Nhật ký / phiếu', 'scopeJournal', a.journalScope || 'related',
       [['related', 'Liên quan'], ['all', 'Toàn bộ']]) + '</div>' +
@@ -7973,10 +8259,76 @@ document.addEventListener('touchend', function (e) {
   }
 }, { passive: true });
 
+/* Mọi ô tìm kiếm có nút × xoá từ khoá: chỉ hiện khi có chữ, bấm xoá
+   sạch + kích hoạt lại oninput gốc (danh sách về trang 1/đầy đủ theo
+   handler từng màn) và giữ focus. Cơ chế chung bằng MutationObserver
+   nên áp cả bộ chọn địa bàn/chủ hộ/nhân khẩu mở sau. */
+function syncSearchClear(input) {
+  var btn = input.parentNode &&
+    input.parentNode.querySelector(':scope > .search-clear');
+  if (!btn) return;
+  var has = !!input.value;
+  btn.classList.toggle('show', has);
+  input.classList.toggle('has-clear', has);
+}
+function enhanceSearchClear(root) {
+  (root || document).querySelectorAll('input[type="search"]:not([data-clear])')
+    .forEach(function (input) {
+      input.setAttribute('data-clear', '1');
+      var wrap = document.createElement('span');
+      wrap.className = 'search-wrap';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'search-clear';
+      btn.setAttribute('aria-label', 'Xoá từ khoá tìm kiếm');
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      wrap.appendChild(btn);
+      syncSearchClear(input);
+    });
+}
+document.addEventListener('input', function (e) {
+  if (e.target && e.target.type === 'search') syncSearchClear(e.target);
+}, true);
+document.addEventListener('mousedown', function (e) {
+  if (e.target.closest && e.target.closest('.search-clear')) e.preventDefault();
+}, true);
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest && e.target.closest('.search-clear');
+  if (!btn) return;
+  var input = btn.parentNode.querySelector('input[type="search"]');
+  if (!input) return;
+  input.value = '';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  syncSearchClear(input);
+  input.focus();
+}, true);
+var searchClearQueued = false;
+new MutationObserver(function () {
+  if (searchClearQueued) return;
+  searchClearQueued = true;
+  requestAnimationFrame(function () {
+    searchClearQueued = false;
+    enhanceSearchClear(document);
+  });
+}).observe(document.documentElement, { childList: true, subtree: true });
+enhanceSearchClear(document);
+
 /* Nút về đầu trang: cuộn lên hiện, cuộn xuống ẩn, mượt.
    Mẫu C: thanh trang dưới chạm vùng nút thì nút tự ẩn để thanh trang
    hiện trọn bấm được; cuộn lên khỏi vùng nút thì hiện lại như cũ. */
 var toTopLastY = 0, toTopTarget = null;
+/* v237 quy tắc chung: chỉ danh sách quá 100 bản ghi (sau lọc) mới có
+   nút về đầu trang; mỗi màn danh sách báo tổng qua setToTopEligible,
+   màn khác render() đặt lại 0 nên không có nút. */
+var toTopEligible = false;
+function setToTopEligible(total) {
+  toTopEligible = (total || 0) > 100;
+  if (!toTopEligible) {
+    var btn = $('toTop'); if (btn) btn.classList.remove('show');
+  }
+}
 function pagerTouchesToTop() {
   /* v218: Tìm kiếm/Quản lý thanh trang cuối danh sách như cũ — thanh
      trang dưới chạm vùng nút về đầu trang thì nút tự ẩn (mẫu C @209).
@@ -7999,16 +8351,13 @@ function toTopUpdate(y, target) {
   var btn = $('toTop'); if (!btn) return;
   if (document.getElementById('sosTestScroll')) {
     btn.classList.remove('show'); btn.classList.add('test-hidden');
-    btn.classList.remove('sos-hidden');
     toTopLastY = y; toTopTarget = target; return;
   }
   btn.classList.remove('test-hidden');
-  if (document.getElementById('sosList')) {
-    /* Danh sách SOS: bỏ hẳn nút về đầu trang, thanh trang thay thế. */
-    btn.classList.remove('show'); btn.classList.add('sos-hidden');
+  if (!toTopEligible) {
+    btn.classList.remove('show');
     toTopLastY = y; toTopTarget = target; return;
   }
-  btn.classList.remove('sos-hidden');
   if (!target && pagerTouchesToTop()) {
     btn.classList.remove('show');
     toTopLastY = y; toTopTarget = target; return;
@@ -8077,22 +8426,51 @@ function journalVisible() {
   if (state.journalSort === 'old') list = list.slice().reverse();
   return list;
 }
-function journalSegHtml() {
-  var p = state.inboxCounts.pendingTickets || 0;
-  var u = state.inboxCounts.unread || 0;
-  var seg = function (mode, label, n) {
-    return '<button class="' + (state.journalMode === mode ? 'on' : '') +
-      '" onclick="setJournalMode(\'' + mode + '\')">' + label +
-      (n ? '<span class="seg-badge">' + (n > 99 ? '99+' : n) + '</span>' : '') +
-      '</button>';
-  };
-  return '<div class="seg3" style="margin-bottom:12px">' +
-    seg('tickets', 'Phiếu thay đổi', p) + seg('journal', 'Nhật ký', 0) +
-    seg('notifications', 'Thông báo', u) + '</div>';
-}
 function setJournalMode(mode) {
-  state.journalMode = mode; state.journalPage = 1;
+  state.journalTypeFilter = mode === 'all' ? '' : mode;
+  state.journalPage = 1;
   renderJournal();
+}
+function setJournalTypeFilter(v) {
+  state.journalTypeFilter = v; state.journalPage = 1; renderJournal();
+}
+function jrTimeValue(v) {
+  var s = text(v);
+  var m = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?•(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return new Date(+m[6], +m[5] - 1, +m[4], +m[1], +m[2], +(m[3] || 0)).getTime();
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)).getTime();
+  var d = new Date(s).getTime();
+  return isNaN(d) ? 0 : d;
+}
+function journalTimeline() {
+  var q = noAccent(state.journalQuery);
+  var items = [];
+  state.tickets.forEach(function (t) {
+    items.push({ kind: 'tickets', time: t.time, data: t,
+      search: [t.id, t.label, t.target, t.actor, t.area, t.status, t.details].join(' ') });
+  });
+  state.journal.forEach(function (e) {
+    items.push({ kind: 'journal', time: e.time, data: e,
+      search: [e.action, e.target, e.summary, e.details, e.actor, e.group, e.time].join(' ') });
+  });
+  state.notifications.forEach(function (n) {
+    items.push({ kind: 'notifications', time: n.time, data: n,
+      search: [n.title, n.body, n.from, n.area].join(' ') });
+  });
+  items = items.filter(function (it) {
+    if (state.journalTypeFilter && it.kind !== state.journalTypeFilter)
+      return false;
+    if (state.journalFilter &&
+        (it.kind !== 'journal' || it.data.group !== state.journalFilter))
+      return false;
+    return !q || noAccent(it.search).indexOf(q) !== -1;
+  });
+  var dir = state.journalSort === 'old' ? 1 : -1;
+  items.sort(function (a, b) {
+    return dir * (jrTimeValue(a.time) - jrTimeValue(b.time));
+  });
+  return items;
 }
 function loadInbox(force) {
   if (state.inboxLoaded && !force) return;
@@ -8102,25 +8480,21 @@ function loadInbox(force) {
     state.notifications = res.notifications || [];
     if (res.counts) state.inboxCounts = res.counts;
     renderNav();
-    if (state.tab === 'journal' && !state.screen) renderJournal();
+    if (state.tab === 'journal' && !state.screen) renderJournalList();
   }, function (e) { toast(e.message || 'Không tải được phiếu/thông báo.'); });
 }
 function renderJournal() {
   header('Nhật ký');
-  var search = state.journalMode === 'journal'
-    ? '<div class="search-row float-search">' +
-      '<input class="search" id="jrQ" type="search" placeholder="Tìm kiếm..." value="' +
-      esc(state.journalQuery) +
-      '" oninput="state.journalQuery=this.value;state.journalPage=1;renderJournalList()">' +
-      sortFilterIcons('journal', !!state.journalFilter) + '</div>' + panelHtml()
-    : '<div class="float-search"><input class="search" type="search" placeholder="Tìm kiếm..." value="' +
-      esc(state.notifQuery) +
-      '" oninput="state.notifQuery=this.value;state.journalPage=1;renderJournalList()"></div>';
-  $('main').innerHTML = search + journalSegHtml() +
-    '<div id="journalList"></div>';
+  var search = '<div class="search-row float-search">' +
+    '<input class="search" id="jrQ" type="search" placeholder="Tìm kiếm..." value="' +
+    esc(state.journalQuery) +
+    '" oninput="state.journalQuery=this.value;state.journalPage=1;renderJournalList()">' +
+    sortFilterIcons('journal',
+      !!(state.journalFilter || state.journalTypeFilter)) + '</div>' + panelHtml();
+  $('main').innerHTML = search + '<div id="journalList"></div>';
   renderJournalList();
   loadInbox(true);
-  if (state.journalMode === 'journal') loadJournal(true);
+  loadJournal(true);
 }
 function ticketStatusClass(st) {
   if (st === 'Chờ duyệt' || st === 'Đã ghi chờ xác nhận') return 'tk-wait';
@@ -8181,7 +8555,8 @@ function ticketRowHtml(t) {
   }
   return '<div class="jr-row jr-block" style="cursor:pointer" onclick="state.ticketOpenId=' +
     (open ? 'null' : '\'' + t.id + '\'') + ';renderJournalList()">' +
-    '<div class="jr-top"><span class="jr-kind">' + esc(t.label) + '</span>' +
+    '<div class="jr-top"><span class="jr-kind">Phiếu thay đổi</span>' +
+    '<span class="jr-kind">' + esc(t.label) + '</span>' +
     '<span class="tk-status ' + ticketStatusClass(t.status) + '">' +
     esc(t.status) + '</span>' +
     '<span class="jr-when">' + esc(shortTime(t.time)) + '</span></div>' +
@@ -8231,6 +8606,8 @@ function notifRowHtml(n) {
   return '<div class="jr-row jr-block" style="cursor:pointer" onclick="openNotification(\'' +
     n.id + '\')"><div class="jr-top">' +
     (n.read ? '' : '<span class="notif-dot"></span>') +
+    '<span class="jr-kind">Thông báo</span>' +
+    (n.read ? '' : '<span class="tk-status tk-wait">Chưa đọc</span>') +
     '<span class="jr-target' + (n.read ? '' : ' notif-unread') +
     '" style="margin-top:0">' + esc(n.title) + '</span>' +
     '<span class="jr-when">' + esc(shortTime(n.time)) + '</span></div>' +
@@ -8250,11 +8627,11 @@ function openNotification(id) {
     }, function () {});
   }
   if (n.refType === 'ticket' && n.refId) {
-    state.journalMode = 'tickets'; state.ticketOpenId = n.refId;
-    state.notifQuery = '';
+    state.journalTypeFilter = 'tickets'; state.ticketOpenId = n.refId;
+    state.journalQuery = ''; state.journalFilter = ''; state.journalPage = 1;
   } else if (n.refType === 'journal' && n.refId) {
-    state.journalMode = 'journal'; state.journalOpenId = n.refId;
-    state.journalQuery = ''; state.journalFilter = '';
+    state.journalTypeFilter = 'journal'; state.journalOpenId = n.refId;
+    state.journalQuery = ''; state.journalFilter = ''; state.journalPage = 1;
   }
   renderJournal();
 }
@@ -8290,7 +8667,8 @@ function journalRowHtml(e, idx) {
   var main = '<button type="button" class="jr-row" ' +
     'onclick="toggleJournalDetail(\'' + esc(e.id) + '\')">' +
     '<span class="stt">' + idx + '</span><span class="jr-main">' +
-    '<span class="jr-top"><span class="jr-kind">' +
+    '<span class="jr-top"><span class="jr-kind">Nhật ký</span>' +
+    '<span class="jr-kind">' +
     esc(e.action || e.group || 'Thao tác') + '</span>' + badge +
     '<span class="jr-when">' + esc(shortTime(e.time)) + '</span></span>' +
     (content ? '<span class="jr-target">' + esc(content) + '</span>' : '') +
@@ -8307,73 +8685,40 @@ function journalRowHtml(e, idx) {
 }
 function renderJournalList() {
   var el = $('journalList'); if (!el) return;
-  if (state.journalMode === 'tickets' ||
-      state.journalMode === 'notifications') {
-    var q = noAccent(state.notifQuery);
-    var items = state.journalMode === 'tickets'
-      ? state.tickets.filter(function (t) {
-          return !q || noAccent([t.id, t.label, t.target, t.actor, t.area,
-            t.status, t.details].join(' ')).indexOf(q) !== -1; })
-      : state.notifications.filter(function (n) {
-          return !q || noAccent([n.title, n.body, n.from, n.area]
-            .join(' ')).indexOf(q) !== -1; });
-    var markAll = state.journalMode === 'notifications' &&
-      state.notifications.some(function (n) { return !n.read; })
-      ? '<div class="actions" style="margin-bottom:12px">' +
-        '<button class="btn btn-light" onclick="doMarkAllRead()">Đánh dấu tất cả đã đọc</button></div>'
-      : '';
-    var tPages = Math.max(1, Math.ceil(items.length / state.perPage));
-    if (state.journalPage > tPages) state.journalPage = tPages;
-    var tStart = (state.journalPage - 1) * state.perPage;
-    var tPager = function (pos) {
-      return pagerHtmlFor(items.length, pos, state.journalPage, 'goJournalPage');
-    };
-    document.body.classList.toggle('has-inline-pager',
-      items.length > state.perPage);
-    el.innerHTML = markAll + (items.length
-      ? (state.journalPage > 1 ? tPager('top') : '') +
-        '<div class="card jr-card">' +
-        items.slice(tStart, tStart + state.perPage).map(function (x) {
-          return state.journalMode === 'tickets'
-            ? ticketRowHtml(x) : notifRowHtml(x);
-        }).join('') + '</div>' + tPager('bottom')
-      : '<div class="empty">' + (state.journalMode === 'tickets'
-          ? 'Chưa có phiếu thay đổi nào.'
-          : 'Chưa có thông báo nào.') + '</div>');
-    toTopPagerCheck();
-    return;
-  }
-  document.body.classList.toggle('has-inline-pager', false);
-  if (state.journalLoading && !state.journalLoaded) {
-    el.innerHTML = '<div class="empty">Đang tải nhật ký…</div>';
-    return;
-  }
-  if (state.journalError && !state.journalLoaded) {
-    el.innerHTML = '<div class="empty">Không tải được nhật ký.<br><br>' +
-      '<button class="btn" onclick="loadJournal(true)">Thử lại</button></div>';
-    return;
-  }
-  var list = journalVisible();
+  var items = journalTimeline();
+  setToTopEligible(items.length);
   document.body.classList.toggle('has-inline-pager',
-    list.length > state.perPage);
-  if (!list.length) {
-    el.innerHTML = '<div class="empty">' +
-      (state.journal.length
-        ? 'Không có mục nhật ký nào khớp'
-        : 'Chưa có nhật ký. Thay đổi từ nay sẽ được ghi tại đây.') + '</div>';
+    items.length > state.perPage);
+  var markAll = state.notifications.some(function (n) { return !n.read; })
+    ? '<div class="actions" style="margin-bottom:12px">' +
+      '<button class="btn btn-light" onclick="doMarkAllRead()">Đánh dấu tất cả đã đọc</button></div>'
+    : '';
+  if (!items.length) {
+    var loading = (state.journalLoading && !state.journalLoaded) ||
+      !state.inboxLoaded;
+    el.innerHTML = markAll + '<div class="empty">' +
+      (loading ? 'Đang tải…'
+        : state.journalError && !state.journalLoaded
+          ? 'Không tải được nhật ký.<br><br>' +
+            '<button class="btn" onclick="loadJournal(true)">Thử lại</button>'
+          : 'Không có mục nào khớp.') + '</div>';
     toTopPagerCheck();
     return;
   }
-  var pages = Math.max(1, Math.ceil(list.length / state.perPage));
+  var pages = Math.max(1, Math.ceil(items.length / state.perPage));
   if (state.journalPage > pages) state.journalPage = pages;
   var start = (state.journalPage - 1) * state.perPage;
   var pager = function (pos) {
-    return pagerHtmlFor(list.length, pos, state.journalPage, 'goJournalPage');
+    return pagerHtmlFor(items.length, pos, state.journalPage, 'goJournalPage');
   };
-  el.innerHTML = (state.journalPage > 1 ? pager('top') : '') +
+  var jrIdx = start;
+  el.innerHTML = markAll + (state.journalPage > 1 ? pager('top') : '') +
     '<div class="card jr-card">' +
-    list.slice(start, start + state.perPage).map(function (e, i) {
-      return journalRowHtml(e, start + i + 1);
+    items.slice(start, start + state.perPage).map(function (it) {
+      jrIdx++;
+      return it.kind === 'tickets' ? ticketRowHtml(it.data)
+        : it.kind === 'notifications' ? notifRowHtml(it.data)
+        : journalRowHtml(it.data, jrIdx);
     }).join('') + '</div>' + pager('bottom');
   toTopPagerCheck();
 }
