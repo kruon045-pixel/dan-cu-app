@@ -782,6 +782,13 @@
   .choice-btn .cv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .choice-btn .chev{font-size:17px;color:#C7C7CC}
   body.dark .choice-btn .chev{color:#636366}
+  /* v275 — giá trị cũ ngoài mục chọn: cảnh báo đỏ xuống dòng riêng
+     hết bề rộng, không ép nút chọn; chữ cảnh báo không cắt/mồ côi */
+  .field.has-choice-warn{flex-wrap:wrap;row-gap:2px}
+  .field.has-choice-warn .choice-btn{flex:1 1 0;min-width:96px}
+  .field .choice-warn{flex:0 0 100%;margin-top:2px;line-height:1.35;
+    overflow-wrap:break-word;text-wrap:balance}
+  .field.has-choice-warn>.field-warn{top:27px}
   .picker{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;
     background:rgba(0,0,0,.42)}
   .picker-box{width:100%;max-width:560px;max-height:82dvh;display:flex;flex-direction:column;
@@ -3102,7 +3109,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '274-phien-trong-ngay';
+var VERSION = '275-sua-ra-soat-dot1';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6576,7 +6583,7 @@ function featureListHtml() {
       (it[0] === 'cleaning' ? 'state.cleanGroup=null;' : '') +
       'state.screen=\'' + it[0] + '\';render();window.scrollTo(0,0)">') +
       (it[1]
-        ? '<img class="app-icon" src="' + it[1] + '" alt="" width="40" height="40" decoding="sync" fetchpriority="high">'
+        ? '<img class="app-icon" src="' + it[1] + '" alt="' + esc(it[2]) + '" width="40" height="40" decoding="sync" fetchpriority="high">'
         : '<span class="app-icon" style="display:flex;align-items:center;justify-content:center;background:rgba(120,120,128,.14)">' +
           '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
           '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>') +
@@ -7484,13 +7491,13 @@ function sosTestFormHtml() {
   return '<h2 class="group">Thông tin kiểm tra</h2>' +
     '<div class="card form-card">' +
     '<label class="field"><span>Số căn cước</span>' +
-    '<input id="t_cccd" inputmode="numeric" placeholder="12 số" value="' + esc(t.cccd) + '" ' +
+    '<input id="t_cccd" aria-label="Số căn cước" inputmode="numeric" placeholder="12 số" value="' + esc(t.cccd) + '" ' +
     'oninput="digitsOnly(this,12);updateTestQr()"></label>' +
     '<label class="field"><span>Số CMND cũ</span>' +
-    '<input id="t_oldId" inputmode="numeric" placeholder="Không bắt buộc" value="' + esc(t.oldId) + '" ' +
+    '<input id="t_oldId" aria-label="Số CMND cũ" inputmode="numeric" placeholder="Không bắt buộc" value="' + esc(t.oldId) + '" ' +
     'oninput="digitsOnly(this,12);updateTestQr()"></label>' +
     '<label class="field"><span>Họ và tên</span>' +
-    '<input id="t_hoTen" placeholder="Họ và tên" value="' + esc(t.hoTen) + '" ' +
+    '<input id="t_hoTen" aria-label="Họ và tên" placeholder="Họ và tên" value="' + esc(t.hoTen) + '" ' +
     'oninput="updateTestQr()" onblur="properNameBlur(this);updateTestQr()"></label>' +
     '<div class="field" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
     '<span style="flex:0 1 42%;font-size:17px">Giới tính</span>' +
@@ -7505,7 +7512,7 @@ function sosTestFormHtml() {
         '" aria-label="' + g + '" onclick="setTestGender(\'' + g + '\')">' + icon + '</button>';
     }).join('') + '</span></div>' +
     '<label class="field"><span>Ngày sinh</span>' +
-    '<span class="dob-wrap"><input id="t_ngaySinh" type="text" inputmode="numeric" ' +
+    '<span class="dob-wrap"><input id="t_ngaySinh" aria-label="Ngày sinh" type="text" inputmode="numeric" ' +
     'maxlength="10" value="' + esc(t.ngaySinh) + '" ' +
     'oninput="dobTyped(this,event);updateTestQr()" onblur="dobBlur(this);updateTestQr()">' +
     '<button type="button" class="dob-cal" aria-label="Chọn lịch" onclick="openTestDobCalendar()">' +
@@ -7513,10 +7520,10 @@ function sosTestFormHtml() {
     '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>' +
     '<input class="dob-hidden" id="t_ngaySinh_cal" type="date" onchange="dobPickedTest(this)"></span></label>' +
     '<label class="field test-addr-field"><span>Địa chỉ</span>' +
-    '<textarea class="test-addr" id="t_diaChi" rows="1" placeholder="Địa chỉ" ' +
+    '<textarea class="test-addr" id="t_diaChi" aria-label="Địa chỉ" rows="1" placeholder="Địa chỉ" ' +
     'oninput="growTestAddr(this);updateTestQr()">' + esc(t.diaChi) + '</textarea></label>' +
     '<label class="field"><span>Ngày cấp</span>' +
-    '<input id="t_ngayCap" type="text" inputmode="numeric" placeholder="Không bắt buộc" maxlength="10" value="' + esc(t.ngayCap) + '" ' +
+    '<input id="t_ngayCap" aria-label="Ngày cấp" type="text" inputmode="numeric" placeholder="Không bắt buộc" maxlength="10" value="' + esc(t.ngayCap) + '" ' +
     'oninput="dobTyped(this,event);updateTestQr()"></label>' +
     '</div>';
 }
@@ -8576,10 +8583,10 @@ function submitMoveMember(done) {
 function householdFormHtml(p) {
   if (p && p.canXacMinh) {
     return '<label class="field" data-warn-row="soHoKhau"><span>Số hộ khẩu</span>' +
-      '<input id="f_soHoKhau" value="' + esc(p.soHoKhau) + '">' +
+      '<input id="f_soHoKhau" aria-label="Số hộ khẩu" value="' + esc(p.soHoKhau) + '">' +
       formWarnIcon('soHoKhau', !!p.soHoKhau, 'Số hộ khẩu', p) + '</label>' +
       '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ</span>' +
-      '<input id="f_tenChuHoNhap" value="' + esc(properName(p.tenChuHoNhap || p.tenChuHo)) + '" onblur="properNameBlur(this)">' +
+      '<input id="f_tenChuHoNhap" aria-label="Tên chủ hộ" value="' + esc(properName(p.tenChuHoNhap || p.tenChuHo)) + '" onblur="properNameBlur(this)">' +
       formWarnIcon('tenChuHo', !!(p.tenChuHoNhap || p.tenChuHo), 'Tên chủ hộ', p) + '</label>' +
       formField(p, ['mqhChuHo', 'Quan hệ với chủ hộ', 'Hộ khẩu']) +
       (p.canhBaoHo
@@ -8590,13 +8597,13 @@ function householdFormHtml(p) {
   var labelHtml = h ? (headNameHtml(h) + ' · ' + esc(h.soHoKhau)) : 'Chưa thuộc hộ';
   if (!canEditHousehold()) {
     return '<label class="field" data-warn-row="soHoKhau"><span>Số hộ khẩu</span>' +
-      '<input value="' + esc(p ? p.soHoKhau : '') + '" disabled>' +
+      '<input value="' + esc(p ? p.soHoKhau : '') + '" disabled aria-label="Số hộ khẩu">' +
       formWarnIcon('soHoKhau', !!h, 'Số hộ khẩu', p) + '</label>' +
       '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ</span>' +
-      '<input value="' + esc(p ? p.tenChuHo : '') + '" disabled>' +
+      '<input value="' + esc(p ? p.tenChuHo : '') + '" disabled aria-label="Tên chủ hộ">' +
       formWarnIcon('tenChuHo', !!(p && p.tenChuHo), 'Tên chủ hộ', p) + '</label>' +
       '<label class="field" data-warn-row="mqhChuHo"><span>Quan hệ với chủ hộ</span>' +
-      '<input value="' + esc(p ? p.mqhChuHo : '') + '" disabled>' +
+      '<input value="' + esc(p ? p.mqhChuHo : '') + '" disabled aria-label="Quan hệ với chủ hộ">' +
       formWarnIcon('mqhChuHo', !!(p && p.mqhChuHo), 'Quan hệ với chủ hộ', p) + '</label>' +
       '<input type="hidden" id="f_hoId" value="' + esc(p ? p.hoId : '') + '">' +
       '<input type="hidden" id="f_soHoKhau" value="' + esc(p ? p.soHoKhau : '') + '">' +
@@ -8628,7 +8635,7 @@ function householdFormHtml(p) {
     soRow + tenRow +
     '<div id="newHouseholdBox" style="display:none">' +
     '<label class="field"><span>Số hộ khẩu mới <span class="req-star">*</span></span>' +
-    '<input id="f_taoHoMoiSoHoKhau"></label>' +
+    '<input id="f_taoHoMoiSoHoKhau" aria-label="Số hộ khẩu mới"></label>' +
 ''
     formField(p, ['mqhChuHo', 'Quan hệ với chủ hộ', 'Hộ khẩu']);
 }
@@ -8656,7 +8663,8 @@ function openFormHouseholdPicker() {
       if (mqh) {
         mqh.value = 'Chủ hộ';
         var mbtn = $('fbtn_mqhChuHo');
-        if (mbtn) mbtn.querySelector('.cv').textContent = 'Chủ hộ';
+        if (mbtn) { mbtn.querySelector('.cv').textContent = 'Chủ hộ';
+          mbtn.setAttribute('aria-label', 'Quan hệ với chủ hộ: Chủ hộ'); }
       }
       var soEl = $('f_taoHoMoiSoHoKhau'); if (soEl) soEl.focus();
       return;
@@ -8879,6 +8887,24 @@ function refreshFormWarn() {
     var hidden = row.querySelector('input[type="hidden"]');
     if (cv && hidden && !row.querySelector('.hh-choice'))
       cv.textContent = text(hidden.value) || (need ? '' : '—');
+    /* v275 — chọn lại giá trị hợp lệ thì bỏ cảnh báo ngoài mục chọn,
+       đồng bộ nhãn truy cập của nút chọn với giá trị hiện tại. */
+    if (hidden && !row.querySelector('.hh-choice')) {
+      var cw = row.querySelector('.choice-warn');
+      var opts = (window._choiceOptions || {})[key] || [];
+      var curVal = text(hidden.value);
+      if (cw && (!curVal || opts.indexOf(curVal) !== -1 ||
+          (key === 'mqhChuHo' && curVal === 'Chủ hộ'))) {
+        cw.remove();
+        row.classList.remove('has-choice-warn');
+      }
+      var cbtn = row.querySelector('.choice-btn');
+      var labEl = row.querySelector(':scope > span');
+      if (cbtn && labEl)
+        cbtn.setAttribute('aria-label',
+          text(labEl.textContent).replace(/\s*\*\s*$/, '') + ': ' +
+          (curVal || 'chưa chọn'));
+    }
   });
 }
 document.addEventListener('input', function () { refreshFormWarn(); });
@@ -8892,7 +8918,7 @@ function formField(p, def) {
   var value = fieldValue(p, key);
   if (key === 'tenChuHo') {
     return '<label class="field" data-warn-row="tenChuHo"><span>' + label + req + '</span>' +
-      '<input value="' + esc(value) + '" disabled>' +
+      '<input value="' + esc(value) + '" disabled aria-label="' + esc(label) + '">' +
       formWarnIcon(key, !!value, label, p) + '</label>';
   }
   if (key === 'ngaySinh') {
@@ -8901,6 +8927,7 @@ function formField(p, def) {
       pad2(p.thangSinh || 1) + '-' + pad2(p.ngaySinh || 1);
     return '<label class="field" data-warn-row="ngaySinh"><span>' + label + req + '</span>' +
       '<span class="dob-wrap"><input id="f_ngaySinh" type="text" inputmode="numeric" ' +
+      'aria-label="' + esc(label) + '" ' +
       'maxlength="10" value="' + esc(value) + '" ' +
       'oninput="dobTyped(this,event)" onblur="dobBlur(this)">' +
       '<button type="button" class="dob-cal" aria-label="Chọn lịch" ' +
@@ -8914,14 +8941,17 @@ function formField(p, def) {
   if (cfg.mode === 'choice' || (cfg.mode == null && OPTION_KEYS.indexOf(key) !== -1)) {
     var options = (cfg.options || []).slice();
     var warn = value && options.indexOf(value) === -1
-      ? '<div class="warn">Giá trị cũ “' + esc(value) + '” ngoài mục chọn. Chọn lại.</div>' : '';
+      ? '<div class="warn choice-warn" role="alert">Giá trị cũ “' + esc(value) +
+        '” ngoài mục chọn. Chọn lại.</div>' : '';
     window._choiceOptions = window._choiceOptions || {};
     window._choiceOptions[key] = options;
     var warnIcon = formWarnIcon(key, !!value, label, p);
-    return '<div class="field" data-warn-row="' + key + '" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
+    return '<div class="field' + (warn ? ' has-choice-warn' : '') +
+      '" data-warn-row="' + key + '" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
       '<span style="flex:none;white-space:nowrap;font-size:17px">' + label + req + '</span>' +
       '<input type="hidden" id="f_' + key + '" value="' + esc(value) + '">' +
       '<button type="button" class="choice-btn" id="fbtn_' + key + '" ' +
+      'aria-label="' + esc(label) + ': ' + esc(value || 'chưa chọn') + '" ' +
       'onclick="openFormChoice(\'' + key + '\',\'' + esc(label) + '\')">' +
       '<span class="cv">' + esc(valueOrDash(value, warnIcon)) + '</span><span class="chev">›</span></button>' +
       warnIcon + warn + '</div>';
@@ -8961,8 +8991,11 @@ function formField(p, def) {
     : (NAME_KEYS.indexOf(key) !== -1 ? properName(value) : value);
   var phoneExtra = key === 'soDienThoai' ? ' oninput="phoneTyped(this)"'
     : (NAME_KEYS.indexOf(key) !== -1 ? ' onblur="properNameBlur(this)"' : '');
+  var ariaLabel = ['Thường trú', 'Tạm trú', 'Nơi ở hiện nay'].indexOf(def[2]) !== -1
+    ? def[2] + ' · ' + label : label;
   return '<label class="field" data-warn-row="' + key + '"><span>' + label + req + '</span>' +
-    '<input id="f_' + key + '" type="' + type + '"' + extra + phoneExtra +
+    '<input id="f_' + key + '" type="' + type + '" aria-label="' + esc(ariaLabel) + '"' +
+    extra + phoneExtra +
     ' value="' + esc(shownValue) + '">' +
     formWarnIcon(key, !!value, label, p) + '</label>';
 }
@@ -9372,7 +9405,8 @@ function openFormChoice(key, label) {
     function (v) {
       if (input) input.value = v;
       var btn = $('fbtn_' + key);
-      if (btn) btn.querySelector('.cv').textContent = v || '—';
+      if (btn) { btn.querySelector('.cv').textContent = v || '—';
+        btn.setAttribute('aria-label', label + ': ' + (v || 'chưa chọn')); }
       refreshFormWarn();
     });
 }
@@ -9413,7 +9447,7 @@ function renderForm() {
     if (g === 'Thông tin cá nhân') {
       html += '<h2 class="group">' + esc(g) + '</h2><div class="card form-card">' +
         '<label class="field" data-warn-row="hoTen"><span>Họ và tên <span class="req-star">*</span></span>' +
-        '<input id="f_hoTen" value="' + esc(properName(p ? p.hoTen : '')) + '" onblur="properNameBlur(this)">' +
+        '<input id="f_hoTen" aria-label="Họ và tên" value="' + esc(properName(p ? p.hoTen : '')) + '" onblur="properNameBlur(this)">' +
         formWarnIcon('hoTen', !!(p && p.hoTen), 'Họ và tên', p) + '</label>' +
         fields + '</div>';
     } else if (fields) {
@@ -9428,7 +9462,8 @@ function renderForm() {
           var anyVal = ADDR_LEVELS.some(function (x) { return text(a[x[0]]); });
           return '<label class="field"' + (li === 0 ? ' data-warn-row="' + key + '"' : '') +
             '><span>' + l[1] + '</span>' +
-            '<input id="fAddr_' + t[0] + '_' + l[0] + '" value="' + esc(text(a[l[0]])) + '">' +
+            '<input id="fAddr_' + t[0] + '_' + l[0] + '" aria-label="' +
+            esc(t[1] + ' · ' + l[1]) + '" value="' + esc(text(a[l[0]])) + '">' +
             (li === 0 ? formWarnIcon(key, anyVal, t[1], p) : '') + '</label>';
         }).join('') + '</div>';
       });
@@ -10076,6 +10111,7 @@ function renderApprovalSettings() {
       (nm[1] ? '<span class="row-sub" style="display:block">' + esc(nm[1]) + '</span>' : '') +
       '</span>' +
       '<select class="scope-sel" id="approval-' + f.key + '" ' +
+      'aria-label="Phê duyệt: ' + esc(nm[0]) + '" ' +
       (state.approvalBusy ? 'disabled' : '') + '>' +
       '<option value="pending"' + (mode === 'pending' ? ' selected' : '') + '>Chờ duyệt</option>' +
       '<option value="immediate"' + (mode === 'immediate' ? ' selected' : '') + '>Ghi ngay</option>' +
@@ -10472,8 +10508,8 @@ function permMatrixHtml(list) {
               return '<td><span class="perm-locked-cell" role="img" ' +
                 'aria-label="' + esc(r[1]) + ' — ' + esc(a.username) +
                 ': khoá">' + lockIcoHtml() + '</span></td>';
-            return '<td><label class="perm-cell" aria-label="' + esc(r[1]) +
-              ' — ' + esc(a.username) + '"><input type="checkbox" ' +
+            return '<td><label class="perm-cell"><input type="checkbox" ' +
+              'aria-label="' + esc(r[1]) + ' — ' + esc(a.username) + '" ' +
               (permOfAccount(a, r[0]) ? 'checked' : '') +
               ' onchange="doSetPermission(this,\'' + esc(a.username) +
               '\',\'' + r[0] + '\')"></label></td>';
@@ -10877,11 +10913,23 @@ function doCreateAccount(done) {
 }
 function doSetPermission(el, username, key) {
   if (!hasPerm('settings.matrix')) { el.checked = !el.checked; return; }
+  /* v275 — khoá ô tích trong lúc lưu chống bấm lặp; lỗi thì mở khoá
+     và giữ nguyên lựa chọn của người dùng (tự thử lại vẫn chạy nền,
+     mỗi lần thử khoá lại rồi mở khi xong/lỗi). */
+  if (el.disabled) { el.checked = !el.checked; return; }
   acctAutoSave(function (ok, fail) {
+    el.disabled = true;
+    el.setAttribute('aria-busy', 'true');
     run('setAccountPermission', [auth.token, username, key, el.checked],
       function (res) {
+        el.disabled = false;
+        el.removeAttribute('aria-busy');
         accountDraft = res.accounts || accountDraft; ok();
-      }, fail);
+      }, function (e) {
+        el.disabled = false;
+        el.removeAttribute('aria-busy');
+        fail(e);
+      });
   });
 }
 function doDeleteAccount(btn, username) {
