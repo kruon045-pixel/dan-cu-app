@@ -994,6 +994,15 @@ body.dark .addr-label{color:#AEAEB2}
   /* QR chính và QR Test cùng một hộp/kích thước/viền trắng */
   .sos-qr-card{padding:11px 16px 10px}
   #testQrCard{margin-top:12px;max-width:728px;margin-left:auto;margin-right:auto}
+  /* QR CCCD: canvas trắng/đen tuyệt đối, quiet zone 4 module trong canvas */
+  .qr-cccd-canvas{display:block;width:100%;height:100%;background:#FFFFFF}
+  .qr-cccd-actions{display:flex;gap:10px;margin-top:12px}
+  .qr-cccd-btn{flex:1;min-height:46px;border-radius:999px;border:1px solid rgba(61,123,196,.40);
+    background:rgba(61,123,196,.10);color:#2F639E;font-size:16px;font-weight:600;padding:10px 12px}
+  body.dark .qr-cccd-btn{background:rgba(127,176,224,.18);color:#A9CCF2;border-color:rgba(127,176,224,.45)}
+  .qr-cccd-btn:active{transform:scale(.98)}
+  .qr-cccd-btn:disabled{opacity:.4}
+  .test-payload{white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -1007,7 +1016,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '191-khung-mo-qr-giong-nhau';
+var VERSION = '192-qr-cccd-7-truong';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2176,41 +2185,128 @@ function renderFeatures() {
     sortFilterIcons('feature', !!state.listFilter.feature) + '</div>' + panelHtml() +
     '<div id="featureList">' + featureListHtml() + '</div>';
 }
-/* QR chính và QR Test dùng chung đúng một cấu trúc:
-   payload số căn cước|họ và tên|giới tính|ngày sinh 8 số|địa chỉ,
-   qrcode tự chọn version/số ô (0), mức sửa lỗi M, mask mặc định của
-   thư viện, cellSize 8, margin/viền trắng 16, vẽ SVG scalable. */
-function sosQrPayloadText(cccd, hoTen, gioiTinh, dob8, diaChi) {
-  return [cccd, hoTen, gioiTinh, dob8, diaChi].join('|');
+/* QR CCCD chạy cục bộ 100%: Byte mode UTF-8 (TextEncoder), EC mức M,
+   version nhỏ nhất V1–V15, thử 8 mask chọn penalty thấp nhất (thư viện
+   local qrcode.js: Reed-Solomon GF(256) 0x11D, interleave block,
+   finder/alignment/timing/dark module/format/version info chuẩn ISO).
+   QR chính chuẩn 7 trường; Test chọn được 3 định dạng. */
+if (window.qrcode && window.TextEncoder) {
+  qrcode.stringToBytes = function (str) {
+    return Array.from(new TextEncoder().encode(str));
+  };
 }
-function sosQrSvg(payload) {
-  var qr = qrcode(0, 'M');
-  qr.addData(payload);
-  qr.make();
-  return qr.createSvgTag({ cellSize: 8, margin: 16, scalable: true });
+function qrCccdNormalize(input) {
+  input = input || {};
+  var digits = function (v, max) {
+    return String(v == null ? '' : v).replace(/\D/g, '').slice(0, max);
+  };
+  var gender = (input.gender === 'Nam' || input.gender === 'Nữ') ? input.gender : '';
+  return {
+    cccd: digits(input.cccd, 12),
+    oldId: digits(input.oldId, 12),
+    fullName: text(input.fullName),
+    gender: gender,
+    dob: digits(input.dob, 8),
+    address: String(input.address == null ? '' : input.address).replace(/\s+/g, ' ').trim(),
+    issueDate: digits(input.issueDate, 8)
+  };
 }
-function sosPayload(p) {
+function qrCccdPayload(input, format) {
+  var d = qrCccdNormalize(input);
+  if (!d.cccd && !d.fullName && !d.dob && !d.address) return '';
+  if (format === 'short5')
+    return [d.cccd, d.fullName, d.gender, d.dob, d.address].join('|');
+  if (format === 'lines')
+    return 'Số CCCD: ' + d.cccd + '\nHọ và tên: ' + d.fullName +
+      '\nGiới tính: ' + d.gender + '\nNgày sinh: ' + d.dob +
+      '\nĐịa chỉ: ' + d.address;
+  return [d.cccd, d.oldId, d.fullName, d.dob, d.gender, d.address, d.issueDate].join('|');
+}
+function qrCccdEncode(payload) {
+  var bytes = new TextEncoder().encode(payload).length;
+  for (var v = 1; v <= 15; v++) {
+    try {
+      var qr = qrcode(v, 'M');
+      qr.addData(payload, 'Byte');
+      qr.make();
+      return { qr: qr, version: v, bytes: bytes };
+    } catch (e) { /* chưa vừa version này, thử version lớn hơn */ }
+  }
+  throw new Error('Nội dung quá dài (' + bytes + ' byte), vượt QR version 15 mức M');
+}
+function renderToCanvas(canvas, input) {
+  input = input || {};
+  var payload = qrCccdPayload(input, input.format || 'cccd7');
+  if (!canvas) return { ok: false, payload: payload, error: 'Thiếu canvas' };
+  if (!payload) {
+    canvas.width = 0; canvas.height = 0;
+    canvas.removeAttribute('data-payload');
+    return { ok: false, payload: '', empty: true };
+  }
+  var enc = qrCccdEncode(payload);
+  var size = enc.qr.getModuleCount();
+  var scale = Math.max(4, Math.floor(320 / (size + 8)));
+  var px = (size + 8) * scale;
+  canvas.width = px; canvas.height = px;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, px, px);
+  ctx.fillStyle = '#000000';
+  for (var r = 0; r < size; r++)
+    for (var c = 0; c < size; c++)
+      if (enc.qr.isDark(r, c))
+        ctx.fillRect((c + 4) * scale, (r + 4) * scale, scale, scale);
+  canvas.setAttribute('data-payload', payload);
+  canvas.setAttribute('data-version', String(enc.version));
+  return { ok: true, payload: payload, version: enc.version, size: size, scale: scale };
+}
+function downloadPng(canvas, filename) {
+  if (!canvas || !canvas.width) return false;
+  var a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = filename || 'qr-cccd.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  return true;
+}
+window.QrCccd = {
+  renderToCanvas: renderToCanvas,
+  downloadPng: downloadPng,
+  buildPayload: qrCccdPayload,
+  normalize: qrCccdNormalize
+};
+function sosQrData(p) {
   var pad = function (n) { return String(n).padStart(2, '0'); };
-  var cccd = text(p.cccd).replace(/\s+/g, '');
-  var gender = (p.gioiTinh === 'Nam' || p.gioiTinh === 'Nữ') ? p.gioiTinh : '';
-  var dob = (p.ngaySinh && p.thangSinh && p.namSinh)
-    ? pad(p.ngaySinh) + pad(p.thangSinh) + String(p.namSinh).padStart(4, '0') : '';
+  var dob = '';
+  if (p.ngaySinh && p.thangSinh && p.namSinh) {
+    var cand = pad(p.ngaySinh) + pad(p.thangSinh) + String(p.namSinh).padStart(4, '0');
+    if (parseDobInput(cand)) dob = cand;
+  }
   var addr = joinedAddr(p, 'ThuongTru') || joinedAddr(p, 'TamTru') ||
     joinedAddr(p, 'NoiOHienNay');
+  return qrCccdNormalize({
+    cccd: p.cccd, oldId: '', fullName: p.hoTen, gender: p.gioiTinh,
+    dob: dob, address: addr, issueDate: ''
+  });
+}
+function sosPayload(p) {
+  var d = sosQrData(p);
   var missing = [];
-  if (!/^\d{12}$/.test(cccd)) missing.push('số căn cước');
-  if (!text(p.hoTen)) missing.push('họ và tên');
-  if (!gender) missing.push('giới tính');
-  if (!/^\d{8}$/.test(dob)) missing.push('ngày sinh');
-  if (!addr) missing.push('địa chỉ');
-  return { text: sosQrPayloadText(cccd, text(p.hoTen), gender, dob, addr), missing: missing };
+  if (!/^\d{12}$/.test(d.cccd)) missing.push('số căn cước');
+  if (!d.fullName) missing.push('họ và tên');
+  if (!d.gender) missing.push('giới tính');
+  if (!/^\d{8}$/.test(d.dob)) missing.push('ngày sinh');
+  if (!d.address) missing.push('địa chỉ');
+  return { data: d, text: qrCccdPayload(d, 'cccd7'), missing: missing };
 }
 function sosQrHtml(p) {
   var data = sosPayload(p);
-  var svg = '';
-  try {
-    svg = sosQrSvg(data.text);
-  } catch (e) { svg = '<div class="empty">Không tạo được mã QR</div>'; }
+  var head = data.text
+    ? '<div class="sos-qr" id="sosQr" data-payload="' + esc(data.text) + '">' +
+      '<canvas class="qr-cccd-canvas" id="sosQrCanvas" role="img" aria-label="Mã QR SOS"></canvas></div>'
+    : '<div class="sos-qr test-qr-empty" id="sosQr" data-payload="">' +
+      '<span>Chưa có thông tin để tạo mã</span></div>';
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
   var sub = [cccdText(p.cccd), text(p.gioiTinh),
     (p.ngaySinh && p.thangSinh && p.namSinh)
@@ -2221,18 +2317,27 @@ function sosQrHtml(p) {
     'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
     '<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/>' +
-    '</svg></button>' +
-    '<div class="sos-qr" id="sosQr" data-payload="' + esc(data.text) + '">' + svg + '</div>' +
+    '</svg></button>' + head +
     '<div class="sos-name' + cls + '">' + esc(dash(p.hoTen)) + '</div>' +
     (sub ? '<div class="sos-sub">' + esc(sub) + '</div>' : '') +
     (data.missing.length
       ? '<div class="sos-missing">Thiếu: ' + esc(data.missing.join(', ')) + '</div>' : '');
+}
+function paintSosQr(p) {
+  var canvas = $('sosQrCanvas'); if (!canvas || !p) return;
+  try {
+    renderToCanvas(canvas, Object.assign({}, sosQrData(p), { format: 'cccd7' }));
+  } catch (e) {
+    var box = $('sosQr');
+    if (box) box.innerHTML = '<div class="empty">Không tạo được mã QR: ' + esc(e.message || e) + '</div>';
+  }
 }
 function selectSos(id) {
   var p = byId(id); if (!p) return;
   if (state.sosId === id) state.sosOpen = !state.sosOpen;
   else { state.sosId = id; state.sosOpen = true; }
   $('sosQrCard').innerHTML = sosQrHtml(p);
+  paintSosQr(p);
   var rows = document.querySelectorAll('.sos-row');
   rows.forEach(function (r) {
     var on = r.getAttribute('data-id') === id && state.sosOpen;
@@ -2414,9 +2519,14 @@ function renderSos() {
     sosWarnHtml() +
     '<div id="sosTabs">' + sosTabsHtml() + '</div>' +
     '<div class="card sos-list-card" id="sosList">' + sosListHtml() + '</div></div>';
+  paintSosQr(p);
+}
+function sosTestDefault() {
+  return { cccd:'', oldId:'', hoTen:'', gioiTinh:'Nam', ngaySinh:'',
+    diaChi:'', ngayCap:'', format:'cccd7' };
 }
 function openSosTest() {
-  state.sosTest = state.sosTest || { cccd:'', hoTen:'', gioiTinh:'Nam', ngaySinh:'', diaChi:'' };
+  state.sosTest = Object.assign(sosTestDefault(), state.sosTest || {});
   state.screen = 'sosTest'; render(); window.scrollTo(0, 0);
 }
 function closeSosTest() {
@@ -2424,23 +2534,35 @@ function closeSosTest() {
 }
 function renderSosTest() {
   hideHeaderKeepBack("closeSosTest()");
-  var t = state.sosTest || { cccd:'', hoTen:'', gioiTinh:'Nam', ngaySinh:'', diaChi:'' };
+  var t = Object.assign(sosTestDefault(), state.sosTest || {});
   state.sosTest = t;
+  var formats = [['cccd7','Chuẩn 7 trường'],['short5','Rút gọn 5'],['lines','Từng dòng']];
   $('main').innerHTML =
     '<div class="float-search">' + backInSearchHtml('closeSosTest()') +
     '<span class="search" style="display:flex;align-items:center">Test mã SOS</span></div>' +
     '<div class="card sos-qr-card" id="testQrCard"></div>' +
+    '<h2 class="group">Định dạng mã</h2>' +
+    '<div class="card form-card"><div class="field" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
+    '<span style="flex:0 1 30%;font-size:17px">Định dạng</span>' +
+    '<span class="seg" id="t_formatSeg" style="flex:1">' +
+    formats.map(function (f) {
+      return '<button type="button" data-format="' + f[0] + '" class="' +
+        (t.format === f[0] ? 'on' : '') + '" onclick="setTestFormat(\'' + f[0] + '\')">' + f[1] + '</button>';
+    }).join('') + '</span></div></div>' +
     '<h2 class="group">Thông tin test</h2>' +
     '<div class="card form-card">' +
     '<label class="field"><span>Số căn cước</span>' +
-    '<input id="t_cccd" inputmode="numeric" maxlength="12" placeholder="12 số" value="' + esc(t.cccd) + '" ' +
-    'oninput="updateTestQr()"></label>' +
+    '<input id="t_cccd" inputmode="numeric" placeholder="12 số" value="' + esc(t.cccd) + '" ' +
+    'oninput="digitsOnly(this,12);updateTestQr()"></label>' +
+    '<label class="field"><span>Số CMND cũ</span>' +
+    '<input id="t_oldId" inputmode="numeric" placeholder="Không bắt buộc" value="' + esc(t.oldId) + '" ' +
+    'oninput="digitsOnly(this,12);updateTestQr()"></label>' +
     '<label class="field"><span>Họ và tên</span>' +
     '<input id="t_hoTen" placeholder="Họ và tên" value="' + esc(t.hoTen) + '" ' +
     'oninput="updateTestQr()"></label>' +
     '<div class="field" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
     '<span style="flex:0 1 42%;font-size:17px">Giới tính</span>' +
-    '<span class="seg" style="flex:1">' +
+    '<span class="seg" id="t_genderSeg" style="flex:1">' +
     ['Nam','Nữ'].map(function (g) {
       return '<button type="button" class="' + (t.gioiTinh === g ? 'on' : '') +
         '" onclick="setTestGender(\'' + g + '\')">' + g + '</button>';
@@ -2456,10 +2578,17 @@ function renderSosTest() {
     '<label class="field test-addr-field"><span>Địa chỉ</span>' +
     '<textarea class="test-addr" id="t_diaChi" rows="1" placeholder="Địa chỉ" ' +
     'oninput="growTestAddr(this);updateTestQr()">' + esc(t.diaChi) + '</textarea></label>' +
+    '<label class="field"><span>Ngày cấp</span>' +
+    '<input id="t_ngayCap" type="text" inputmode="numeric" placeholder="Không bắt buộc" maxlength="10" value="' + esc(t.ngayCap) + '" ' +
+    'oninput="dobTyped(this,event);updateTestQr()"></label>' +
     '</div>' +
-    '<div class="test-note">Nhập tới đâu mã cập nhật tới đó. Mã test chỉ tạo tại máy để đối chiếu, không lưu vào dữ liệu dân cư.</div>';
+    '<div class="test-note">Nhập tới đâu mã cập nhật tới đó. Số CMND cũ và ngày cấp chỉ dùng ở định dạng chuẩn 7 trường. Mã test chỉ tạo tại máy, không lưu vào dữ liệu dân cư.</div>';
   growTestAddr($('t_diaChi'));
   updateTestQr();
+}
+function digitsOnly(el, max) {
+  var v = el.value.replace(/\D/g, '').slice(0, max);
+  if (el.value !== v) el.value = v;
 }
 function growTestAddr(el) {
   if (!el) return;
@@ -2468,8 +2597,15 @@ function growTestAddr(el) {
 }
 function setTestGender(g) {
   state.sosTest.gioiTinh = g;
-  document.querySelectorAll('.seg button').forEach(function (b) {
+  document.querySelectorAll('#t_genderSeg button').forEach(function (b) {
     b.classList.toggle('on', b.textContent === g);
+  });
+  updateTestQr();
+}
+function setTestFormat(f) {
+  state.sosTest.format = f;
+  document.querySelectorAll('#t_formatSeg button').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-format') === f);
   });
   updateTestQr();
 }
@@ -2486,53 +2622,118 @@ function dobPickedTest(cal) {
   $('t_ngaySinh').value = dobDisplay(Number(parts[2]), Number(parts[1]), Number(parts[0]));
   updateTestQr();
 }
+function validDate8(digits) {
+  if (!/^\d{8}$/.test(digits)) return false;
+  var d = Number(digits.slice(0, 2)), m = Number(digits.slice(2, 4)), y = Number(digits.slice(4));
+  var dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+function testQrInput() {
+  var parsed = parseDobInput(text($('t_ngaySinh').value));
+  return {
+    cccd: $('t_cccd').value, oldId: $('t_oldId').value,
+    fullName: $('t_hoTen').value, gender: state.sosTest.gioiTinh,
+    dob: parsed ? pad2(parsed.d) + pad2(parsed.m) + String(parsed.y).padStart(4, '0')
+      : text($('t_ngaySinh').value).replace(/\D/g, ''),
+    address: $('t_diaChi').value,
+    issueDate: text($('t_ngayCap').value).replace(/\D/g, ''),
+    format: state.sosTest.format || 'cccd7'
+  };
+}
 function updateTestQr() {
   var card = $('testQrCard'); if (!card) return;
-  var t = {
-    cccd: text($('t_cccd').value).replace(/\s+/g, ''),
-    hoTen: text($('t_hoTen').value),
-    gioiTinh: state.sosTest.gioiTinh,
-    ngaySinh: text($('t_ngaySinh').value),
-    diaChi: text($('t_diaChi').value)
+  var input = testQrInput();
+  state.sosTest = {
+    cccd: input.cccd, oldId: input.oldId, hoTen: text(input.fullName),
+    gioiTinh: input.gender, ngaySinh: text($('t_ngaySinh').value),
+    diaChi: $('t_diaChi').value, ngayCap: text($('t_ngayCap').value),
+    format: input.format
   };
-  state.sosTest = t;
-  var parsed = parseDobInput(t.ngaySinh);
-  var problems = [];
-  if (!/^\d{12}$/.test(t.cccd)) problems.push(t.cccd ? 'số căn cước chưa đủ 12 số' : 'số căn cước');
-  if (!t.hoTen) problems.push('họ và tên');
-  if (!parsed) problems.push(t.ngaySinh ? 'ngày sinh chưa đúng' : 'ngày sinh');
-  if (!t.diaChi) problems.push('địa chỉ');
-  var cls = t.gioiTinh === 'Nam' ? ' name-nam' : ' name-nu';
-  var sub = [t.cccd ? cccdText(t.cccd) : '', t.gioiTinh,
-    parsed ? dobDisplay(parsed.d, parsed.m, parsed.y) : t.ngaySinh].filter(Boolean).join(' · ');
-  var head, payload = '';
-  if (problems.length) {
+  var d = qrCccdNormalize(input);
+  var missing = [], invalid = [];
+  if (!d.cccd) missing.push('số căn cước');
+  else if (!/^\d{12}$/.test(d.cccd)) invalid.push('số căn cước chưa đủ 12 số');
+  if (!d.fullName) missing.push('họ và tên');
+  if (!d.dob) missing.push('ngày sinh');
+  else if (!validDate8(d.dob) || !parseDobInput(d.dob)) invalid.push('ngày sinh chưa đúng');
+  if (!d.address) missing.push('địa chỉ');
+  if (d.issueDate && !validDate8(d.issueDate)) invalid.push('ngày cấp chưa đúng');
+  var cls = d.gender === 'Nam' ? ' name-nam' : ' name-nu';
+  var parsed = parseDobInput(d.dob);
+  var sub = [d.cccd ? cccdText(d.cccd) : '', d.gender,
+    parsed ? dobDisplay(parsed.d, parsed.m, parsed.y) : state.sosTest.ngaySinh]
+    .filter(Boolean).join(' · ');
+  var payload = qrCccdPayload(input, input.format);
+  var head;
+  if (!payload) {
     head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
       '<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>' +
-      '<span>Nhập đủ thông tin để hiện mã</span></div>';
+      '<span>Nhập thông tin để hiện mã</span></div>';
+  } else if (invalid.length) {
+    head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
+      '<span>Sửa thông tin chưa đúng để hiện mã</span></div>';
+    payload = '';
   } else {
-    payload = sosQrPayloadText(t.cccd, t.hoTen, t.gioiTinh,
-      pad2(parsed.d) + pad2(parsed.m) + String(parsed.y).padStart(4, '0'), t.diaChi);
-    var svg = '';
-    try {
-      svg = sosQrSvg(payload);
-    } catch (e) {
-      problems.push('nội dung quá dài, không tạo được mã');
-      head = '<div class="sos-qr test-qr-empty" id="testQr" data-payload="">' +
-        '<span>Không tạo được mã QR</span></div>';
-      payload = '';
-    }
-    if (svg) head = '<div class="sos-qr" id="testQr" data-payload="' + esc(payload) + '">' + svg + '</div>';
+    head = '<div class="sos-qr" id="testQr" data-payload="' + esc(payload) + '">' +
+      '<canvas class="qr-cccd-canvas" id="testQrCanvas" role="img" aria-label="Mã QR test"></canvas></div>';
   }
+  var notes = { cccd7: 'Chuỗi trong mã: số căn cước|CMND cũ|họ và tên|ngày sinh 8 số|giới tính|địa chỉ|ngày cấp',
+    short5: 'Chuỗi trong mã: số căn cước|họ và tên|giới tính|ngày sinh 8 số|địa chỉ',
+    lines: 'Chuỗi trong mã: văn bản từng dòng' };
   card.innerHTML = head +
-    '<div class="sos-name' + cls + '">' + esc(t.hoTen || 'Test mã') + '</div>' +
+    '<div class="sos-name' + cls + '">' + esc(d.fullName || 'Test mã') + '</div>' +
     (sub ? '<div class="sos-sub">' + esc(sub) + '</div>' : '') +
-    (problems.length
-      ? '<div class="sos-missing">Thiếu/sai: ' + esc(problems.join(', ')) + '</div>'
-      : '<div class="test-payload">' + esc(payload) + '</div>' +
-        '<div class="test-note">Chuỗi trong mã: số căn cước|họ và tên|giới tính|ngày sinh 8 số|địa chỉ</div>');
+    (invalid.length ? '<div class="sos-missing">Chưa đúng: ' + esc(invalid.join(', ')) + '</div>' : '') +
+    (missing.length && payload ? '<div class="sos-missing">Thiếu: ' + esc(missing.join(', ')) + '</div>' : '') +
+    (payload
+      ? '<div class="test-payload" id="testPayload">' + esc(payload) + '</div>' +
+        '<div class="test-note">' + notes[input.format] + '</div>' +
+        '<div class="qr-cccd-actions">' +
+        '<button type="button" class="qr-cccd-btn" id="testDownload" onclick="downloadTestQr(this)">Tải ảnh PNG</button>' +
+        '<button type="button" class="qr-cccd-btn" id="testCopy" onclick="copyTestPayload(this)">Sao chép chuỗi</button>' +
+        '</div>'
+      : '');
+  if (payload) {
+    try {
+      renderToCanvas($('testQrCanvas'), input);
+    } catch (e) {
+      card.querySelector('#testQr').outerHTML =
+        '<div class="sos-qr test-qr-empty" id="testQr" data-payload=""><span>Không tạo được mã QR</span></div>';
+      var note = document.createElement('div');
+      note.className = 'sos-missing';
+      note.textContent = e.message || 'Không tạo được mã QR';
+      card.appendChild(note);
+      var dl = $('testDownload'); if (dl) dl.disabled = true;
+    }
+  }
+}
+function downloadTestQr(btn) {
+  var canvas = $('testQrCanvas');
+  if (!canvas || !canvas.width) { toast('Chưa có mã để tải.'); return; }
+  btn.disabled = true;
+  var ok = downloadPng(canvas, 'qr-test.png');
+  btn.disabled = false;
+  toast(ok ? 'Đã tải ảnh PNG.' : 'Không tải được ảnh.');
+}
+function copyTestPayload(btn) {
+  var el = $('testPayload'); if (!el) { toast('Chưa có chuỗi để sao chép.'); return; }
+  var value = el.textContent;
+  btn.disabled = true;
+  var done = function () { btn.disabled = false; toast('Đã sao chép chuỗi.'); };
+  var fail = function () {
+    var ta = document.createElement('textarea');
+    ta.value = value; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove(); btn.disabled = false;
+    toast(ok ? 'Đã sao chép chuỗi.' : 'Không sao chép được.');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(value).then(done, fail);
+  else fail();
 }
 function renderVneid() {
   hideHeaderKeepBack("state.settingsSection='data';state.screen='settingsSection';render()");
