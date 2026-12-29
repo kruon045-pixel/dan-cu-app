@@ -1321,7 +1321,7 @@ var TABS = [['overview','Tổng quan'],['features','Chức năng'],['search','T�
 var state = {
   tab: 'search', screen: null, residents: [], settings: {}, warningFields: [], warningLevels: {},
   query: '', vneidQuery: '', shown: 100, vneidShown: 100, page: 1, perPage: 100,
-  detailId: null, formId: undefined, settingsSection: null, fieldKey: null,
+  detailId: null, formId: undefined, settingsSection: null, fieldKey: null, infoAddrGroup: null,
   sosId: null, sosOpen: true, sosShown: 100, sosQuery: '', sosTab: 'chua', sosSaving: {},
   sosTestMode: false, sosListScroll: 0, featureQuery: '', settingsQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
   listSort: JSON.parse(localStorage.getItem('dc-list-sort') || '{}'),
@@ -1708,7 +1708,7 @@ function renderNav() {
    Bấm lại chính tab đang chọn giữ hành vi cũ: về đầu tab. */
 var tabSnapshots = {};
 var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
-  'perPage','detailId','formId','settingsSection','fieldKey','sosId','sosOpen',
+  'perPage','detailId','formId','settingsSection','fieldKey','infoAddrGroup','sosId','sosOpen',
   'sosShown','sosQuery','sosTab','sosTestMode','sosListScroll','sosTest',
   'featureQuery','settingsQuery','infoQuery','panel','panelCtx','listSort',
   'listFilter','sort','filterGender','filterAgeGroup','filterWarn','filterAddr',
@@ -1876,6 +1876,7 @@ function render() {
   if (state.screen === 'settingsSection') return renderSettingsSection();
   if (state.screen === 'theme') return renderThemePage();
   if (state.screen === 'field') return renderFieldPage();
+  if (state.screen === 'infoAddr') return renderInfoAddrPage();
   if (state.tab === 'search') return renderSearch();
   if (state.tab === 'features') return renderFeatures();
   if (state.tab === 'settings') return renderSettings();
@@ -5534,6 +5535,28 @@ function infoRowHtml(def) {
     (cfg.required ? '<span class="row-status">Bắt buộc</span>' : '') +
     '<span class="chev">›</span></button>';
 }
+function infoAddrRowHtml(g) {
+  var required = FIELDS.some(function (d) {
+    return d[2] === g && state.settings[d[0]] && state.settings[d[0]].required;
+  });
+  return '<button class="ios-row" onclick="openInfoAddrGroup(\'' + esc(g) + '\')">' +
+    '<span class="row-title">' + esc(g) + '</span>' +
+    (required ? '<span class="row-status">Bắt buộc</span>' : '') +
+    '<span class="chev">›</span></button>';
+}
+function openInfoAddrGroup(g) {
+  state.settingsSection = 'info';
+  state.infoAddrGroup = g;
+  state.screen = 'infoAddr'; render(); window.scrollTo(0, 0);
+}
+function renderInfoAddrPage() {
+  var g = state.infoAddrGroup;
+  var fields = FIELDS.filter(function (d) { return d[2] === g; });
+  if (!fields.length) { state.screen = 'settingsSection'; return render(); }
+  header(g, "state.screen='settingsSection';state.settingsSection='info';render()");
+  $('main').innerHTML = '<div class="card group-card">' +
+    fields.map(infoRowHtml).join('') + '</div>';
+}
 function infoListHtml() {
   var q = noAccent(state.infoQuery);
   var f = state.listFilter.info || '';
@@ -5546,19 +5569,41 @@ function infoListHtml() {
     if (f === 'optional') return !cfg.required;
     return true;
   };
+  var addrGroups = ['Thường trú', 'Tạm trú', 'Nơi ở hiện nay'];
   if (state.listSort.info === 'nameAsc' || state.listSort.info === 'nameDesc') {
     var dir = state.listSort.info === 'nameDesc' ? -1 : 1;
-    var flat = FIELDS.filter(match).slice().sort(function (a, b) {
-      return dir * a[1].localeCompare(b[1], 'vi');
+    var seenAddr = {}, entries = [];
+    FIELDS.filter(match).forEach(function (def) {
+      if (addrGroups.indexOf(def[2]) !== -1) {
+        if (seenAddr[def[2]]) return;
+        seenAddr[def[2]] = true;
+        entries.push({ addrGroup: def[2], sortName: def[2] });
+      } else entries.push({ def: def, sortName: def[1] });
     });
-    return flat.length
-      ? '<div class="card group-card">' + flat.map(infoRowHtml).join('') + '</div>'
+    entries.sort(function (a, b) {
+      return dir * a.sortName.localeCompare(b.sortName, 'vi');
+    });
+    return entries.length
+      ? '<div class="card group-card">' + entries.map(function (e) {
+          return e.addrGroup ? infoAddrRowHtml(e.addrGroup) : infoRowHtml(e.def);
+        }).join('') + '</div>'
       : '<div class="empty">Không tìm thấy trường nào</div>';
   }
   var groups = [];
   FIELDS.forEach(function (def) { if (groups.indexOf(def[2]) === -1) groups.push(def[2]); });
-  var html = '';
+  var html = '', addrDone = false;
   groups.forEach(function (g) {
+    if (addrGroups.indexOf(g) !== -1) {
+      if (addrDone) return;
+      var rows = addrGroups.filter(function (ag) {
+        return FIELDS.some(function (d) { return d[2] === ag && match(d); });
+      }).map(infoAddrRowHtml).join('');
+      if (!rows) return;
+      addrDone = true;
+      html += '<h2 class="group">Địa chỉ</h2><div class="card group-card">' +
+        rows + '</div>';
+      return;
+    }
     var fields = FIELDS.filter(function (d) { return d[2] === g && match(d); });
     if (!fields.length) return;
     html += '<h2 class="group">' + esc(g) + '</h2><div class="card group-card">' +
@@ -5585,6 +5630,10 @@ var fieldDraft = null;
 function openField(key) {
   state.settingsSection = 'info';
   state.fieldKey = key;
+  var def0 = fieldDef(key);
+  if (def0 && ['Thường trú','Tạm trú','Nơi ở hiện nay'].indexOf(def0[2]) !== -1)
+    state.infoAddrGroup = def0[2];
+  else state.infoAddrGroup = null;
   var cfg = state.settings[key] || {};
   fieldDraft = { show: cfg.show !== false, required: !!cfg.required,
     mode: cfg.mode || (OPTION_KEYS.indexOf(key) !== -1 ? 'choice' : 'free'),
@@ -5597,7 +5646,9 @@ function fieldDef(key) {
 function renderFieldPage() {
   var def = fieldDef(state.fieldKey);
   if (!def) { state.screen = 'settingsSection'; return render(); }
-  header(def[1], "state.screen='settingsSection';render()");
+  header(def[1], state.infoAddrGroup
+    ? "state.screen='infoAddr';render()"
+    : "state.screen='settingsSection';render()");
   var html = '<div class="card field-setting-card">' +
     '<div class="switch-row"><span class="grow">Hiển thị</span>' +
     '<button class="switch' + (fieldDraft.show ? ' on' : '') +
@@ -5701,7 +5752,7 @@ function saveField() {
   run('saveFieldSettings', [next], function (res) {
     state.busy = false;
     state.settings = res.settings || next;
-    state.screen = 'settingsSection';
+    state.screen = state.infoAddrGroup ? 'infoAddr' : 'settingsSection';
     render(); toast('Đã lưu.');
   }, function (e) {
     state.busy = false;
