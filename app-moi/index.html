@@ -2216,6 +2216,12 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
     text-align:right;font-size:15.5px;line-height:1.3}
   .sos-confirm-btns .leave-yes{background:#FF3B30;color:#fff}
   body.dark .sos-confirm-btns .leave-yes{background:#FF453A;color:#fff}
+  /* v253 — mọi nút Lưu/Đang lưu một lớp chữ, căn giữa, không chồng
+     chữ/lệch khi đổi trạng thái; nút Lưu trên giữ bề rộng cố định */
+  .btn,.sos-confirm-btns button{display:inline-flex;align-items:center;
+    justify-content:center;text-align:center;white-space:nowrap;line-height:1.2}
+  #saveBtnTop{min-width:118px}
+  .btn:disabled,.sos-confirm-btns button:disabled{opacity:.55}
 
   /* v251e — Bản đồ Geoapify trong app + gợi ý địa chỉ khi có
      khóa; chưa có khóa giữ bản đồ mở + báo rõ cần khóa */
@@ -2270,7 +2276,7 @@ body.dark .search-mag,body.dark .to-top{background:rgba(28,28,30,.92);color:#F2F
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '252-tong-quan-bam-xem-danh-sach';
+var VERSION = '253-hoi-luu-truoc-khi-thoat';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2469,9 +2475,11 @@ function personMeta(p, hideAge) {
     dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) || text(p.namSinh),
     hideAge ? '' : ageOf(p), text(p.gioiTinh)].filter(Boolean).join(' · ');
 }
+var toastTimer = null;
 function toast(msg) {
   $('toast').innerHTML = '<div class="toast">' + esc(msg) + '</div>';
-  setTimeout(function () { $('toast').innerHTML = ''; }, 3200);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { $('toast').innerHTML = ''; }, 3200);
 }
 function applyTheme() {
   var dark = state.theme === 'dark' ||
@@ -3411,8 +3419,8 @@ function restoreTabSnapshot(tab) {
 /* v251 — xác nhận rời form chưa lưu: form Thêm/Sửa người/hộ, trang
    chỉnh trường, form tài khoản (đổi mật khẩu/thêm cộng tác viên) và
    Phê duyệt phiếu có thay đổi chưa lưu mà quay lại/vuốt cạnh trái/
-   chuyển tab/thoát form thì hỏi Ở lại / Rời đi không lưu (nút rời
-   đỏ). Chưa thay đổi, đã lưu, hoặc sửa về giá trị cũ thì đi thẳng.
+   chuyển tab/thoát form thì hỏi Lưu trước khi thoát? — Không lưu /
+   Lưu (v253). Chưa thay đổi, đã lưu, hoặc sửa về giá trị cũ thì đi thẳng.
    Mốc so sánh chụp khi mở form; mọi ô nhập + lựa chọn trong form. */
 var dirtyBase = { key: null, sig: null };
 var leaveBypass = false;
@@ -3475,6 +3483,25 @@ function discardDirtyForm() {
   state.hhFormMode = null;
   state.passFormOpen = false; state.acctAddOpen = false;
 }
+function saveCurrentForm(done) {
+  var key = dirtyContext();
+  if (!key) { done(false); return; }
+  if (key.indexOf('form:') === 0) return savePerson(done);
+  if (key.indexOf('field:') === 0) return saveField(done);
+  if (key === 'hhCreate') return submitCreateHousehold(done);
+  if (key.indexOf('hh:') === 0) {
+    if (state.hhFormMode === 'edit') return submitEditHousehold(done);
+    if (state.hhFormMode === 'addMember') return submitAddMember(done);
+    if (state.hhFormMode === 'move') return submitMoveMember(done);
+  }
+  if (key === 'approval') return doSaveApproval(done);
+  if (key === 'maps') return doSaveGeoapifyKey(done);
+  if (key === 'account') {
+    if (state.passFormOpen) return doChangePassword(done);
+    if (state.acctAddOpen) return doCreateAccount(done);
+  }
+  done(false);
+}
 function confirmLeaveDirty(onLeave) {
   if (leaveBypass || !formIsDirty()) { onLeave(); return; }
   var old = document.querySelector('.leave-confirm');
@@ -3482,20 +3509,43 @@ function confirmLeaveDirty(onLeave) {
   var box = document.createElement('div');
   box.className = 'sos-confirm leave-confirm';
   box.setAttribute('role', 'alertdialog');
-  box.setAttribute('aria-label', 'Chưa lưu thay đổi');
+  box.setAttribute('aria-label', 'Lưu trước khi thoát?');
   box.innerHTML = '<div class="sos-confirm-box">' +
-    '<div class="sos-confirm-title">Chưa lưu thay đổi</div>' +
-    '<div class="sos-confirm-sub">Rời đi sẽ bỏ các thay đổi chưa lưu.</div>' +
+    '<div class="sos-confirm-title">Lưu trước khi thoát?</div>' +
+    '<div class="sos-confirm-sub">Bạn có thay đổi chưa lưu.</div>' +
     '<div class="sos-confirm-btns">' +
-    '<button type="button" class="sos-confirm-no leave-stay">Ở lại</button>' +
-    '<button type="button" class="leave-yes">Rời đi không lưu</button>' +
+    '<button type="button" class="sos-confirm-no leave-no">Không lưu</button>' +
+    '<button type="button" class="sos-confirm-yes leave-save">Lưu</button>' +
     '</div></div>';
   document.body.appendChild(box);
-  box.querySelector('.leave-stay').onclick = function () { box.remove(); };
-  box.querySelector('.leave-yes').onclick = function () {
+  var noBtn = box.querySelector('.leave-no');
+  var saveBtn = box.querySelector('.leave-save');
+  var saving = false;
+  /* Chạm ngoài bảng: ở lại form. */
+  box.onclick = function (e) { if (e.target === box && !saving) box.remove(); };
+  noBtn.onclick = function () {
+    if (saving) return;
     box.remove(); discardDirtyForm();
     leaveBypass = true;
     try { onLeave(); } finally { leaveBypass = false; }
+  };
+  saveBtn.onclick = function () {
+    if (saving) return;
+    saving = true;
+    saveBtn.disabled = true; noBtn.disabled = true;
+    saveBtn.textContent = 'Đang lưu…';
+    saveCurrentForm(function (ok) {
+      if (!ok) {
+        /* Lỗi/không hợp lệ: ở lại form, mở khoá bảng để chọn lại. */
+        saving = false;
+        saveBtn.disabled = false; noBtn.disabled = false;
+        saveBtn.textContent = 'Lưu';
+        return;
+      }
+      box.remove(); discardDirtyForm();
+      leaveBypass = true;
+      try { onLeave(); } finally { leaveBypass = false; }
+    });
   };
 }
 /* Quay lại / Huỷ / hàng điều hướng trong form chưa lưu: chặn tại chỗ,
@@ -4812,7 +4862,9 @@ function pickPhoto(input) {
     URL.revokeObjectURL(img.src);
     var box = $('photoBox'); if (box) box.innerHTML = photoHtml(state.formPhoto, 'form-photo-big');
     var del = $('photoDel'); if (del) del.style.display = '';
+    toast('Đã chọn ảnh. Bấm Lưu để lưu.');
   };
+  img.onerror = function () { toast('Không đọc được ảnh này. Chọn ảnh khác.'); };
   img.src = URL.createObjectURL(file);
 }
 function removePhoto() {
@@ -6367,20 +6419,25 @@ function hhFormError(msg) {
   var el = $('hhWarn'); if (el) el.textContent = msg || '';
   if (msg) toast(msg);
 }
-function hhSubmit(btnId, label, fn, args, after, busyLabel) {
-  if (state.busy) return;
+function hhSubmit(btnId, label, fn, args, after, busyLabel, done) {
+  if (state.busy) { if (done) done(false); return; }
   state.busy = true;
   var btn = $(btnId);
   if (btn) { btn.disabled = true; btn.textContent = busyLabel || 'Đang lưu…'; }
   hhFormError('');
   run(fn, args, function (res) {
-    state.busy = false; noteTicketResult(res);
-    toast(res.message || 'Đã lưu.');
-    refreshData(function () { if (after) after(res); });
+    noteTicketResult(res);
+    refreshData(function () {
+      state.busy = false;
+      if (after) after(res);
+      toast(res.message || 'Đã lưu.');
+      if (done) done(true);
+    });
   }, function (e) {
     state.busy = false;
     if (btn) { btn.disabled = false; btn.textContent = label; }
     hhFormError(e.message || 'Không lưu được.');
+    if (done) done(false);
   });
 }
 
@@ -6435,23 +6492,23 @@ function openCreateHeadPicker() {
       renderHouseholds();
     });
 }
-function submitCreateHousehold() {
+function submitCreateHousehold(done) {
   var so = text(($('hhNewSo') || {}).value);
-  if (!so) { hhFormError('Chưa nhập Số hộ khẩu.'); return; }
+  if (!so) { hhFormError('Chưa nhập Số hộ khẩu.'); if (done) done(false); return; }
   var input = { soHoKhau: so };
   if ((state.hhCreateMode || 'existing') === 'existing') {
-    if (!state.hhCreateHeadId) { hhFormError('Chưa chọn chủ hộ.'); return; }
+    if (!state.hhCreateHeadId) { hhFormError('Chưa chọn chủ hộ.'); if (done) done(false); return; }
     input.chuHoId = state.hhCreateHeadId;
   } else {
     input.newHead = collectMinimalPerson('hhHead');
-    if (!input.newHead) { hhFormError('Ngày sinh chủ hộ chưa đúng.'); return; }
-    if (!input.newHead.hoTen) { hhFormError('Chưa nhập họ và tên chủ hộ.'); return; }
+    if (!input.newHead) { hhFormError('Ngày sinh chủ hộ chưa đúng.'); if (done) done(false); return; }
+    if (!input.newHead.hoTen) { hhFormError('Chưa nhập họ và tên chủ hộ.'); if (done) done(false); return; }
   }
   hhSubmit('hhCreateBtn', 'Tạo hộ', 'createHousehold', [auth ? auth.token : '', input],
     function (res) {
       state.hhCreateOpen = false; state.hhNewSo = ''; state.hhCreateHeadId = '';
       if (res.hoId) openHousehold(res.hoId); else renderHouseholds();
-    });
+    }, null, done);
 }
 
 /* --- Chi tiết hộ --- */
@@ -6685,13 +6742,13 @@ function openEditHeadPicker() {
     state.hhEditChuHoId || '',
     function (v) { state.hhEditChuHoId = v; renderHouseholdDetail(); });
 }
-function submitEditHousehold() {
+function submitEditHousehold(done) {
   var so = text(($('hhEditSo') || {}).value);
-  if (!so) { hhFormError('Chưa nhập Số hộ khẩu.'); return; }
-  if (!state.hhEditChuHoId) { hhFormError('Chưa chọn chủ hộ.'); return; }
+  if (!so) { hhFormError('Chưa nhập Số hộ khẩu.'); if (done) done(false); return; }
+  if (!state.hhEditChuHoId) { hhFormError('Chưa chọn chủ hộ.'); if (done) done(false); return; }
   hhSubmit('hhEditBtn', 'Lưu', 'updateHousehold',
     [auth ? auth.token : '', state.householdId, { soHoKhau: so, chuHoId: state.hhEditChuHoId }],
-    function () { state.hhFormMode = null; renderHouseholdDetail(); });
+    function () { state.hhFormMode = null; renderHouseholdDetail(); }, null, done);
 }
 function openAddMember() {
   if (guardTicketLock(lockOfHousehold(state.householdId))) return;
@@ -6727,19 +6784,19 @@ function openAddMemberPicker() {
     state.hhAddResidentId || '',
     function (v) { state.hhAddResidentId = v; renderHouseholdDetail(); });
 }
-function submitAddMember() {
+function submitAddMember(done) {
   var input = { mqhChuHo: text(($('hhAddMqh') || {}).value) };
   if ((state.hhAddMode || 'existing') === 'existing') {
-    if (!state.hhAddResidentId) { hhFormError('Chưa chọn nhân khẩu.'); return; }
+    if (!state.hhAddResidentId) { hhFormError('Chưa chọn nhân khẩu.'); if (done) done(false); return; }
     input.residentId = state.hhAddResidentId;
   } else {
     input.newPerson = collectMinimalPerson('hhMember');
-    if (!input.newPerson) { hhFormError('Ngày sinh chưa đúng.'); return; }
-    if (!input.newPerson.hoTen) { hhFormError('Chưa nhập họ và tên.'); return; }
+    if (!input.newPerson) { hhFormError('Ngày sinh chưa đúng.'); if (done) done(false); return; }
+    if (!input.newPerson.hoTen) { hhFormError('Chưa nhập họ và tên.'); if (done) done(false); return; }
   }
   hhSubmit('hhAddBtn', 'Thêm', 'addHouseholdMember',
     [auth ? auth.token : '', state.householdId, input],
-    function () { state.hhFormMode = null; renderHouseholdDetail(); });
+    function () { state.hhFormMode = null; renderHouseholdDetail(); }, null, done);
 }
 function openMoveMember(residentId) {
   if (guardTicketLock(lockOfResident(residentId) ||
@@ -6814,8 +6871,8 @@ function openMoveTargetPicker() {
       renderHouseholdDetail();
     }, { search: true, placeholder: 'Tìm tên chủ hộ, số hộ khẩu…' });
 }
-function submitMoveMember() {
-  if (!state.hhMoveTargetId) { hhFormError('Chưa chọn hộ gia đình.'); return; }
+function submitMoveMember(done) {
+  if (!state.hhMoveTargetId) { hhFormError('Chưa chọn hộ gia đình.'); if (done) done(false); return; }
   var none = state.hhMoveTargetId === '__none__';
   var y = window.scrollY || 0;
   hhSubmit('hhMoveBtn', 'Chuyển', 'moveHouseholdMember',
@@ -6825,7 +6882,7 @@ function submitMoveMember() {
       state.hhFormMode = null;
       renderHouseholdDetail();
       window.scrollTo(0, y);
-    }, 'Đang chuyển…');
+    }, 'Đang chuyển…', done);
 }
 
 /* --- Bộ chọn hộ trong form Thêm/Sửa người --- */
@@ -7699,13 +7756,14 @@ function syncSaveBtns(saving) {
     if (b) { b.disabled = saving; b.textContent = saving ? 'Đang lưu…' : 'Lưu'; }
   });
 }
-function savePerson() {
-  if (state.busy) return;
+function savePerson(done) {
+  if (state.busy) { if (done) done(false); return; }
   var data = collectForm();
-  if (!data.hoTen) { $('formWarn').textContent = 'Chưa nhập họ và tên.'; return; }
+  if (!data.hoTen) { $('formWarn').textContent = 'Chưa nhập họ và tên.'; if (done) done(false); return; }
   if (data._dobError) {
     $('formWarn').textContent = 'Ngày sinh chưa đúng. Nhập 8 số như 01012026 hoặc chọn lịch, ngày thật và không ở tương lai.';
     var dobEl = $('f_ngaySinh'); if (dobEl) dobEl.focus();
+    if (done) done(false);
     return;
   }
   delete data._dobError;
@@ -7716,10 +7774,12 @@ function savePerson() {
   $('formWarn').textContent = '';
   if (state.detailReturn === 'cleaning') data._cleaning = true;
   run('saveResident', [data, auth ? auth.token : ''], function (res) {
-    state.busy = false; noteTicketResult(res);
-    toast(res.message || 'Đã lưu.');
+    noteTicketResult(res);
     if (res.ticketPending) {
       refreshData(function () {
+        state.busy = false;
+        toast(res.message || 'Đã lưu.');
+        if (done) { done(true); return; }
         if (data.id) {
           state.formId = data.id; state.detailId = data.id;
           state.screen = 'detail'; render();
@@ -7732,14 +7792,19 @@ function savePerson() {
     }
     var savedId = (res && res.id) || data.id;
     refreshData(function () {
+      state.busy = false;
+      if (done) { toast(res.message || 'Đã lưu.'); done(true); return; }
       state.formId = savedId; state.detailId = savedId;
       state.screen = 'detail'; render();
       window.scrollTo(0, wasEdit ? backScroll : 0);
+      toast(res.message || 'Đã lưu.');
     });
   }, function (e) {
     state.busy = false;
     syncSaveBtns(false);
     $('formWarn').textContent = e.message || 'Không lưu được.';
+    toast(e.message || 'Không lưu được.');
+    if (done) done(false);
   });
 }
 
@@ -8085,7 +8150,7 @@ function renderApprovalSettings() {
     (state.approvalBusy ? 'Đang lưu…' : 'Lưu cài đặt phê duyệt') + '</button></div>';
   markDirtyBaseline();
 }
-function doSaveApproval() {
+function doSaveApproval(done) {
   var modes = {};
   state.approvalFeatures.forEach(function (f) {
     var el = $('approval-' + f.key);
@@ -8096,10 +8161,12 @@ function doSaveApproval() {
     state.approvalBusy = false;
     state.approvalModes = res.modes || modes;
     renderApprovalSettings(); markDirtySaved(); toast(res.message || 'Đã lưu cài đặt phê duyệt.');
+    if (done) done(true);
   }, function (e) {
     state.approvalBusy = false; renderApprovalSettings();
     var w = $('approvalWarn');
     if (w) w.textContent = e.message || 'Không lưu được cài đặt phê duyệt.';
+    if (done) done(false);
   });
 }
 function renderAccountPage(mineOnly) {
@@ -8373,12 +8440,13 @@ function closePassForm() {
   state.passFormOpen = false;
   renderAccountPage();
 }
-function doChangePassword() {
+function doChangePassword(done) {
   var cur = $('curPass') ? $('curPass').value : '';
   var next = $('newPass2') ? $('newPass2').value : '';
   var again = $('newPass3') ? $('newPass3').value : '';
   var w = $('acctWarn');
   var fail = function (msg) {
+    if (done) { var d = done; done = null; d(false); }
     if (w) w.textContent = msg;
     ['newPass2', 'newPass3'].forEach(function (id) {
       if ($(id)) $(id).value = '';
@@ -8401,6 +8469,7 @@ function doChangePassword() {
       setAuthFromSession(res);
       renderAccountPage();
       toast(res.message || 'Đã đổi mật khẩu.');
+      if (done) done(true);
     }, function (e) {
       if (b) { b.disabled = false; b.textContent = 'Đổi mật khẩu'; }
       fail(e.message || 'Không đổi được mật khẩu.');
@@ -8453,9 +8522,10 @@ function doSetupAdmin() {
     loginError(e.message || 'Không tạo được admin.');
   });
 }
-function doCreateAccount() {
+function doCreateAccount(done) {
   var warn = $('acctAddWarn') || $('acctWarn');
   var fail = function (msg, id) {
+    if (done) { var d = done; done = null; d(false); }
     if (warn) warn.textContent = msg;
     if (id && $(id)) $(id).focus();
   };
@@ -8482,6 +8552,7 @@ function doCreateAccount() {
       accountDraft = res.accounts || [];
       state.acctAddOpen = false;
       renderAccountPage(); toast(res.message || 'Đã thêm cộng tác viên.');
+      if (done) done(true);
     }, function (e) {
       if (b) { b.disabled = false; b.textContent = 'Thêm cộng tác viên'; }
       if (cancel) cancel.disabled = false;
@@ -9018,10 +9089,10 @@ function renderMapsSettings() {
     if (el) el.textContent = e.message || 'Chưa kiểm tra được khóa.';
   });
 }
-function doSaveGeoapifyKey() {
+function doSaveGeoapifyKey(done) {
   var input = $('mapsKeyInput'), btn = $('mapsSaveBtn'), warn = $('mapsWarn');
   var key = input ? input.value.trim() : '';
-  if (!key) { if (warn) warn.textContent = 'Chưa dán khóa Geoapify.'; return; }
+  if (!key) { if (warn) warn.textContent = 'Chưa dán khóa Geoapify.'; if (done) done(false); return; }
   if (btn) { btn.disabled = true; btn.textContent = 'Đang lưu…'; }
   if (warn) warn.textContent = '';
   run('saveGeoapifyKey', [auth.token, key], function (res) {
@@ -9030,9 +9101,11 @@ function doSaveGeoapifyKey() {
     markDirtySaved();
     toast(res.message || 'Đã lưu khóa Geoapify.');
     renderMapsSettings();
+    if (done) done(true);
   }, function (e) {
     if (btn) { btn.disabled = false; btn.textContent = 'Lưu khóa'; }
     if (warn) warn.textContent = e.message || 'Không lưu được khóa.';
+    if (done) done(false);
   });
 }
 function doClearGeoapifyKey() {
@@ -9168,8 +9241,8 @@ function removeOption(i) {
   fieldDraft.options.splice(i, 1);
   renderFieldPage();
 }
-function saveField() {
-  if (state.busy) return;
+function saveField(done) {
+  if (state.busy) { if (done) done(false); return; }
   var next = {};
   FIELDS.forEach(function (def) {
     var cfg = state.settings[def[0]] || {};
@@ -9188,10 +9261,12 @@ function saveField() {
     state.settings = res.settings || next;
     state.screen = state.infoAddrGroup ? 'infoAddr' : 'settingsSection';
     render(); toast('Đã lưu.');
+    if (done) done(true);
   }, function (e) {
     state.busy = false;
     $('fieldSave').disabled = false; $('fieldSave').textContent = 'Lưu';
     $('fieldWarn').textContent = e.message || 'Không lưu được.';
+    if (done) done(false);
   });
 }
 
