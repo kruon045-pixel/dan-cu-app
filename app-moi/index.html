@@ -1201,7 +1201,7 @@ body.dark .addr-label{color:#AEAEB2}
     display:flex;align-items:center;justify-content:center;gap:6px;
     font-size:16px;font-weight:500;color:#8E8E93;padding:8px 4px;cursor:pointer;
     -webkit-tap-highlight-color:transparent;transition:color .2s}
-  .gender-toggle button svg{width:17px;height:17px;flex:none}
+  .gender-toggle button svg{width:22px;height:22px;flex:none}
   .gender-toggle button.gt-nam.on{color:#3D7BC4;font-weight:600}
   .gender-toggle button.gt-nu.on{color:#C65D7B;font-weight:600}
   body.dark .gender-toggle button.gt-nam.on{color:#8FB9E6}
@@ -1598,7 +1598,7 @@ body.dark .addr-label{color:#AEAEB2}
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '218-thanh-trang-tim-kiem-quan-ly-nhu-cu';
+var VERSION = '219-gat-gioi-tinh-chi-icon';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -2472,12 +2472,16 @@ function goTab(tab) {
     state.formId = undefined; state.settingsSection = null; state.fieldKey = null;
     state.hhFormMode = null; state.hhCreateOpen = false; state.detailReturn = null;
     state.sosId = null; state.sosOpen = false; state.sosTestMode = false;
+    if (state.sosTest) state.sosTest.gioiTinh = '';
     render(); window.scrollTo(0, 0);
     toTopTarget = null; toTopLastY = 0;
     saveTabSnapshot(tab);
     return;
   }
   tabRestoreToken++;
+  /* Thoát tab Chức năng: giới tính Kiểm tra về chưa chọn khi vào lại,
+     các trường kiểm tra khác vẫn nhớ như cũ. */
+  if (state.tab === 'features' && state.sosTest) state.sosTest.gioiTinh = '';
   saveTabSnapshot(state.tab);
   state.tab = tab;
   if (_tt) { _tt.classList.remove('test-hidden'); _tt.classList.remove('show'); }
@@ -4184,7 +4188,7 @@ function sosTestFormHtml() {
         : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="5.5"/><path d="M12 14v7M8.8 17.8h6.4"/></svg>';
       return '<button type="button" class="gt-' + (g === 'Nam' ? 'nam' : 'nu') +
         (t.gioiTinh === g ? ' on' : '') + '" aria-pressed="' + (t.gioiTinh === g) +
-        '" onclick="setTestGender(\'' + g + '\')">' + icon + g + '</button>';
+        '" aria-label="' + g + '" onclick="setTestGender(\'' + g + '\')">' + icon + '</button>';
     }).join('') + '</span></div>' +
     '<label class="field"><span>Ngày sinh</span>' +
     '<span class="dob-wrap"><input id="t_ngaySinh" type="text" inputmode="numeric" ' +
@@ -4212,12 +4216,14 @@ function growTestAddr(el) {
   el.style.height = el.scrollHeight + 'px';
 }
 function setTestGender(g) {
-  state.sosTest.gioiTinh = state.sosTest.gioiTinh === g ? '' : g;
+  /* Mặc định chưa chọn; đã chọn thì bắt buộc 1 trong 2, chạm lại
+     phía đang chọn không tắt về chưa chọn. */
+  state.sosTest.gioiTinh = g;
   var seg = $('t_genderSeg');
   if (seg) {
     seg.setAttribute('data-val', state.sosTest.gioiTinh);
     seg.querySelectorAll('button').forEach(function (b) {
-      var on = b.textContent.trim() === state.sosTest.gioiTinh;
+      var on = b.getAttribute('aria-label') === state.sosTest.gioiTinh;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on);
     });
