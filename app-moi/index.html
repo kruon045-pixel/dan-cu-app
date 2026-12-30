@@ -2062,7 +2062,7 @@ body.dark .float-search.search-collapsed{background:transparent;
   .map-searchbar{position:relative}
   .map-coord{max-width:calc(100% - 90px);overflow:hidden;text-overflow:ellipsis}
 
-  /* v251f — Hộ gia đình kiểu Gọn mặc định: dòng 1 STT + tên chủ hộ +
+  /* v251f — Hộ gia đình kiểu Gọn (v305 mặc định Đầy đủ): dòng 1 STT + tên chủ hộ +
      số hộ khẩu, dòng 2 Thường trú; ⚠ góc thẻ giữ, bỏ số nhân khẩu
      và dòng cảnh báo dài. Đầy đủ giữ thẻ cũ. Đổi trong bảng Sắp xếp */
   .photo-pick-pill{white-space:nowrap}
@@ -3249,7 +3249,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '304-phan-cap-nhat-ky';
+var VERSION = '305-mac-dinh-day-du';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3391,7 +3391,7 @@ var state = {
   filterWarnLevels: [], filterFields: {}, filterDraft: null,
   theme: localStorage.getItem('dc-theme') || 'auto', busy: false,
   households: [], manageMode: 'residents', hhQuery: '', hhPage: 1,
-  hhSort: 'name', hhFilter: '', hhWarnLevels: [], hhFilters: {}, hhStatus: '', hhView: 'compact', householdId: null, hhFormMode: null,
+  hhSort: 'name', hhFilter: '', hhWarnLevels: [], hhFilters: {}, hhStatus: '', hhView: 'full', householdId: null, hhFormMode: null,
   hhCreateOpen: false, hhCreateMode: 'existing', hhCreateHeadId: '', hhNewSo: '',
   hhEditChuHoId: '', hhAddMode: 'existing', hhAddResidentId: '',
   hhMemberId: null, hhMoveTargetId: '', hhMoveMqh: '', hhListScroll: 0, hhDetailScroll: 0,
@@ -5507,7 +5507,9 @@ document.addEventListener('click', function (e) {
   if (near) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 function listViewMode(ctx) {
-  if (ctx === 'household') return state.hhView === 'full' ? 'full' : 'compact';
+  /* v305 — mọi danh sách có Gọn/Đầy đủ mặc định Đầy đủ lần đầu;
+     bấm chuyển Gọn thì nhớ riêng từng danh sách trong phiên. */
+  if (ctx === 'household') return state.hhView === 'compact' ? 'compact' : 'full';
   return (state.listView && state.listView[ctx]) || 'full';
 }
 /* v267 — bấm chỉ chuyển icon Gọn/Đầy đủ, không nền/viên đánh dấu chọn */
