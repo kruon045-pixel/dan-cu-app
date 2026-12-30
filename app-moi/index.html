@@ -2756,6 +2756,24 @@ body.dark .float-search.search-collapsed{background:transparent;
   .ov-col:first-child{margin-left:auto}
   .ov-col:last-child{margin-right:auto}
   .ov-col-lab{word-break:normal;overflow-wrap:break-word;text-wrap:balance}
+  /* v303 — biểu đồ cột Thôn/Tổ thu gọn: cột 22px, khe 6px, mỗi cột
+     tối thiểu 40px nên 402px hiện 7 cột, 360px hiện 6 cột một hàng
+     (trước 4 cột), nhiều hơn thì cuộn ngang; nhãn 11px cân dòng,
+     số trên cột giữ 11px đậm rõ; iPad cột nới tối đa 56px */
+  .ov-bars{gap:6px;padding:8px 0 2px;scrollbar-width:none}
+  .ov-bars::-webkit-scrollbar{display:none}
+  .ov-col{flex:1 0 40px;max-width:56px;min-width:0}
+  .ov-col-bars{height:156px}
+  .ov-bar{width:22px;border-radius:5px 5px 0 0}
+  .ov-seg.top{border-radius:5px 5px 0 0}
+  button.ov-seg::after{left:-11px;right:-11px}
+  button.ov-col-lab{font-size:11px;line-height:1.3;margin-top:6px;min-height:38px;padding:0 1px}
+  .ov-col-lab .ov-chev{font-size:13px;margin-left:1px}
+  @media (min-width:700px){.ov-bars{gap:10px}.ov-col{flex-basis:48px;max-width:64px}
+    .ov-bar{width:28px}button.ov-col-lab{font-size:12px}}
+  /* v303 — dòng Chưa rõ: cân dòng, cụm "n người ›" không tách mồ côi */
+  button.ov-note{text-wrap:balance}
+  .ov-note .ov-note-tail{white-space:nowrap}
   /* v276 — (3) tương phản trong tông xám/cam sẵn có, đậm vừa đủ rõ
      (>=4,5:1 cả sáng lẫn tối): huy hiệu Nhật ký, mũi tên ›, STT,
      nhãn phụ Nhật ký */
@@ -3219,7 +3237,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '302-dia-ban-nhieu-cap';
+var VERSION = '303-bieu-do-cot-thu-gon';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -5164,7 +5182,7 @@ function renderOverview() {
           jsArg(k + '|thuong') + ')" style="height:' + hThuong + 'px;background:#3EC6A7"></button>' : '') +
       '</div></div><button type="button" class="ov-col-lab" aria-label="Xem danh sách ' +
       esc(k) + '" onclick="openOverviewList(\'khu\',' + jsArg(k) + ')">' +
-      esc(k) + '&nbsp;<span class="ov-chev">›</span></button></div>';
+      esc(k).replace(/ ([^ ]+)$/, '&nbsp;$1') + '&nbsp;<span class="ov-chev">›</span></button></div>';
   }).join('');
   var blocks = {
     population: donutHtml('Số dân', [
@@ -5184,7 +5202,7 @@ function renderOverview() {
           '<span><i style="background:#FFB454"></i>Tạm trú</span></div>' +
           '<div class="ov-bars">' + cols + '</div>'
         : '<div class="empty">Chưa có dữ liệu</div>') +
-      (chuaRo ? '<button type="button" class="ov-note" onclick="openOverviewList(\'res\',\'unknown\')">Chưa rõ địa chỉ thường trú/tạm trú: ' + fmtNum(chuaRo) + ' người <span class="ov-chev">›</span></button>' : '') +
+      (chuaRo ? '<button type="button" class="ov-note" onclick="openOverviewList(\'res\',\'unknown\')">Chưa rõ địa chỉ thường trú/tạm trú: <span class="ov-note-tail">' + fmtNum(chuaRo) + ' người <span class="ov-chev">›</span></span></button>' : '') +
     '</div>'
   };
   var order = ['population', 'area', 'khu', 'gender', 'age']
