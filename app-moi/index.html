@@ -2897,6 +2897,15 @@ body.dark .float-search.search-collapsed{background:transparent;
   body.dark .warn-inline{color:#FFB340}
   body.dark .warn-inline.red{color:#FF6961}
   .warn-inline svg{width:17px;height:17px;display:block}
+  /* v292 — chỉ báo góc thẻ có chỗ cố định: số hộ/chữ lùi trái đủ
+     khoảng, tên co được không đẩy số tràn qua ⚠; Gọn ⚠ tâm giữa thẻ */
+  .warn-icon{right:12px}
+  .person.has-warn .hh-compact-name{padding-right:0;flex:1 1 auto;min-width:0}
+  .person.has-warn .hh-compact-so{margin-right:40px}
+  .person.has-warn .meta{padding-right:40px}
+  .person.has-warn .hh-compact-so.meta{padding-right:0}
+  [data-list-view-mode="compact"] .person .warn-icon{top:50%;
+    transform:translateY(-50%)}
   .hh-rel-pill .warn-inline{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
   .hh-rel-pill .warn-inline svg{width:14px;height:14px}
   h2.group .warn-inline{vertical-align:-2px}
@@ -3037,7 +3046,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '291-vi-tri-vien-ban-do-cua-toi';
+var VERSION = '292-chi-bao-goc-the-co-cho-co-dinh';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
