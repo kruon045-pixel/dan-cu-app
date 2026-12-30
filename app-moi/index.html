@@ -3379,7 +3379,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '312-ra-loi-frontend';
+var VERSION = '313-ra-loi-phan-trang-phien';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3517,6 +3517,9 @@ var state = {
   sosId: null, sosOpen: false, sosShown: 100, sosPage: 1, sosWarnPage: 1, sosQuery: '', sosTab: 'chua', sosSaving: {},
   sosTestMode: false, sosListScroll: 0, featureQuery: '', infoQuery: '', panel: null, panelCtx: 'search',
   listSort: {}, listFilter: {}, listView: {}, sort: 'nameAsc',
+  ctxSorts: { search: 'nameAsc', sos: 'nameAsc', vneid: 'nameAsc' },
+  ctxFilters: { sos: { gender: '', ageGroup: '', addr: {} },
+    vneid: { gender: '', ageGroup: '', addr: {} } },
   filterGender: '', filterAgeGroup: '', filterWarn: false, filterAddr: {}, filterOv: null,
   filterWarnLevels: [], filterFields: {}, filterDraft: null,
   theme: localStorage.getItem('dc-theme') || 'auto', busy: false,
@@ -3528,7 +3531,8 @@ var state = {
   detailReturn: null, detailScroll: 0,
   records: [], recordsLoaded: false, recordsLoading: false, recordsError: '', recordsStale: false,
   recordCounts: { pending: 0, unread: 0 }, recordBusy: {},
-  journalQuery: '', journalPage: 1, journalFilter: '', journalSort: 'new',
+  journalQuery: '', journalPage: 1, journalFilter: '', journalFilterDraft: null, journalSort: 'new',
+  verifyPage: 1,
   journalOpenId: null,
   areas: [], noArea: false, mainAreas: null, areaScope: {}, approvalModes: null, approvalFeatures: [],
   approvalBusy: false, areaEditUser: null, areaEditSel: {}, areaQuery: '',
@@ -3790,7 +3794,13 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', app
 
 var API_URL = 'https://script.google.com/macros/s/AKfycbwkAz_J1qPXaXT99nwqCMDY2oahwoqvCWW4oO1nlRnRYcsDBEvs814ZNsJXNI7tQY5g/exec';
 var jsonpSeq = 0;
+var sessionGen = 0;
+function staleSession(gen, fn) {
+  return gen !== sessionGen &&
+    fn !== 'login' && fn !== 'setupAdmin' && fn !== 'authStatus';
+}
 function run(fn, args, ok, fail, timeoutMs) {
+  var gen = sessionGen;
   /* Payload lớn (ảnh base64/nhập file): JSONP GET bị đóng kết nối
      khi URL quá ~16.000 ký tự nên gửi POST body JSON thay thế. */
   var payload = JSON.stringify(args || []);
@@ -3803,6 +3813,7 @@ function run(fn, args, ok, fail, timeoutMs) {
     var donePost = false;
     var timerPost = setTimeout(function () {
       if (donePost) return; donePost = true;
+      if (staleSession(gen, fn)) return;
       var e = new Error('Kết nối quá lâu, thử lại.');
       if (fail) fail(e); else inlineError(e.message, true);
     }, timeoutMs || 90000);
@@ -3812,6 +3823,7 @@ function run(fn, args, ok, fail, timeoutMs) {
       .then(function (r) { return r.text(); })
       .then(function (t) {
         if (donePost) return; donePost = true; clearTimeout(timerPost);
+        if (staleSession(gen, fn)) return;
         var data;
         try { data = JSON.parse(t); } catch (e2) { data = null; }
         if (!data) {
@@ -3833,6 +3845,7 @@ function run(fn, args, ok, fail, timeoutMs) {
       })
       .catch(function () {
         if (donePost) return; donePost = true; clearTimeout(timerPost);
+        if (staleSession(gen, fn)) return;
         var e = new Error('Không kết nối được, thử lại.');
         if (fail) fail(e); else inlineError(e.message, true);
       });
@@ -3844,11 +3857,13 @@ function run(fn, args, ok, fail, timeoutMs) {
   function cleanup() { delete window[cb]; if (script.parentNode) script.parentNode.removeChild(script); }
   var timer = setTimeout(function () {
     if (done) return; done = true; cleanup();
+    if (staleSession(gen, fn)) return;
     var e = new Error('Kết nối quá lâu, thử lại.');
     if (fail) fail(e); else inlineError(e.message, true);
   }, timeoutMs || 90000);
   window[cb] = function (data) {
     if (done) return; done = true; clearTimeout(timer); cleanup();
+    if (staleSession(gen, fn)) return;
     if (data && data.error) {
       var e = new Error(data.error);
       if (fn !== 'login' && fn !== 'setupAdmin' && fn !== 'authStatus' &&
@@ -3862,6 +3877,7 @@ function run(fn, args, ok, fail, timeoutMs) {
   };
   script.onerror = function () {
     if (done) return; done = true; clearTimeout(timer); cleanup();
+    if (staleSession(gen, fn)) return;
     var e = new Error('Không kết nối được, thử lại.');
     if (fail) fail(e); else inlineError(e.message, true);
   };
@@ -4116,6 +4132,7 @@ function authStillValid() {
   return !!(auth && auth.token && isSessionExpiry(exp) && exp > Date.now());
 }
 function setAuthFromSession(res) {
+  sessionGen++;
   setAuth({ token: res.token, account: res.account,
     expiresAt: Number(res.expiresAt) || 0 });
   scheduleSessionExpiry();
@@ -4129,9 +4146,11 @@ function scheduleSessionExpiry() {
   }, Math.min(wait + 250, 2147483647));
 }
 function clearSessionData() {
+  sessionGen++;
   if (sessionTimer) { clearTimeout(sessionTimer); sessionTimer = null; }
   setAuth(null);
   accountDraft = null;
+  importDraft = null;
   state.residents = []; state.households = []; state.records = [];
   state.recordsLoaded = false; state.recordsLoading = false;
   state.recordsError = ''; state.recordsStale = false;
@@ -4143,12 +4162,58 @@ function clearSessionData() {
   mapsKeyStatusCache = null; mapsStatusLoading = false;
   state.recordCounts = { pending: 0, unread: 0 };
   state.pendingLocks = { residents: {}, households: {} };
-  state.areas = []; state.noArea = false;
+  state.areas = []; state.noArea = false; state.mainAreas = null;
+  state.settings = {}; state.warningFields = []; state.warningLevels = {};
   state.approvalModes = null; state.approvalFeatures = [];
-  state.cleanPreview = null;
+  state.cleanPreview = null; state.cleanBusy = false;
+  state.query = ''; state.vneidQuery = ''; state.sosQuery = '';
+  state.hhQuery = ''; state.journalQuery = ''; state.cleanQuery = '';
+  state.featureQuery = ''; state.infoQuery = ''; state.areaQuery = '';
+  state.listSort = {}; state.listFilter = {}; state.listView = {};
+  state.sort = 'nameAsc';
+  state.ctxSorts = { search: 'nameAsc', sos: 'nameAsc', vneid: 'nameAsc' };
+  state.ctxFilters = { sos: { gender: '', ageGroup: '', addr: {} },
+    vneid: { gender: '', ageGroup: '', addr: {} } };
+  state.filterGender = '';
+  state.filterAgeGroup = ''; state.filterWarn = false;
+  state.filterAddr = {}; state.filterOv = null;
+  state.filterWarnLevels = []; state.filterFields = {};
+  state.filterDraft = null; state.areaScope = {};
+  state.hhSort = 'name'; state.hhFilter = ''; state.hhWarnLevels = [];
+  state.hhFilters = {}; state.hhStatus = '';
+  state.journalFilter = ''; state.journalFilterDraft = null;
+  state.journalSort = 'new'; state.journalOpenId = null;
+  state.page = 1; state.vneidPage = 1; state.sosPage = 1;
+  state.sosWarnPage = 1; state.hhPage = 1; state.journalPage = 1;
+  state.cleanPage = 1; state.verifyPage = 1;
+  state.sosId = null; state.sosOpen = false; state.sosSaving = {};
+  state.sosTestMode = false; state.panel = null;
+  state.acctAddOpen = false; state.acctEditUser = null;
+  state.areaEditUser = null; state.areaEditSel = {};
+  state.formId = undefined; state.fieldKey = null;
   state.tab = 'overview'; state.screen = null; state.detailId = null;
   state.householdId = null; state.settingsSection = null;
   tabSnapshots = {};
+  state.sosTest = null; state.busy = false; state.recordBusy = {};
+  state.formPhoto = null;
+  if (typeof fieldDraft !== 'undefined') fieldDraft = null;
+  if (typeof warnTimer !== 'undefined' && warnTimer) clearTimeout(warnTimer);
+  if (typeof warnRetryTimer !== 'undefined' && warnRetryTimer) clearTimeout(warnRetryTimer);
+  if (typeof _byIdCache !== 'undefined') _byIdCache = { arr: null, len: -1, map: null };
+  if (typeof hhErrCache !== 'undefined') hhErrCache = null;
+  if (typeof dupCccdCache !== 'undefined') dupCccdCache = { src: null, len: -1, ids: {} };
+  if (typeof ovDonutData !== 'undefined') ovDonutData = {};
+  ['jrOverlay','sosConfirm'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  });
+  document.querySelectorAll('.picker,.dlg-overlay,.confirm-overlay')
+    .forEach(function (el) {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    });
+  document.documentElement.style.overflow = '';
+  document.body.style.overflow = '';
+  document.body.style.position = '';
 }
 function expireSession(message) {
   clearSessionData();
@@ -4661,7 +4726,9 @@ function tabPermitted(tab) {
   if (tab === 'settings') return hasPerm('settings.general') ||
     hasPerm('settings.ownAccount') || hasPerm('settings.accounts.view') ||
     hasPerm('settings.notify') || hasPerm('settings.dataInfo') ||
-    hasPerm('settings.import') || hasPerm('settings.other');
+    hasPerm('settings.import') || hasPerm('settings.other') ||
+    hasPerm('settings.verifyView') || hasPerm('settings.matrix') ||
+    hasPerm('settings.approval') || hasPerm('settings.geoapify');
   return true;
 }
 function renderNav() {
@@ -4690,7 +4757,7 @@ var TAB_STATE_KEYS = ['screen','query','vneidQuery','shown','vneidShown','page',
   'perPage','detailId','formId','settingsSection','fieldKey','infoAddrGroup','sosId','sosOpen',
   'sosShown','sosPage','sosWarnPage','vneidPage','sosQuery','sosTab','sosTestMode','sosListScroll','sosTest',
   'featureQuery','infoQuery','panel','panelCtx','listSort','listView','listFilter',
-  'listFilter','sort','filterGender','filterAgeGroup','filterWarn','filterAddr','filterOv',
+  'listFilter','sort','ctxSorts','ctxFilters','filterGender','filterAgeGroup','filterWarn','filterAddr','filterOv',
   'filterWarnLevels','filterFields',
   'formPhoto','detailScroll','manageMode','hhQuery','hhPage','hhSort','hhFilter','hhWarnLevels','hhFilters','hhStatus',
   'householdId','hhFormMode','hhView','hhCreateOpen','hhCreateMode','hhCreateHeadId','hhNewSo',
@@ -5090,6 +5157,11 @@ function render() {
   _lastScreenKey = key; _lastScreenDepth = depth;
 }
 function renderInner() {
+  if (auth && auth.account && !tabPermitted(state.tab)) {
+    var firstTab = TABS.filter(function (t) { return tabPermitted(t[0]); })[0];
+    state.tab = firstTab ? firstTab[0] : 'settings';
+    state.screen = null;
+  }
   document.body.classList.remove('login-mode');
   applyTheme(); renderNav(); setPagerDock(''); document.body.classList.remove('has-inline-pager');
   if (state.screen === 'detail') return renderDetail();
@@ -5414,6 +5486,12 @@ function ageGroupLabel(v) {
   for (var i = 0; i < AGE_GROUPS.length; i++) if (AGE_GROUPS[i][0] === v) return AGE_GROUPS[i][1];
   return '';
 }
+function ctxFilter(ctx) {
+  state.ctxFilters = state.ctxFilters || {};
+  if (!state.ctxFilters[ctx])
+    state.ctxFilters[ctx] = { gender: '', ageGroup: '', addr: {} };
+  return state.ctxFilters[ctx];
+}
 function filteredResidents(query, ctx) {
   var scopeCtx = ctx || 'vneid';
   var list = mainResidents().filter(function (p) {
@@ -5427,11 +5505,12 @@ function filteredResidents(query, ctx) {
       if (state.filterOv && !ovMatch(p, state.filterOv)) return false;
       return true;
     }
-    if (state.filterGender && text(p.gioiTinh) !== state.filterGender) return false;
-    if (ctx === 'sos' && state.filterAgeGroup && ageGroupOf(p) !== state.filterAgeGroup) return false;
+    var cf = ctxFilter(scopeCtx);
+    if (cf.gender && text(p.gioiTinh) !== cf.gender) return false;
+    if (ctx === 'sos' && cf.ageGroup && ageGroupOf(p) !== cf.ageGroup) return false;
     var addrTypes = ['ThuongTru','TamTru','NoiOHienNay'];
     for (var ti = 0; ti < addrTypes.length; ti++) {
-      var f = state.filterAddr[addrTypes[ti]] || {};
+      var f = (cf.addr || {})[addrTypes[ti]] || {};
       var a = p.diaChi && p.diaChi[addrTypes[ti]] ? p.diaChi[addrTypes[ti]] : {};
       var levels = ['cuThe','khuPho','phuong','tinh'];
       for (var li = 0; li < levels.length; li++)
@@ -5439,9 +5518,10 @@ function filteredResidents(query, ctx) {
     }
     return true;
   });
-  return sortResidents(list);
+  return sortResidents(list, scopeCtx);
 }
-function sortResidents(list) {
+function sortResidents(list, ctx) {
+  var sortKey = (state.ctxSorts && state.ctxSorts[ctx]) || state.sort || 'nameAsc';
   /* v282 — khoá sắp xếp (phần tên, tuổi, hộ) tính một lần cho mỗi
      người thay vì tính lại ở mọi lần so sánh; thứ tự kết quả y hệt. */
   var nameParts = function (p) {
@@ -5457,8 +5537,8 @@ function sortResidents(list) {
       x.np.dem.localeCompare(y.np.dem, 'vi') ||
       x.np.ho.localeCompare(y.np.ho, 'vi');
   };
-  var hhSort = state.sort === 'household' ||
-    state.sort === 'householdAgeAsc' || state.sort === 'householdAgeDesc';
+  var hhSort = sortKey === 'household' ||
+    sortKey === 'householdAgeAsc' || sortKey === 'householdAgeDesc';
   var wrapped = list.map(function (p) {
     var w = { p: p, np: nameParts(p), age: ageNum(p) };
     if (hhSort) {
@@ -5479,18 +5559,18 @@ function sortResidents(list) {
       if (a.isHead !== b.isHead) return a.isHead ? -1 : 1;
       var x = a.age, y = b.age;
       if ((x < 0) !== (y < 0)) return x < 0 ? 1 : -1;
-      return (state.sort === 'householdAgeAsc' ? x - y : y - x) ||
+      return (sortKey === 'householdAgeAsc' ? x - y : y - x) ||
         byName(a, b);
     });
   }
-  else if (state.sort === 'nameDesc')
+  else if (sortKey === 'nameDesc')
     wrapped.sort(function (a, b) { return byName(b, a); });
-  else if (state.sort === 'ageAsc') wrapped.sort(function (a, b) {
+  else if (sortKey === 'ageAsc') wrapped.sort(function (a, b) {
     var x = a.age, y = b.age;
     if ((x < 0) !== (y < 0)) return x < 0 ? 1 : -1;
     return x - y || byName(a, b);
   });
-  else if (state.sort === 'ageDesc') wrapped.sort(function (a, b) {
+  else if (sortKey === 'ageDesc') wrapped.sort(function (a, b) {
     var x = a.age, y = b.age;
     if ((x < 0) !== (y < 0)) return x < 0 ? 1 : -1;
     return y - x || byName(a, b);
@@ -5522,11 +5602,12 @@ function filteringActive(ctx) {
     return !!(state.hhWarnLevels && state.hhWarnLevels.length) ||
       !!Object.keys(state.hhFilters || {}).length || !!state.hhStatus;
   }
-  if (ctx === 'sos' && state.filterAgeGroup) return true;
-  if (state.filterGender) return true;
+  var cf = ctxFilter(ctx);
+  if (ctx === 'sos' && cf.ageGroup) return true;
+  if (cf.gender) return true;
   var types = ['ThuongTru','TamTru','NoiOHienNay'];
   for (var i = 0; i < types.length; i++) {
-    var f = state.filterAddr[types[i]] || {};
+    var f = (cf.addr || {})[types[i]] || {};
     if (f.cuThe || f.khuPho || f.phuong || f.tinh) return true;
   }
   return false;
@@ -5546,8 +5627,9 @@ function togglePanel(name, ctx) {
   var closing = state.panel === name && state.panelCtx === ctx;
   state.panel = closing ? null : name;
   state.panelCtx = ctx;
-  if (name === 'filter' && ctx !== 'feature' && ctx !== 'info' &&
-      ctx !== 'journal') {
+  if (name === 'filter' && ctx === 'journal') {
+    state.journalFilterDraft = closing ? null : state.journalFilter;
+  } else if (name === 'filter' && ctx !== 'feature' && ctx !== 'info') {
     if (closing) filterDraftDiscard();
     else filterDraftEnsure(ctx);
   }
@@ -5562,7 +5644,10 @@ function hidePanelBySwipe(suppressClick) {
   if (!state.panel) return;
   var was = state.panel, ctx = state.panelCtx;
   state.panel = null;
-  if (was === 'filter') filterDraftDiscard();
+  if (was === 'filter') {
+    filterDraftDiscard();
+    state.journalFilterDraft = null;
+  }
   panelSwipe = null;
   panelSwipeHidden = suppressClick !== false;
   panelSwipeAt = suppressClick !== false ? Date.now() : 0;
@@ -5752,14 +5837,17 @@ function sortFilterIcons(ctx, filtering) {
     (ctx === 'sos' ? '' : listViewBtnHtml(ctx));
 }
 function applySort(v) {
+  var ctx = state.panelCtx || 'search';
+  state.ctxSorts = state.ctxSorts || {};
+  state.ctxSorts[ctx] = v;
   state.sort = v;
   state.page = 1; state.sosPage = 1; state.vneidPage = 1;
   rerenderCtx(state.panelCtx);
 }
-function toggleSortName() { applySort(state.sort === 'nameAsc' ? 'nameDesc' : 'nameAsc'); }
-function toggleSortAge() { applySort(state.sort === 'ageAsc' ? 'ageDesc' : 'ageAsc'); }
+function toggleSortName() { var c=(state.ctxSorts||{})[state.panelCtx||'search']||'nameAsc'; applySort(c === 'nameAsc' ? 'nameDesc' : 'nameAsc'); }
+function toggleSortAge() { var c=(state.ctxSorts||{})[state.panelCtx||'search']||'nameAsc'; applySort(c === 'ageAsc' ? 'ageDesc' : 'ageAsc'); }
 function toggleSortHousehold() {
-  applySort(state.sort === 'householdAgeDesc' || state.sort === 'household'
+  applySort(((state.ctxSorts||{})[state.panelCtx||'search']) === 'householdAgeDesc' || ((state.ctxSorts||{})[state.panelCtx||'search']) === 'household'
     ? 'householdAgeAsc' : 'householdAgeDesc');
 }
 function saveFilter() {
@@ -5937,23 +6025,12 @@ function filterDraftEnsure(ctx) {
       status: state.hhStatus || (state.hhFilter === 'missing' ? 'missing' : ''), openGroups: {} };
   } else {
     var fields = cloneFilterObj(state.filterFields);
-    if (!Object.keys(fields).length) {
-      if (state.filterGender)
-        fields.gioiTinh = { kind: 'value', value: state.filterGender };
-      [['ThuongTru','thuongTru'],['TamTru','tamTru'],
-       ['NoiOHienNay','noiOHienNay']].forEach(function (t) {
-        var f = state.filterAddr[t[0]] || {};
-        ADDR_LEVELS.forEach(function (l) {
-          if (f[l[0]]) fields[t[1] + '_' + l[0]] =
-            { kind: 'value', value: f[l[0]] };
-        });
-      });
-    }
+    var cf = (ctx === 'sos' || ctx === 'vneid') ? ctxFilter(ctx) : null;
     d = { ctx: ctx, warnLevels: (state.filterWarnLevels || []).slice(),
       areaScope: (state.areaScope || {})[ctx] || '',
       fields: fields, ov: state.filterOv ? cloneFilterObj(state.filterOv) : null,
-      gender: state.filterGender || '', ageGroup: state.filterAgeGroup || '',
-      addr: cloneFilterObj(state.filterAddr), openGroups: {} };
+      gender: cf ? cf.gender || '' : '', ageGroup: cf ? cf.ageGroup || '' : '',
+      addr: cloneFilterObj(cf ? cf.addr : {}), openGroups: {} };
     if (!d.warnLevels.length && state.filterWarn) d.warnLevels = ['yellow','red'];
   }
   state.filterDraft = d;
@@ -6017,9 +6094,10 @@ function applyManageFilter(ctx) {
       : (d.warnLevels.length ? 'warning' : '');
     state.hhPage = 1;
   } else if (ctx === 'sos' || ctx === 'vneid' || ctx === 'overview') {
-    state.filterGender = d.gender || '';
-    state.filterAgeGroup = d.ageGroup || '';
-    state.filterAddr = cloneFilterObj(d.addr);
+    var cf = ctxFilter(ctx === 'overview' ? 'vneid' : ctx);
+    cf.gender = d.gender || '';
+    cf.ageGroup = d.ageGroup || '';
+    cf.addr = cloneFilterObj(d.addr);
     if (ctx === 'sos') state.sosPage = 1;
     if (ctx === 'vneid') state.vneidPage = 1;
   } else {
@@ -6053,8 +6131,8 @@ function clearManageFilter(ctx) {
     state.hhWarnLevels = []; state.hhFilters = {}; state.hhFilter = ''; state.hhStatus = '';
     state.hhPage = 1;
   } else if (ctx === 'sos' || ctx === 'vneid' || ctx === 'overview') {
-    state.filterGender = ''; state.filterAgeGroup = '';
-    state.filterAddr = {};
+    state.ctxFilters[ctx === 'overview' ? 'vneid' : ctx] =
+      { gender: '', ageGroup: '', addr: {} };
     if (ctx === 'sos') state.sosPage = 1;
     if (ctx === 'vneid') state.vneidPage = 1;
   } else {
@@ -6465,7 +6543,8 @@ function panelHtml() {
         jrGroupIconHtml(cat) +
         '<span class="row-title">' + esc(label) + '</span>' +
         '<span class="row-status">' + jrCount(value) + ' mục</span>' +
-        (state.journalFilter === value
+        ((state.journalFilterDraft == null
+            ? state.journalFilter : state.journalFilterDraft) === value
           ? '<span class="panel-check">✓</span>' : '') + '</button>';
     };
     var groupRows = JOURNAL_GROUPS.map(function (g) {
@@ -6530,12 +6609,13 @@ function panelHtml() {
   var residentCtx = ['search','sos','vneid','overview'].indexOf(ctx) !== -1;
   if (state.panel === 'sort') {
     if (residentCtx) {
-      var nameOn = state.sort === 'nameAsc' || state.sort === 'nameDesc';
-      var ageOn = state.sort === 'ageAsc' || state.sort === 'ageDesc';
+      var curSort = (state.ctxSorts || {})[ctx] || 'nameAsc';
+      var nameOn = curSort === 'nameAsc' || curSort === 'nameDesc';
+      var ageOn = curSort === 'ageAsc' || curSort === 'ageDesc';
       return '<div class="card group-card panel-card">' +
-        panelRow('Tên', state.sort === 'nameDesc' ? 'Z→A' : 'A→Z', nameOn, 'toggleSortName()') +
-        panelRow('Tuổi', state.sort === 'ageDesc' ? 'Già → Trẻ' : 'Trẻ → Già', ageOn, 'toggleSortAge()') +
-        panelRow('Theo hộ', state.sort === 'householdAgeAsc' ? 'Trẻ → Già' : 'Già → Trẻ', state.sort.indexOf('household') === 0, 'toggleSortHousehold()') +
+        panelRow('Tên', curSort === 'nameDesc' ? 'Z→A' : 'A→Z', nameOn, 'toggleSortName()') +
+        panelRow('Tuổi', curSort === 'ageDesc' ? 'Già → Trẻ' : 'Trẻ → Già', ageOn, 'toggleSortAge()') +
+        panelRow('Theo hộ', curSort === 'householdAgeAsc' ? 'Trẻ → Già' : 'Già → Trẻ', curSort.indexOf('household') === 0, 'toggleSortHousehold()') +
         '</div>';
     }
     var cur = state.listSort[ctx] || '';
@@ -7584,7 +7664,7 @@ function cleanVisible(lists) {
         people: g.people.filter(function (p) {
           return areaScopeMatch('cleaning', p); }) };
     }).filter(function (g) {
-      return g.people.length && (!q || g.people.some(function (p) {
+      return g.people.length >= 2 && (!q || g.people.some(function (p) {
         return cleanPersonSearch(p).indexOf(q) !== -1;
       }) || noAccent(g.kind + ' ' + g.value).indexOf(q) !== -1);
     });
@@ -7668,22 +7748,36 @@ function renderCleaningList(lists) {
       'trong nhóm này.</div>';
     return;
   }
-  var pages = Math.max(1, Math.ceil(items.length / state.perPage));
+  /* Nhóm trùng phân trang theo NGƯỜI (100/trang), không theo số nhóm:
+     nhóm dài bị cắt qua trang và lặp tiêu đề nhóm ở trang sau. */
+  var flatDup = [];
+  if (state.cleanTab === 'dup') {
+    items.forEach(function (g) {
+      g.people.forEach(function (p) { flatDup.push({ g: g, p: p }); });
+    });
+  }
+  var pageTotal = state.cleanTab === 'dup' ? flatDup.length : items.length;
+  var pages = Math.max(1, Math.ceil(pageTotal / state.perPage));
   if (state.cleanPage > pages) state.cleanPage = pages;
+  if (state.cleanPage < 1) state.cleanPage = 1;
   var start = (state.cleanPage - 1) * state.perPage;
   var pageItems = items.slice(start, start + state.perPage);
   var body;
   if (state.cleanTab === 'dup') {
-    var dupIdx = start;
-    body = pageItems.map(function (g) {
-      return '<div class="clean-dup-head" style="margin:4px 4px 10px">' +
-        '<span class="tk-status tk-wait">' + esc(g.kind) + '</span>' +
-        '<span class="clean-dup-val">' + esc(g.value) + '</span>' +
-        '<span class="clean-count">' + g.people.length + ' người</span></div>' +
-        g.people.map(function (p) {
-          return personCard(p, dupIdx++, 'openCleanPerson', true);
-        }).join('');
-    }).join('');
+    var lastGroup = null;
+    body = flatDup.slice(start, start + state.perPage)
+      .map(function (x, i) {
+        var head = '';
+        if (x.g !== lastGroup) {
+          lastGroup = x.g;
+          head = '<div class="clean-dup-head" style="margin:4px 4px 10px">' +
+            '<span class="tk-status tk-wait">' + esc(x.g.kind) + '</span>' +
+            '<span class="clean-dup-val">' + esc(x.g.value) + '</span>' +
+            '<span class="clean-count">' + x.g.people.length +
+            ' người</span></div>';
+        }
+        return head + personCard(x.p, start + i, 'openCleanPerson', true);
+      }).join('');
   } else {
     body = pageItems.map(function (it, i) {
       return personCard(it.p, start + i, 'openCleanPerson', true);
@@ -7968,7 +8062,7 @@ function selectSosFromWarnings(id) {
   state.sosId = id; state.sosOpen = true;
   state.sosTab = p.sosDaCai ? 'da' : 'chua';
   state.sosQuery = '';
-  state.filterGender = ''; state.filterAgeGroup = ''; state.filterAddr = {}; state.filterOv = null;
+  state.ctxFilters.sos = { gender: '', ageGroup: '', addr: {} };
   var idx = sosVisibleList().findIndex(function (x) { return x.id === id; });
   state.sosPage = idx >= 0 ? Math.floor(idx / state.perPage) + 1 : 1;
   state.sosListScroll = 0;
@@ -7986,18 +8080,13 @@ function sosSearchInput(el) {
   });
 }
 function sosMissingFields(p) {
-  var f = [];
-  if (!text(p.cccd).replace(/\s+/g, '')) f.push('số căn cước');
-  if (!text(p.hoTen)) f.push('họ và tên');
-  if (!text(p.gioiTinh)) f.push('giới tính');
-  if (!text(p.ngaySinh) || !text(p.thangSinh) || !text(p.namSinh)) f.push('ngày sinh');
-  return f;
+  return sosPayload(p).missing.slice();
 }
 function sosWarnings() {
   var byCccd = {}, dup = 0, missing = [];
   mainResidents().forEach(function (p) {
-    var cccd = text(p.cccd).replace(/\s+/g, '');
-    if (cccd) (byCccd[cccd] = byCccd[cccd] || []).push(p);
+    var cccd = text(p.cccd).replace(/[\s.]/g, '');
+    if (/^\d{12}$/.test(cccd)) (byCccd[cccd] = byCccd[cccd] || []).push(p);
     var f = sosMissingFields(p);
     if (f.length) missing.push({ p: p, fields: f });
   });
@@ -8475,6 +8564,8 @@ function updateTestQr() {
   else if (!validDate8(d.dob) || !parseDobInput(d.dob)) invalid.push('ngày sinh chưa đúng');
   if (!d.address) missing.push('địa chỉ');
   if (d.issueDate && !validDate8(d.issueDate)) invalid.push('ngày cấp chưa đúng');
+  if (d.oldId && !/^(\d{9}|\d{12})$/.test(String(d.oldId).replace(/\D/g, '')))
+    invalid.push('số CMND cũ chưa đúng');
   var cls = d.gender === 'Nam' ? ' name-nam' : (d.gender === 'Nữ' ? ' name-nu' : '');
   var parsed = parseDobInput(d.dob);
   var sub = [d.cccd ? cccdText(d.cccd) : '', [d.gender,
@@ -8485,9 +8576,7 @@ function updateTestQr() {
   };
   var hasInput = !!(d.cccd || d.oldId || d.fullName || d.gender || d.dob ||
     d.address || d.issueDate);
-  var gateInvalid = invalid.filter(function (x) {
-    return x.indexOf('ngày cấp') !== 0;
-  });
+var gateInvalid = invalid.slice();
   var complete = !missing.length && !gateInvalid.length;
   var payload = complete ? qrCccdPayload(input) : '';
   var head;
@@ -8526,6 +8615,12 @@ function updateTestQr() {
     (d.address
       ? '<div class="qr-line qr-line-addr">' + esc(d.address) + '</div>'
       : '<div class="qr-line qr-line-warn">Thiếu địa chỉ</div>');
+  var optWarn = invalid.filter(function (x) {
+    return x.indexOf('ngày cấp') === 0 || x.indexOf('số CMND') === 0;
+  });
+  if (optWarn.length) qrLines += '<div class="qr-line qr-line-warn">' +
+    esc(optWarn.join(' · ').replace(/^./, function (c) {
+      return c.toUpperCase(); })) + '</div>';
   card.innerHTML = '<div class="sos-qr-main">' + head +
     '<div class="sos-qr-info">' + qrLines + '</div></div>';
   if (payload && !qrLibReady()) {
@@ -12296,18 +12391,31 @@ function doDeleteAccount(btn, username) {
 
 /* ---------- Nhập dữ liệu Excel/CSV ---------- */
 var importDraft = null;
+function goVerifyPage(n) {
+  state.verifyPage = n; renderImportPage(); window.scrollTo(0, 0);
+}
 function renderImportPage() {
   var d = importDraft;
   var pending = pendingResidents();
+  var verifyPages = Math.max(1, Math.ceil(pending.length / state.perPage));
+  if (state.verifyPage > verifyPages) state.verifyPage = verifyPages;
+  if (state.verifyPage < 1) state.verifyPage = 1;
+  var verifyStart = (state.verifyPage - 1) * state.perPage;
+  var verifyPageItems = pending.slice(verifyStart,
+    verifyStart + state.perPage);
   var html = (!auth
       ? '<div class="verify-banner"><span class="grow">Cần đăng nhập tài khoản để nhập file và xác minh.</span>' +
         '<button class="btn" onclick="state.settingsSection=\'account\';render()">Tài khoản</button></div>' : '') +
     (pending.length
       ? '<div class="list-view-head"><h2 class="group">Cần xác minh · ' + pending.length +
         ' người</h2>' + listViewBtnHtml('verify') + '</div>' +
+        (state.verifyPage > 1
+          ? pagerHtmlFor(pending.length, 'top', state.verifyPage, 'goVerifyPage') : '') +
         '<div data-list-view="verify" data-list-view-mode="' + listViewMode('verify') + '">' +
-        pending.slice(0, 100).map(function (p, i) { return personCard(p, i); }).join('') + '</div>' +
-        (pending.length > 100 ? '<div class="note-row">Còn ' + (pending.length - 100) + ' người nữa.</div>' : '')
+        verifyPageItems.map(function (p, i) {
+          return personCard(p, verifyStart + i);
+        }).join('') + '</div>' +
+        pagerHtmlFor(pending.length, 'bottom', state.verifyPage, 'goVerifyPage')
       : '<div class="empty">Không có người nào cần xác minh</div>') +
     '<div class="card group-card">' +
     '<div class="actions" style="padding:0 16px 16px"><button class="btn' +
@@ -12440,7 +12548,7 @@ function unzipEntries(buf) {
     var local = view.getUint32(offset + 42, true);
     var name = new TextDecoder().decode(bytes.slice(offset + 46, offset + 46 + nameLen));
     offset += 46 + nameLen + extraLen + commentLen;
-    if (!/^(xl\/sharedStrings\.xml|xl\/worksheets\/sheet1\.xml|xl\/workbook\.xml)$/.test(name)) continue;
+    if (!/^(xl\/sharedStrings\.xml|xl\/worksheets\/[^/]+\.xml|xl\/workbook\.xml|xl\/_rels\/workbook\.xml\.rels)$/.test(name)) continue;
     (function (name, method, size, local) {
       var lNameLen = view.getUint16(local + 26, true);
       var lExtraLen = view.getUint16(local + 28, true);
@@ -12457,9 +12565,28 @@ function unzipEntries(buf) {
 function xmlText(el) { return el ? el.textContent : ''; }
 function parseXlsx(buf) {
   return unzipEntries(buf).then(function (entries) {
-    var sheetXml = entries['xl/worksheets/sheet1.xml'];
-    if (!sheetXml) throw new Error('Không đọc được trang tính đầu tiên.');
     var parser = new DOMParser();
+    var sheetXml = '';
+    /* Trang tính đầu tiên theo workbook.xml + quan hệ, không mặc định
+       sheet1.xml (file xoá/thêm trang có thể đặt tên khác). */
+    try {
+      var wb = parser.parseFromString(entries['xl/workbook.xml'] || '', 'text/xml');
+      var firstSheet = wb.getElementsByTagName('sheet')[0];
+      var rid = firstSheet && (firstSheet.getAttribute('r:id') ||
+        firstSheet.getAttributeNS(
+          'http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+      var rels = parser.parseFromString(
+        entries['xl/_rels/workbook.xml.rels'] || '', 'text/xml');
+      Array.prototype.forEach.call(rels.getElementsByTagName('Relationship'),
+        function (rel) {
+          if (rel.getAttribute('Id') !== rid) return;
+          var target = rel.getAttribute('Target') || '';
+          target = target.replace(/^\//, '').replace(/^xl\//, '');
+          sheetXml = entries['xl/' + target] || '';
+        });
+    } catch (e) {}
+    if (!sheetXml) sheetXml = entries['xl/worksheets/sheet1.xml'] || '';
+    if (!sheetXml) throw new Error('Không đọc được trang tính đầu tiên.');
     var shared = [];
     if (entries['xl/sharedStrings.xml']) {
       var sdoc = parser.parseFromString(entries['xl/sharedStrings.xml'], 'text/xml');
@@ -12551,27 +12678,44 @@ function importMappingHtml(d) {
             (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
         }).join('') + '</select></div>';
     }).join('') + '</div>' +
+    (d.duplicateColumns && d.duplicateColumns.length
+      ? '<div class="warn">Có cột ghép trùng trường: ' +
+        esc(d.duplicateColumns.join(', ')) +
+        '. Chỉ cột đầu có dữ liệu được dùng; ghép lại hoặc bỏ qua cột trùng.</div>' : '') +
     (d.mapping.indexOf('hoTen') === -1
       ? '<div class="warn">Chưa ghép cột Họ và tên — chọn ở bảng trên mới nhập được.</div>' : '');
 }
 function buildImportDraft(fileName, rows, mappingOverride) {
-  rows = rows.filter(function (r) {
-    return r && r.some(function (c) { return text(c) !== ''; });
-  });
+  rows = (rows || []).slice();
+  while (rows.length && !(rows[rows.length - 1] || []).some(function (c) {
+    return text(c) !== '';
+  })) rows.pop();
   if (rows.length < 2) throw new Error('File không có dòng dữ liệu.');
   var headersRaw = rows[0].slice();
   var headers = mappingOverride ? mappingOverride.slice() : rows[0].map(mapImportHeader);
   var existing = {};
   state.residents.forEach(function (p) {
-    if (text(p.cccd)) existing[text(p.cccd).padStart(12, '0')] = true;
+    if (text(p.cccd)) existing[text(p.cccd).replace(/[\s.]/g, '').padStart(12, '0')] = true;
   });
-  var seen = {}, valid = [], errors = [], duplicates = 0;
+  var seen = {}, valid = [], errors = [], duplicates = 0, dataRows = 0;
+  var keyCount = {}, duplicateColumns = [];
+  headers.forEach(function (key, col) {
+    if (!key) return;
+    if (keyCount[key]) duplicateColumns.push(
+      text(headersRaw[col]) || ('Cột ' + (col + 1)));
+    keyCount[key] = (keyCount[key] || 0) + 1;
+  });
   rows.slice(1).forEach(function (cells, idx) {
+    if (!(cells || []).some(function (c) { return text(c) !== ''; })) return;
+    dataRows++;
     var rowNo = idx + 2, p = { diaChi: {}, vneid: {} }, problems = [];
+    var usedKeys = {};
     ADDR_TYPES.forEach(function (t) { p.diaChi[t[0]] = {}; });
     headers.forEach(function (key, col) {
       if (!key) return;
       var value = text(cells[col]);
+      if (usedKeys[key] && value) return;
+      if (value) usedKeys[key] = true;
       if (key.indexOf('addr:') === 0) {
         var parts = key.split(':'); p.diaChi[parts[1]][parts[2]] = value;
       } else if (key.indexOf('vneid:') === 0) {
@@ -12624,7 +12768,8 @@ function buildImportDraft(fileName, rows, mappingOverride) {
     if (p._hhWarn.length) householdWarnings.push({ name: p.hoTen, warn: p._hhWarn.join('; ') });
   });
   return { fileName: fileName, rows: rows, headersRaw: headersRaw, mapping: headers,
-    total: rows.length - 1, valid: valid, duplicates: duplicates, errors: errors,
+    total: dataRows, valid: valid, duplicates: duplicates, errors: errors,
+    duplicateColumns: duplicateColumns,
     householdWarnings: householdWarnings };
 }
 function onImportFile(input) {
@@ -12666,7 +12811,8 @@ function confirmImport() {
       return;
     }
     btn.textContent = 'Đang nhập ' + imported + '/' + total + '…';
-    run('importResidents', [auth ? auth.token : '', rows.splice(0, 50), importBatchId], function (res) {
+    var batch = rows.splice(0, 50);
+    run('importResidents', [auth ? auth.token : '', batch, importBatchId], function (res) {
       noteRecordResult(res);
       if (res.pendingApproval) recordMsg = res.message;
       else if (res.recordId) recordMsg = res.message;
@@ -12678,7 +12824,7 @@ function confirmImport() {
       state.busy = false;
       btn.disabled = false; cancel.disabled = false; pick.disabled = false;
       btn.textContent = 'Nhập lại phần còn lại';
-      importDraft.valid = rows;
+      importDraft.valid = batch.concat(rows);
       $('importWarn').textContent = 'Đã nhập ' + imported + '/' + total +
         '. Lỗi: ' + (e.message || 'Không nhập được.');
     });
@@ -13549,16 +13695,20 @@ function setJournalSort(v) {
   journalPanelSync(); renderJournalList();
 }
 function setJournalFilter(v) {
-  state.journalFilter = v; state.journalPage = 1;
-  journalPanelSync(); renderJournalList();
+  /* Chọn nháp: chưa Áp dụng thì danh sách giữ lọc cũ. */
+  state.journalFilterDraft = v;
+  journalPanelSync();
 }
 function clearJournalFilter() {
-  state.journalFilter = '';
-  state.journalPage = 1; state.panel = null;
-  renderJournal();
+  state.journalFilterDraft = '';
+  journalPanelSync();
 }
 function applyJournalFilter() {
-  state.panel = null; renderJournal();
+  if (state.journalFilterDraft != null)
+    state.journalFilter = state.journalFilterDraft;
+  state.journalFilterDraft = null;
+  state.journalPage = 1; state.panel = null;
+  renderJournal();
 }
 function jrTimeValue(v) {
   var s = text(v);
@@ -13808,12 +13958,17 @@ function jrStatus(d) {
   if (d.unread) return ['Chưa đọc', 'tk-wait'];
   return ['', ''];
 }
-function jrFindPerson(name) {
+function jrFindPerson(name, id) {
+  if (id) return byId(id);
   var n = text(name); if (!n) return null;
+  var found = null;
   var list = state.residents || [];
-  for (var i = 0; i < list.length; i++)
-    if (text(list[i].hoTen) === n) return list[i];
-  return null;
+  for (var i = 0; i < list.length; i++) {
+    if (text(list[i].hoTen) !== n) continue;
+    if (found) return null; /* trùng tên: không gắn nhầm người */
+    found = list[i];
+  }
+  return found;
 }
 function jrNormalize(d) {
   var rawSpecific = d.action || d.group, group = d.group || '',
@@ -13854,7 +14009,8 @@ function jrNormalize(d) {
     details = body.split(/;\s*|\n/).map(text).filter(function (l) {
       return l && l !== 'Tài khoản đã được cập nhật'; }).join('\n');
   }
-  var person = jrFindPerson(target);
+  var person = jrFindPerson(target,
+    d.targetResidentId || d.residentId || '');
   var lines = [], kv = [], displayTarget = target;
   if (person) {
     var meta = [text(person.cccd) ? cccdText(person.cccd) : '',
@@ -13874,7 +14030,7 @@ function jrNormalize(d) {
       return text(h.soHoKhau) === so; })[0];
     if (hh) {
       displayTarget = text(hh.tenChuHo) || target;
-      var head = jrFindPerson(hh.tenChuHo);
+      var head = jrFindPerson(hh.tenChuHo, hh.chuHoId);
       var nMem = (state.residents || []).filter(function (p) {
         return text(p.soHoKhau) === so; }).length;
       lines.push({ t: 'Số hộ khẩu: ' + so +
@@ -14134,12 +14290,14 @@ function openJrDetail(id) {
       : '<div class="jr-sheet-actions"><button class="jr-act-no is-locked" aria-disabled="true" onclick="return false">Huỷ phiếu ' + lockIcoHtml() + '</button></div>';
   } else if (!d.feature && d.undoable &&
       d.status !== 'Đã hoàn tác') {
-    actions = '<div class="jr-sheet-actions">' +
-      '<button class="jr-act-plain" ' +
-      (state.recordBusy[d.id] ? 'disabled' : '') +
-      ' onclick="confirmUndoJournal(' + jsArg(d.id) + ')">' +
-      (state.recordBusy[d.id] ? 'Đang hoàn tác…' : 'Hoàn tác') +
-      '</button></div>';
+    actions = hasPerm('journal.undo')
+      ? '<div class="jr-sheet-actions">' +
+        '<button class="jr-act-plain" ' +
+        (state.recordBusy[d.id] ? 'disabled' : '') +
+        ' onclick="confirmUndoJournal(' + jsArg(d.id) + ')">' +
+        (state.recordBusy[d.id] ? 'Đang hoàn tác…' : 'Hoàn tác') +
+        '</button></div>'
+      : '<div class="jr-sheet-actions"><button class="jr-act-plain is-locked" aria-disabled="true" onclick="return false">Hoàn tác ' + lockIcoHtml() + '</button></div>';
   }
   var old = $('jrOverlay'); if (old) old.parentNode.removeChild(old);
   var ov = document.createElement('div');
