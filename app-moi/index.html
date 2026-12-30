@@ -2853,6 +2853,31 @@ body.dark .float-search.search-collapsed{background:transparent;
   /* trạng thái rỗng trong thẻ Tổng quan: cùng hệ .empty nhưng gọn
      trong thẻ, không đệm 48px như danh sách toàn màn */
   .ov-card .empty{padding:20px 16px 24px}
+
+  /* v286 — viên trắng Quản lý bao trọn mục đang chọn VÀ dấu + ở giữa:
+     một viên duy nhất trượt liên tục, dấu + không còn viên xám riêng */
+  .manage-seg{position:relative;isolation:isolate}
+  .manage-seg .manage-pill{position:absolute;z-index:0;top:3px;bottom:3px;
+    left:3px;width:calc(50% + 20px);border-radius:999px;background:#FFFFFF;
+    box-shadow:0 3px 10px rgba(0,0,0,.12);pointer-events:none;
+    transform:translateX(0);
+    transition:transform 280ms cubic-bezier(.32,.72,.24,1)}
+  body.dark .manage-seg .manage-pill{background:#636366;
+    box-shadow:0 3px 10px rgba(0,0,0,.28)}
+  .manage-seg[data-mode="households"] .manage-pill{
+    transform:translateX(calc(100% - 46px))}
+  .manage-seg.from-residents .manage-pill{transform:translateX(0)}
+  .manage-seg.from-households .manage-pill{
+    transform:translateX(calc(100% - 46px))}
+  .manage-seg>button{position:relative;z-index:1;background:transparent}
+  .manage-seg>button.on,.manage-seg>button.on:nth-child(n){
+    background:transparent;box-shadow:none}
+  body.dark .manage-seg>button.on,
+  body.dark .manage-seg>button.on:nth-child(n){
+    background:transparent;box-shadow:none}
+  .manage-seg .manage-add{background:transparent;border:0;box-shadow:none}
+  body.dark .manage-seg .manage-add{background:transparent;border:0;
+    box-shadow:none}
 </style>
 </head>
 <body>
@@ -2867,7 +2892,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '285-an-toan';
+var VERSION = '286-vien-trang-bao-dau-cong';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -4526,6 +4551,15 @@ var _lastScreenDepth = 1;
 function render() {
   var key = screenKeyOf(), depth = screenDepthOf();
   renderInner();
+  if (_managePillFrom) {
+    var _from = _managePillFrom; _managePillFrom = null;
+    var _seg = document.querySelector('.manage-seg.from-' + _from);
+    if (_seg) requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        _seg.classList.remove('from-' + _from);
+      });
+    });
+  }
   markDirtyBaseline();
   /* v266 — chuyển trang: chỉ khi đổi màn thật (không render lại tại
      chỗ lúc gõ/lọc/lưu), một lớp trượt 280ms theo chiều sâu */
@@ -7916,13 +7950,18 @@ function refreshData(done) {
     if (done) done();
   }, function (e) { toast(e.message || 'Không tải lại được dữ liệu.'); if (done) done(); });
 }
+var _managePillFrom = null;
 function manageSegHtml() {
   var hh = state.manageMode === 'households';
   var canAdd = hh ? hasPerm('manage.household.create')
     : hasPerm('manage.person.add');
   var personLocked = !hasPerm('manage.person.view');
   var hhLocked = !hasPerm('manage.household.view');
-  return '<div class="seg manage-seg" role="tablist" aria-label="Quản lý">' +
+  var fromCls = _managePillFrom && _managePillFrom !== state.manageMode
+    ? ' from-' + _managePillFrom : '';
+  return '<div class="seg manage-seg' + fromCls + '" data-mode="' +
+    state.manageMode + '" role="tablist" aria-label="Quản lý">' +
+    '<span class="manage-pill" aria-hidden="true"></span>' +
     '<button class="' + (!hh ? 'on' : '') +
     (personLocked ? ' is-locked' : '') + '" data-manage="residents" ' +
     (personLocked ? 'aria-disabled="true" onclick="return false"'
@@ -7957,6 +7996,7 @@ function manageAdd() {
 }
 function setManageMode(mode) {
   if (state.manageMode === mode) return;
+  _managePillFrom = state.manageMode;
   state.manageMode = mode;
   state.panel = null; filterDraftDiscard();
   render();
