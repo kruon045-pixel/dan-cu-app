@@ -3379,7 +3379,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '313-ra-loi-phan-trang-phien';
+var VERSION = '314-api-post';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3806,10 +3806,10 @@ function run(fn, args, ok, fail, timeoutMs) {
   var payload = JSON.stringify(args || []);
   /* v285 — API chứa mật khẩu/khoá luôn gửi POST body, không để mật
      khẩu/token/khoá nằm trong URL JSONP (log máy chủ, lịch sử mạng). */
-  var POST_APIS = { login: 1, setupAdmin: 1, changePassword: 1,
-    createAccount: 1, updateAccount: 1, saveGeoapifyKey: 1,
-    getGeoapifyConfig: 1 };
-  if ((payload.length > 6000 || POST_APIS[fn]) && window.fetch) {
+  /* Mọi API đi POST body: token/dữ liệu không nằm trong URL. JSONP
+     chỉ còn dự phòng trình duyệt không có fetch (backend chỉ nhận
+     authStatus qua GET). */
+  if (window.fetch) {
     var donePost = false;
     var timerPost = setTimeout(function () {
       if (donePost) return; donePost = true;
