@@ -2878,6 +2878,41 @@ body.dark .float-search.search-collapsed{background:transparent;
   .manage-seg .manage-add{background:transparent;border:0;box-shadow:none}
   body.dark .manage-seg .manage-add{background:transparent;border:0;
     box-shadow:none}
+
+  /* v287 — Gọn thấp theo nội dung + ⚠ rõ nét: gỡ content-visibility
+     (v282) khỏi mọi thẻ danh sách. Safari iPhone giữ chiều cao đã nhớ
+     (contain-intrinsic-size:auto) khi chuyển Gọn/Đầy đủ nên thẻ Gọn
+     cao như Đầy đủ, và mất nét vẽ SVG ⚠ còn mỗi chấm. Thẻ dựng thật
+     theo nội dung mọi danh sách; đệm Gọn cân 16 như Đầy đủ. */
+  button.card.person,div.card.person,.sos-row,.vm-row:not(.vm-head),
+  .jr2-card,[data-list-view-mode="compact"] button.card.person,
+  [data-list-view-mode="compact"] .vm-row:not(.vm-head),
+  [data-list-view-mode="compact"] .jr2-card{
+    content-visibility:visible;contain-intrinsic-size:none}
+  [data-list-view-mode="compact"] button.card.person,
+  [data-list-view-mode="compact"] .jr2-card{padding:16px var(--sp-x)}
+  /* ⚠ một dáng tam giác đặc, dấu ! khoét nền: rõ ở 15-20px, đúng cấp
+     vàng/đỏ, tâm quang học nâng nhẹ trong vòng góc thẻ */
+  .warn-svg .warn-cut{fill:var(--warn-cut,#FFFFFF)}
+  body.dark{--warn-cut:#1C1C1E}
+  .warn-icon{width:26px;height:26px;top:10px;right:10px}
+  .warn-icon svg{width:17px;height:17px;transform:translateY(-.5px)}
+  .person.has-warn .name{padding-right:36px}
+  .field-warn svg{width:20px;height:20px}
+  .jr-warn-ic{width:18px;height:18px}
+  .jr-warn-ic svg{width:18px;height:18px}
+  .warn-seg-icon svg{width:19px;height:19px}
+  .warn-seg[data-level="yellow"] button[data-lv="yellow"] .warn-seg-icon{--warn-cut:#FF9F0A}
+  .warn-seg[data-level="red"] button[data-lv="red"] .warn-seg-icon{--warn-cut:#FF3B30}
+  .warn-inline{display:inline-flex;vertical-align:-3px;width:17px;height:17px;
+    margin-right:5px;color:#B25E00}
+  .warn-inline.red{color:#D70015}
+  body.dark .warn-inline{color:#FFB340}
+  body.dark .warn-inline.red{color:#FF6961}
+  .warn-inline svg{width:17px;height:17px;display:block}
+  .hh-rel-pill .warn-inline{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
+  .hh-rel-pill .warn-inline svg{width:14px;height:14px}
+  h2.group .warn-inline{vertical-align:-2px}
 </style>
 </head>
 <body>
@@ -2892,7 +2927,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '286-vien-trang-bao-dau-cong';
+var VERSION = '287-gon-thap-theo-noi-dung-canh-bao-ro';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3875,10 +3910,17 @@ function warningLevelOf(key) {
   return '';
 }
 function warnSvg() {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
-    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M12 4 21 20H3z"/><path d="M12 10v4.5"/>' +
-    '<circle cx="12" cy="17.2" r=".4" fill="currentColor"/></svg>';
+  /* v287 — tam giác đặc + dấu ! khoét nền: nét mảnh cũ teo thành chấm
+     trên iPhone; dáng đặc rõ ở mọi cỡ 14-20px, sáng + tối. */
+  return '<svg class="warn-svg" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M12 3.6 21.4 20H2.6z" fill="currentColor" stroke="currentColor" ' +
+    'stroke-width="1.8" stroke-linejoin="round"/>' +
+    '<rect class="warn-cut" x="10.95" y="9.6" width="2.1" height="5.2" rx="1.05"/>' +
+    '<circle class="warn-cut" cx="12" cy="17.5" r="1.25"/></svg>';
+}
+function warnInlineHtml(level) {
+  return '<span class="warn-inline' + (level === 'red' ? ' red' : '') +
+    '" aria-hidden="true">' + warnSvg() + '</span>';
 }
 function fieldWarnIconHtml(level, reason, key) {
   if (!level) return '';
@@ -5119,6 +5161,15 @@ function listViewBtnHtml(ctx) {
 }
 function toggleListView(ctx) {
   var next = listViewMode(ctx) === 'full' ? 'compact' : 'full';
+  /* v287 — chuyển Gọn/Đầy đủ một chuyển động: thẻ đang nhìn thấy
+     trượt chiều cao cũ -> mới 280ms, không nhảy cóc. */
+  var cardSel = 'button.card.person,.jr2-card,.vm-row:not(.vm-head),.feature-row';
+  var scope0 = document.querySelector('[data-list-view="' + ctx + '"]');
+  var oldH = scope0 ? Array.prototype.map.call(
+    scope0.querySelectorAll(cardSel), function (el) {
+      var r = el.getBoundingClientRect();
+      return (r.bottom > 0 && r.top < window.innerHeight) ? r.height : 0;
+    }) : [];
   state.listView = state.listView || {};
   state.listView[ctx] = next;
   if (ctx === 'household') state.hhView = next;
@@ -5135,6 +5186,20 @@ function toggleListView(ctx) {
     btn.title = 'Kiểu hiển thị: ' + (full ? 'Đầy đủ' : 'Gọn');
   });
   if (ctx === 'household') renderHouseholdList();
+  if (oldH.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var scope1 = document.querySelector('[data-list-view="' + ctx + '"]');
+    if (scope1) Array.prototype.forEach.call(
+      scope1.querySelectorAll(cardSel), function (el, i) {
+        if (!oldH[i]) return;
+        var nh = el.getBoundingClientRect().height;
+        if (Math.abs(nh - oldH[i]) < 2 || !el.animate) return;
+        el.style.overflow = 'hidden';
+        var anim = el.animate(
+          [{ height: oldH[i] + 'px' }, { height: nh + 'px' }],
+          { duration: 280, easing: 'cubic-bezier(.32,.72,.24,1)' });
+        anim.onfinish = anim.oncancel = function () { el.style.overflow = ''; };
+      });
+  }
   toast('Hiển thị: ' + (next === 'full' ? 'Đầy đủ' : 'Gọn'));
 }
 function personFullExtraHtml(p) {
@@ -7284,7 +7349,7 @@ function renderSosWarnings() {
   if (!shown) html = '<div class="empty">Không có cảnh báo</div>';
   $('main').innerHTML =
     '<div class="float-search">' + backInSearchHtml("state.tab='features';state.screen='sos';render()") +
-    '<span class="search" style="display:flex;align-items:center">⚠ Cảnh báo SOS</span>' +
+    '<span class="search" style="display:flex;align-items:center">' + warnInlineHtml('yellow') + 'Cảnh báo SOS</span>' +
     listViewBtnHtml('warning') + '</div><div data-list-view="warning" data-list-view-mode="' +
     listViewMode('warning') + '">' +
     '<h2 class="group">Trùng số căn cước · ' + w.dup + ' bản ghi</h2>' +
@@ -8510,7 +8575,7 @@ function householdMemberRowHtml(h, p, editor) {
   var pill = rel
     ? '<span class="hh-rel-pill' + (isHead ? ' head' : '') + '">' + esc(rel) + '</span>'
     : '<span class="hh-rel-pill' + (relLv === 'red' ? ' warn-red' : relLv ? ' warn' : '') +
-      '">' + (relLv ? '⚠ ' : '') + 'Chưa có quan hệ</span>';
+      '">' + (relLv ? warnInlineHtml(relLv) : '') + 'Chưa có quan hệ</span>';
   var main = '<button type="button" class="hh-member-main" ' +
     'onclick="openDetailFromHousehold(' + jsArg(p.id) + ')">' +
     '<span class="hh-member-top"><span class="hh-member-name' +
@@ -8831,7 +8896,7 @@ function householdFormHtml(p) {
       formWarnIcon('tenChuHo', !!(p.tenChuHoNhap || p.tenChuHo), 'Tên chủ hộ', p) + '</label>' +
       formField(p, ['mqhChuHo', 'Quan hệ với chủ hộ', 'Hộ khẩu']) +
       (p.canhBaoHo
-        ? '<div class="note-row" style="color:var(--muted)">⚠ ' + esc(p.canhBaoHo) + '</div>' : '');
+        ? '<div class="note-row" style="color:var(--muted)">' + warnInlineHtml('yellow') + esc(p.canhBaoHo) + '</div>' : '');
   }
   var h = p && p.hoId ? householdById(p.hoId) : null;
   var label = h ? ((h.tenChuHo || 'Chưa có chủ hộ') + ' · ' + h.soHoKhau) : 'Chưa thuộc hộ';
@@ -11225,13 +11290,13 @@ function renderImportPage() {
       return !!importWarnLevel(w.warn);
     });
     if (shownHouseholdWarnings.length) {
-      html += '<h2 class="group">⚠ Lệch hộ gia đình · ' + shownHouseholdWarnings.length +
+      html += '<h2 class="group">' + warnInlineHtml('yellow') + 'Lệch hộ gia đình · ' + shownHouseholdWarnings.length +
         ' người (vẫn nhập vào Cần xác minh kèm cảnh báo)</h2>' +
         '<div class="card group-card import-errors">' +
         shownHouseholdWarnings.slice(0, 100).map(function (w) {
           var lv = importWarnLevel(w.warn);
           return '<div class="note-row hh-warn-line' +
-            (lv === 'red' ? ' red' : '') + '">⚠ ' + esc(w.name) + ': ' +
+            (lv === 'red' ? ' red' : '') + '">' + warnInlineHtml(lv) + esc(w.name) + ': ' +
             esc(w.warn) + '</div>';
         }).join('') + '</div>';
     }
