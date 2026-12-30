@@ -507,14 +507,12 @@
   body.dark .ov-col-lab{color:#AEAEB2}
   .ov-bar-legend{display:flex;gap:18px;margin-bottom:6px;font-size:14px}
   .ov-bar-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
-  /* v252 — Tổng quan bấm được: chú thích/cột là nút, mũi tên › xám trung
-     tính chỉ báo bấm được, không thêm màu; giữ nguyên dáng/kích thước cũ */
+  /* v252/v307 — Tổng quan bấm được: chú thích/cột là nút, không dấu ›
+     chỉ báo bấm được; giữ nguyên dáng/kích thước cũ */
   button.ov-leg,button.ov-pop-leg{width:100%;background:none;border:0;
     font:inherit;color:inherit;text-align:left;cursor:pointer;
     -webkit-tap-highlight-color:transparent}
   button.ov-pop-leg{text-align:center;border-radius:12px;padding:2px 0}
-  .ov-chev{color:#AEAEB2;font-size:17px;line-height:1;flex:none;margin-left:2px}
-  body.dark .ov-chev{color:#636366}
   .ov-donut-tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
   button.ov-seg{display:block;border:0;padding:0;cursor:pointer;position:relative;
     -webkit-tap-highlight-color:transparent}
@@ -2780,19 +2778,18 @@ body.dark .float-search.search-collapsed{background:transparent;
   .ov-seg.top{border-radius:5px 5px 0 0}
   button.ov-seg::after{left:-11px;right:-11px}
   button.ov-col-lab{font-size:11px;line-height:1.3;margin-top:6px;min-height:38px;padding:0 1px}
-  .ov-col-lab .ov-chev{font-size:13px;margin-left:1px}
   @media (min-width:700px){.ov-bars{gap:10px}.ov-col{flex-basis:48px;max-width:64px}
     .ov-bar{width:28px}button.ov-col-lab{font-size:12px}}
-  /* v303 — dòng Chưa rõ: cân dòng, cụm "n người ›" không tách mồ côi */
+  /* v303/v307 — dòng Chưa rõ: cân dòng, cụm "n người" không tách mồ côi */
   button.ov-note{text-wrap:balance}
   .ov-note .ov-note-tail{white-space:nowrap}
   /* v276 — (3) tương phản trong tông xám/cam sẵn có, đậm vừa đủ rõ
      (>=4,5:1 cả sáng lẫn tối): huy hiệu Nhật ký, mũi tên ›, STT,
      nhãn phụ Nhật ký */
 .nav-badge{background:#B45309;color:#FFFFFF}
-  .chev,.ov-chev,.choice-btn .chev,
+  .chev,.choice-btn .chev,
   .hh-link .chev{color:#6E6E73}
-  body.dark .chev,body.dark .ov-chev,body.dark .choice-btn .chev,
+  body.dark .chev,body.dark .choice-btn .chev,
   body.dark body.dark .hh-link .chev{color:#98989F}
   .stt,.jr2-stt,.jr2-cat,.jr2-line.meta{color:#6D6D72}
   body.dark .stt,body.dark .jr2-stt,body.dark .jr2-cat,
@@ -3277,7 +3274,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '306-thanh-trang-duoi-to';
+var VERSION = '307-bo-dau-lon-tong-quan';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -5146,7 +5143,7 @@ function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
       return '<button type="button" class="ov-pop-leg" aria-label="Xem danh sách ' +
         esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',' + jsArg(it.key) + ')"><span class="lab">' +
         '<span class="ov-dot" style="background:' + it.color + '"></span>' +
-        esc(it.label) + (hasPerm('overview.drill') ? '<span class="ov-chev">›</span>' : lockIcoHtml()) + '</span>' +
+        esc(it.label) + (hasPerm('overview.drill') ? '' : lockIcoHtml()) + '</span>' +
         '<span class="val" style="display:block">' + fmtNum(it.value) +
         ' <span class="pct">· ' + fmtPct(it.value, total) + '</span></span></button>';
     }).join('');
@@ -5159,7 +5156,7 @@ function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
       esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',' + jsArg(it.key) + ')"><span class="ov-dot" style="background:' + it.color +
       '"></span><span class="lab">' + esc(it.label) + '</span>' +
       '<span class="val">' + fmtNum(it.value) + ' · ' + fmtPct(it.value, total) +
-      '</span><span class="ov-chev">›</span></button>';
+      '</span></button>';
   }).join('');
   return '<div class="card ov-card"><div class="ov-title">' + esc(title) + '</div>' +
     '<div class="ov-donut-wrap">' + donut +
@@ -5222,7 +5219,7 @@ function renderOverview() {
           jsArg(k + '|thuong') + ')" style="height:' + hThuong + 'px;background:#3EC6A7"></button>' : '') +
       '</div></div><button type="button" class="ov-col-lab" aria-label="Xem danh sách ' +
       esc(k) + '" onclick="openOverviewList(\'khu\',' + jsArg(k) + ')">' +
-      esc(k).replace(/ ([^ ]+)$/, '&nbsp;$1') + '&nbsp;<span class="ov-chev">›</span></button></div>';
+      esc(k).replace(/ ([^ ]+)$/, '&nbsp;$1') + '</button></div>';
   }).join('');
   var blocks = {
     population: donutHtml('Số dân', [
@@ -5242,7 +5239,7 @@ function renderOverview() {
           '<span><i style="background:#FFB454"></i>Tạm trú</span></div>' +
           '<div class="ov-bars">' + cols + '</div>'
         : '<div class="empty">Chưa có dữ liệu</div>') +
-      (chuaRo ? '<button type="button" class="ov-note" onclick="openOverviewList(\'res\',\'unknown\')">Chưa rõ địa chỉ thường trú/tạm trú: <span class="ov-note-tail">' + fmtNum(chuaRo) + ' người <span class="ov-chev">›</span></span></button>' : '') +
+      (chuaRo ? '<button type="button" class="ov-note" onclick="openOverviewList(\'res\',\'unknown\')">Chưa rõ địa chỉ thường trú/tạm trú: <span class="ov-note-tail">' + fmtNum(chuaRo) + ' người</span></button>' : '') +
     '</div>'
   };
   var order = ['population', 'area', 'khu', 'gender', 'age']
