@@ -3338,6 +3338,33 @@ body.dark .float-search.search-collapsed{background:transparent;
   .sos-list-shell.search-collapsed{transform:translateY(-62px)}
   .sos-list-shell{transition:transform 360ms cubic-bezier(.22,.61,.36,1)}
   @media (prefers-reduced-motion:reduce){.sos-list-shell{transition:none}}
+  /* v311 — cảnh báo A: ⚠ cạnh nhãn trái, bỏ cột phải dự trữ;
+     giá trị/lịch/giới tính/› sát trục phải 16px; placeholder một
+     chuẩn; ⚠ góc thẻ cách đều mép trên/phải 12px mọi hiển thị */
+  .field-warn{position:static!important;transform:none!important;
+    width:20px;height:20px;flex:none;display:inline-flex;
+    align-items:center;justify-content:center}
+  .field-warn svg{width:18px;height:18px}
+  label.field>span:not(.dob-wrap),div.field>span:first-child,
+  .detail-label,.pi-label,.addr-label,.location-label{
+    display:inline-flex;align-items:center;gap:6px}
+  .form-card .field{padding-right:16px!important}
+  .detail-row{padding-right:16px}
+  .pi-row,.pi-row.has-field-warn{padding-right:0}
+  .pi-row.pi-row-phone,.pi-row.pi-row-phone.has-field-warn{padding-right:48px}
+  .pi-row-phone .call-btn{right:0}
+  .addr-row,.addr-row.has-field-warn{padding-right:16px}
+  .addr-row.has-maps,.addr-row.has-maps.has-field-warn{padding-right:64px}
+  .addr-row .maps-btn{right:16px}
+  .form-card .location-field{padding-right:16px!important}
+  input::placeholder,textarea::placeholder{
+    font-size:16px;font-weight:400;color:#8E8E93;opacity:1}
+  body.dark input::placeholder,body.dark textarea::placeholder,
+  body.dark label.field textarea.test-addr::placeholder{color:#98989F}
+  .warn-icon{top:12px;right:12px}
+  [data-list-view-mode="compact"] .person .warn-icon,
+  [data-list-view-mode="compact"] .person-card .warn-icon{
+    top:12px;right:12px;transform:none}
 </style>
 </head>
 <body>
@@ -3352,7 +3379,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '310-thanh-tieu-de-tim-kiem';
+var VERSION = '311-canh-bao-canh-nhan';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6867,9 +6894,9 @@ var detailWarnMap = {};
 function detailRowHtml(r) {
   var w = r[2] ? detailWarnMap[r[2]] : null;
   return '<div class="detail-row"><div class="detail-label">' + esc(r[0]) +
+    (w ? fieldWarnIconHtml(w.level, w.reason, r[2]) : '') +
     '</div><div class="detail-value">' +
-    (r[3] && text(r[1]) ? r[3] : esc(valueOrDash(r[1], w))) + '</div>' +
-    (w ? fieldWarnIconHtml(w.level, w.reason, r[2]) : '') + '</div>';
+    (r[3] && text(r[1]) ? r[3] : esc(valueOrDash(r[1], w))) + '</div></div>';
 }
 function adjustDetailLines() {
   var photo = document.querySelector('.detail-photo-static');
@@ -7216,9 +7243,9 @@ function renderDetail() {
         : '';
       var w = r[2] ? detailWarnMap[r[2]] : null;
       return '<div class="pi-row' + (call ? ' pi-row-phone' : '') +
-        (w ? ' has-field-warn' : '') + '"><div class="pi-label">' + esc(r[0]) + '</div>' +
-        '<div class="pi-value' + (call ? ' pi-value-phone' : '') + '"><span>' + esc(valueOrDash(val, w)) + '</span>' + call + '</div>' +
-        (w ? fieldWarnIconHtml(w.level, w.reason, r[2]) : '') + '</div>';
+        (w ? ' has-field-warn' : '') + '"><div class="pi-label">' + esc(r[0]) +
+        (w ? fieldWarnIconHtml(w.level, w.reason, r[2]) : '') + '</div>' +
+        '<div class="pi-value' + (call ? ' pi-value-phone' : '') + '"><span>' + esc(valueOrDash(val, w)) + '</span>' + call + '</div></div>';
     }).join('') : '') + '</div></div>' +
     rest.map(function (g) {
     return '<h2 class="group">' + esc(g.title) + '</h2><div class="card group-card">' +
@@ -7233,9 +7260,9 @@ function renderDetail() {
             else if (x && aw) aw.reason += '; ' + x.reason;
           });
           return '<div class="addr-row' + (r.mapsHref ? ' has-maps' : '') +
-            (aw ? ' has-field-warn' : '') + '"><div class="addr-label"><span>' + esc(r.addrLabel) + '</span></div>' +
+            (aw ? ' has-field-warn' : '') + '"><div class="addr-label"><span>' + esc(r.addrLabel) + '</span>' +
+            (aw ? fieldWarnIconHtml(aw.level, aw.reason, aw.key) : '') + '</div>' +
             mapsBtnHtml(r.mapsHref, r.addrLabel, r.viTriRaw) +
-            (aw ? fieldWarnIconHtml(aw.level, aw.reason, aw.key) : '') +
             '<div class="addr-value">' + esc(valueOrDash(r.addrValue, aw)) + '</div>' +
             (r.viTriText ? '<div class="addr-value">' + esc(r.viTriText) + '</div>' : '') + '</div>';
         }
@@ -9279,11 +9306,10 @@ function renderHouseholdDetail() {
       '<button class="btn btn-light" onclick="goAccountPage()">Tài khoản</button></div>';
   }
   html += '<h2 class="group">Thông tin hộ</h2><div class="card group-card">' +
-    '<div class="detail-row"><div class="detail-label">Số hộ khẩu</div>' +
-    '<div class="detail-value">' + esc(h.soHoKhau) + '</div>' + hhWarnIcon('soHoKhau') + '</div>' +
-    '<div class="detail-row"><div class="detail-label">Chủ hộ</div>' +
-    '<div class="detail-value">' + esc(h.tenChuHo || 'Chưa có chủ hộ') + '</div>' +
-    hhWarnIcon('tenChuHo') + '</div>' +
+    '<div class="detail-row"><div class="detail-label">Số hộ khẩu' + hhWarnIcon('soHoKhau') + '</div>' +
+    '<div class="detail-value">' + esc(h.soHoKhau) + '</div></div>' +
+    '<div class="detail-row"><div class="detail-label">Chủ hộ' + hhWarnIcon('tenChuHo') + '</div>' +
+    '<div class="detail-value">' + esc(h.tenChuHo || 'Chưa có chủ hộ') + '</div></div>' +
     '<div class="detail-row"><div class="detail-label">Thường trú</div>' +
     '<div class="detail-value">' + esc(dash(householdThuongTru(h))) + '</div></div>' +
     (mainAreasList().length
@@ -9291,8 +9317,8 @@ function renderHouseholdDetail() {
         '<div class="detail-value">' +
         (householdInMainArea(h) ? 'Trong địa bàn' : 'Ngoài địa bàn') +
         '</div></div>' : '') +
-    '<div class="detail-row"><div class="detail-label">Nhân khẩu</div>' +
-    '<div class="detail-value">' + h.memberCount + ' người</div>' + hhWarnIcon('mqhChuHo') + '</div></div>';
+    '<div class="detail-row"><div class="detail-label">Nhân khẩu' + hhWarnIcon('mqhChuHo') + '</div>' +
+    '<div class="detail-value">' + h.memberCount + ' người</div></div></div>';
   if (state.hhFormMode === 'edit' && editor) html += editHouseholdFormHtml(h);
   html += '<h2 class="group">Nhân khẩu · ' + members.length + ' người</h2>' +
     '<div class="card group-card">' +
@@ -9735,12 +9761,12 @@ function submitMoveMember(done) {
 /* --- Bộ chọn hộ trong form Thêm/Sửa người --- */
 function householdFormHtml(p) {
   if (p && p.canXacMinh) {
-    return '<label class="field" data-warn-row="soHoKhau"><span>Số hộ khẩu</span>' +
-      '<input id="f_soHoKhau" aria-label="Số hộ khẩu" value="' + esc(p.soHoKhau) + '">' +
-      formWarnIcon('soHoKhau', !!p.soHoKhau, 'Số hộ khẩu', p) + '</label>' +
-      '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ</span>' +
-      '<input id="f_tenChuHoNhap" aria-label="Tên chủ hộ" value="' + esc(properName(p.tenChuHoNhap || p.tenChuHo)) + '" onblur="properNameBlur(this)">' +
-      formWarnIcon('tenChuHo', !!(p.tenChuHoNhap || p.tenChuHo), 'Tên chủ hộ', p) + '</label>' +
+    return '<label class="field" data-warn-row="soHoKhau"><span>Số hộ khẩu' +
+      formWarnIcon('soHoKhau', !!p.soHoKhau, 'Số hộ khẩu', p) + '</span>' +
+      '<input id="f_soHoKhau" aria-label="Số hộ khẩu" value="' + esc(p.soHoKhau) + '"></label>' +
+      '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ' +
+      formWarnIcon('tenChuHo', !!(p.tenChuHoNhap || p.tenChuHo), 'Tên chủ hộ', p) + '</span>' +
+      '<input id="f_tenChuHoNhap" aria-label="Tên chủ hộ" value="' + esc(properName(p.tenChuHoNhap || p.tenChuHo)) + '" onblur="properNameBlur(this)"></label>' +
       formField(p, ['mqhChuHo', 'Quan hệ với chủ hộ', 'Hộ khẩu']) +
       (p.canhBaoHo
         ? '<div class="note-row" style="color:var(--muted)">' + warnInlineHtml('yellow') + esc(p.canhBaoHo) + '</div>' : '');
@@ -9749,15 +9775,15 @@ function householdFormHtml(p) {
   var label = h ? ((h.tenChuHo || 'Chưa có chủ hộ') + ' · ' + h.soHoKhau) : 'Chưa thuộc hộ';
   var labelHtml = h ? (headNameHtml(h) + ' · ' + esc(h.soHoKhau)) : 'Chưa thuộc hộ';
   if (!canEditHousehold()) {
-    return '<label class="field" data-warn-row="soHoKhau"><span>Số hộ khẩu</span>' +
-      '<input value="' + esc(p ? p.soHoKhau : '') + '" disabled aria-label="Số hộ khẩu">' +
-      formWarnIcon('soHoKhau', !!h, 'Số hộ khẩu', p) + '</label>' +
-      '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ</span>' +
-      '<input value="' + esc(p ? p.tenChuHo : '') + '" disabled aria-label="Tên chủ hộ">' +
-      formWarnIcon('tenChuHo', !!(p && p.tenChuHo), 'Tên chủ hộ', p) + '</label>' +
-      '<label class="field" data-warn-row="mqhChuHo"><span>Quan hệ với chủ hộ</span>' +
-      '<input value="' + esc(p ? p.mqhChuHo : '') + '" disabled aria-label="Quan hệ với chủ hộ">' +
-      formWarnIcon('mqhChuHo', !!(p && p.mqhChuHo), 'Quan hệ với chủ hộ', p) + '</label>' +
+    return '<label class="field" data-warn-row="soHoKhau"><span>Số hộ khẩu' +
+      formWarnIcon('soHoKhau', !!h, 'Số hộ khẩu', p) + '</span>' +
+      '<input value="' + esc(p ? p.soHoKhau : '') + '" disabled aria-label="Số hộ khẩu"></label>' +
+      '<label class="field" data-warn-row="tenChuHo"><span>Tên chủ hộ' +
+      formWarnIcon('tenChuHo', !!(p && p.tenChuHo), 'Tên chủ hộ', p) + '</span>' +
+      '<input value="' + esc(p ? p.tenChuHo : '') + '" disabled aria-label="Tên chủ hộ"></label>' +
+      '<label class="field" data-warn-row="mqhChuHo"><span>Quan hệ với chủ hộ' +
+      formWarnIcon('mqhChuHo', !!(p && p.mqhChuHo), 'Quan hệ với chủ hộ', p) + '</span>' +
+      '<input value="' + esc(p ? p.mqhChuHo : '') + '" disabled aria-label="Quan hệ với chủ hộ"></label>' +
       '<input type="hidden" id="f_hoId" value="' + esc(p ? p.hoId : '') + '">' +
       '<input type="hidden" id="f_soHoKhau" value="' + esc(p ? p.soHoKhau : '') + '">' +
       '<input type="hidden" id="f_mqhChuHo" value="' + esc(p ? p.mqhChuHo : '') + '">' +
@@ -9770,19 +9796,19 @@ function householdFormHtml(p) {
   var rowStyle = 'display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative';
   var soRow = shownField('soHoKhau')
     ? '<div class="field" data-warn-row="soHoKhau" style="' + rowStyle + '">' +
-      '<span style="flex:none;white-space:nowrap;font-size:17px">Số hộ khẩu</span>' +
+      '<span style="flex:none;white-space:nowrap;font-size:17px">Số hộ khẩu' + soWarn + '</span>' +
       '<button type="button" class="choice-btn hh-choice" id="fbtn_hhSo" ' +
       'aria-label="Chọn hộ gia đình" onclick="openFormHouseholdPicker()">' +
       '<span class="cv">' + esc(h ? h.soHoKhau : 'Chưa thuộc hộ') + '</span>' +
-      '<span class="chev">›</span></button>' + soWarn + '</div>' : '';
+      '<span class="chev">›</span></button></div>' : '';
   var tenRow = shownField('tenChuHo')
     ? '<div class="field" data-warn-row="tenChuHo" style="' + rowStyle + '">' +
-      '<span style="flex:none;white-space:nowrap;font-size:17px">Tên chủ hộ</span>' +
+      '<span style="flex:none;white-space:nowrap;font-size:17px">Tên chủ hộ' + tenWarn + '</span>' +
       '<button type="button" class="choice-btn hh-choice" id="fbtn_hhTen" ' +
       'aria-label="Chọn hộ gia đình" onclick="openFormHouseholdPicker()">' +
       '<span class="cv">' + (h ? headNameHtml(h)
         : '') + '</span>' +
-      '<span class="chev">›</span></button>' + tenWarn + '</div>' : '';
+      '<span class="chev">›</span></button></div>' : '';
   return '<input type="hidden" id="f_hoId" value="' + esc(p ? p.hoId : '') + '">' +
     '<input type="hidden" id="f_soHoKhau" value="' + esc(p ? p.soHoKhau : '') + '">' +
     soRow + tenRow +
@@ -10028,7 +10054,9 @@ function refreshFormWarn() {
     if (need && !icon) {
       var span = document.createElement('span');
       span.innerHTML = fieldWarnIconHtml(lv, hw ? hw.reason : 'Thiếu thông tin', key);
-      row.appendChild(span.firstChild);
+      var host = row.querySelector('.location-label') ||
+        row.querySelector(':scope > span:not(.dob-wrap)');
+      (host || row).appendChild(span.firstChild);
     } else if (need && icon) {
       icon.className = 'field-warn' + (lv === 'red' ? ' red' : '');
       if (hw) {
@@ -10071,15 +10099,16 @@ function formField(p, def) {
   var req = cfg.required ? ' <span class="req-star">*</span>' : '';
   var value = fieldValue(p, key);
   if (key === 'tenChuHo') {
-    return '<label class="field" data-warn-row="tenChuHo"><span>' + label + req + '</span>' +
-      '<input value="' + esc(value) + '" disabled aria-label="' + esc(label) + '">' +
-      formWarnIcon(key, !!value, label, p) + '</label>';
+    return '<label class="field" data-warn-row="tenChuHo"><span>' + label + req +
+      formWarnIcon(key, !!value, label, p) + '</span>' +
+      '<input value="' + esc(value) + '" disabled aria-label="' + esc(label) + '"></label>';
   }
   if (key === 'ngaySinh') {
     var iso = '';
     if (p && p.namSinh) iso = String(p.namSinh).padStart(4, '0') + '-' +
       pad2(p.thangSinh || 1) + '-' + pad2(p.ngaySinh || 1);
-    return '<label class="field" data-warn-row="ngaySinh"><span>' + label + req + '</span>' +
+    return '<label class="field" data-warn-row="ngaySinh"><span>' + label + req +
+      formWarnIcon(key, !!(p && p.namSinh && p.thangSinh && p.ngaySinh), label, p) + '</span>' +
       '<span class="dob-wrap"><input id="f_ngaySinh" type="text" inputmode="numeric" ' +
       'aria-label="' + esc(label) + '" ' +
       'maxlength="10" value="' + esc(value) + '" ' +
@@ -10089,8 +10118,7 @@ function formField(p, def) {
       'stroke-width="2.1" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/>' +
       '<path d="M3 10h18M8 3v4M16 3v4"/></svg></button>' +
       '<input class="dob-hidden" id="f_ngaySinh_cal" type="date" value="' + iso + '" ' +
-      'onchange="dobPicked(this)"></span>' +
-      formWarnIcon(key, !!(p && p.namSinh && p.thangSinh && p.ngaySinh), label, p) + '</label>';
+      'onchange="dobPicked(this)"></span></label>';
   }
   if (cfg.mode === 'choice' || (cfg.mode == null && OPTION_KEYS.indexOf(key) !== -1)) {
     var options = (cfg.options || []).slice();
@@ -10102,13 +10130,13 @@ function formField(p, def) {
     var warnIcon = formWarnIcon(key, !!value, label, p);
     return '<div class="field' + (warn ? ' has-choice-warn' : '') +
       '" data-warn-row="' + key + '" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px;position:relative">' +
-      '<span style="flex:none;white-space:nowrap;font-size:17px">' + label + req + '</span>' +
+      '<span style="flex:none;white-space:nowrap;font-size:17px">' + label + req + warnIcon + '</span>' +
       '<input type="hidden" id="f_' + key + '" value="' + esc(value) + '">' +
       '<button type="button" class="choice-btn" id="fbtn_' + key + '" ' +
       'aria-label="' + esc(label) + ': ' + esc(value || 'chưa chọn') + '" ' +
       'onclick="openFormChoice(\'' + key + '\',' + jsArg(label) + ')">' +
       '<span class="cv">' + esc(value || '') + '</span><span class="chev">›</span></button>' +
-      warnIcon + warn + '</div>';
+      warn + '</div>';
   }
   var type = 'text', extra = '';
   if (key === 'ngaySinh') type = 'date';
@@ -10122,6 +10150,7 @@ function formField(p, def) {
     return '<div class="field location-field" data-warn-row="' + key + '">' +
       '<input type="hidden" id="f_' + key + '" value="' + esc(value) + '">' +
       '<span class="location-main"><span class="location-label">' + label + req +
+      formWarnIcon(key, !!value, label, p) +
       '</span><span class="location-coord" id="f_' + key + '_coord">' +
       (vc ? esc(vc.lat.toFixed(6) + ', ' + vc.lng.toFixed(6)) : '') +
       '</span></span>' +
@@ -10141,7 +10170,6 @@ function formField(p, def) {
       '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.2"/>' +
       '<path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"/></svg>' +
       '<span class="location-pill-text">Vị trí của tôi</span></button></span>' +
-      formWarnIcon(key, !!value, label, p) +
       '<div class="location-status" id="f_' + key + '_gpsStatus" ' +
       'style="display:none" role="status"></div></div>';
   }
@@ -10151,11 +10179,11 @@ function formField(p, def) {
     : (NAME_KEYS.indexOf(key) !== -1 ? ' onblur="properNameBlur(this)"' : '');
   var ariaLabel = ['Thường trú', 'Tạm trú', 'Nơi ở hiện nay'].indexOf(def[2]) !== -1
     ? def[2] + ' · ' + label : label;
-  return '<label class="field" data-warn-row="' + key + '"><span>' + label + req + '</span>' +
+  return '<label class="field" data-warn-row="' + key + '"><span>' + label + req +
+    formWarnIcon(key, !!value, label, p) + '</span>' +
     '<input id="f_' + key + '" type="' + type + '" aria-label="' + esc(ariaLabel) + '"' +
     extra + phoneExtra +
-    ' value="' + esc(shownValue) + '">' +
-    formWarnIcon(key, !!value, label, p) + '</label>';
+    ' value="' + esc(shownValue) + '"></label>';
 }
 
 function dobTyped(el, ev) {
@@ -10605,9 +10633,9 @@ function renderForm() {
       }).map(function (d) { return formField(p, d); }).join('');
     if (g === 'Thông tin cá nhân') {
       html += '<h2 class="group">' + esc(g) + '</h2><div class="card form-card">' +
-        '<label class="field" data-warn-row="hoTen"><span>Họ và tên <span class="req-star">*</span></span>' +
-        '<input id="f_hoTen" aria-label="Họ và tên" value="' + esc(properName(p ? p.hoTen : '')) + '" onblur="properNameBlur(this)">' +
-        formWarnIcon('hoTen', !!(p && p.hoTen), 'Họ và tên', p) + '</label>' +
+        '<label class="field" data-warn-row="hoTen"><span>Họ và tên <span class="req-star">*</span>' +
+        formWarnIcon('hoTen', !!(p && p.hoTen), 'Họ và tên', p) + '</span>' +
+        '<input id="f_hoTen" aria-label="Họ và tên" value="' + esc(properName(p ? p.hoTen : '')) + '" onblur="properNameBlur(this)"></label>' +
         fields + '</div>';
     } else if (fields) {
       html += '<h2 class="group">' + esc(g) + '</h2><div class="card form-card">' + fields + '</div>';
@@ -10620,10 +10648,10 @@ function renderForm() {
           var a = p && p.diaChi && p.diaChi[t[0]] ? p.diaChi[t[0]] : {};
           var anyVal = ADDR_LEVELS.some(function (x) { return text(a[x[0]]); });
           return '<label class="field"' + (li === 0 ? ' data-warn-row="' + key + '"' : '') +
-            '><span>' + l[1] + '</span>' +
+            '><span>' + l[1] +
+            (li === 0 ? formWarnIcon(key, anyVal, t[1], p) : '') + '</span>' +
             '<input id="fAddr_' + t[0] + '_' + l[0] + '" aria-label="' +
-            esc(t[1] + ' · ' + l[1]) + '" value="' + esc(text(a[l[0]])) + '">' +
-            (li === 0 ? formWarnIcon(key, anyVal, t[1], p) : '') + '</label>';
+            esc(t[1] + ' · ' + l[1]) + '" value="' + esc(text(a[l[0]])) + '"></label>';
         }).join('') + '</div>';
       });
       var tail = FIELDS.filter(function (d) {
