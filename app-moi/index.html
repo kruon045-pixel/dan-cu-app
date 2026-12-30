@@ -3008,6 +3008,27 @@ body.dark .float-search.search-collapsed{background:transparent;
   .manage-seg>button[data-manage]{font-weight:600;transition:color 280ms ease}
   .manage-seg>button.on[data-manage],.manage-seg>button.on:nth-child(n)[data-manage]{font-weight:600}
   @media (prefers-reduced-motion:reduce){.manage-seg>button{transition:none}}
+  /* v290 — căn tiêu đề A cân theo viên bọc: viên trắng bao mục chọn
+     + dấu + nên tâm viên lệch tâm nửa thanh 23px về phía giữa; chữ
+     mục đang chọn dịch đúng 23px theo tâm viên, chữ chưa chọn đã
+     cân sẵn theo phần thanh còn lại ngoài viên. Hai trạng thái đối
+     xứng gương, chữ trượt cùng nhịp/easing viên trắng một lớp. */
+  .manage-seg .manage-label{display:inline-block;
+    transition:transform 280ms cubic-bezier(.32,.72,.24,1)}
+  .manage-seg[data-mode="residents"]>button.on .manage-label{
+    transform:translateX(23px)}
+  .manage-seg[data-mode="households"]>button.on .manage-label{
+    transform:translateX(-23px)}
+  .manage-seg.from-residents>button[data-manage="residents"] .manage-label{
+    transform:translateX(23px)}
+  .manage-seg.from-residents>button[data-manage="households"] .manage-label{
+    transform:translateX(0)}
+  .manage-seg.from-households>button[data-manage="households"] .manage-label{
+    transform:translateX(-23px)}
+  .manage-seg.from-households>button[data-manage="residents"] .manage-label{
+    transform:translateX(0)}
+  @media (prefers-reduced-motion:reduce){
+    .manage-seg .manage-label{transition:none}}
 </style>
 </head>
 <body>
@@ -3022,7 +3043,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '289-bo-thong-bao-noi-chuyen-tab-mu';
+var VERSION = '290-can-tieu-de-theo-vien-boc';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -8233,7 +8254,7 @@ function manageSegHtml() {
     (personLocked ? ' is-locked' : '') + '" data-manage="residents" ' +
     (personLocked ? 'aria-disabled="true" onclick="return false"'
       : 'onclick="setManageMode(\'residents\')"') +
-    '>Nhân khẩu' + (personLocked ? ' ' + lockIcoHtml() : '') + '</button>' +
+    '><span class="manage-label">Nhân khẩu' + (personLocked ? ' ' + lockIcoHtml() : '') + '</span></button>' +
     '<button type="button" class="manage-add' + (canAdd ? '' : ' is-locked') + '" ' +
     (canAdd ? '' : 'aria-disabled="true" ') +
     'aria-label="' + (hh ? 'Tạo hộ khẩu' : 'Thêm nhân khẩu') +
@@ -8250,7 +8271,7 @@ function manageSegHtml() {
     (hhLocked ? ' is-locked' : '') + '" data-manage="households" ' +
     (hhLocked ? 'aria-disabled="true" onclick="return false"'
       : 'onclick="setManageMode(\'households\')"') +
-    '>Hộ khẩu' + (hhLocked ? ' ' + lockIcoHtml() : '') + '</button></div>';
+    '><span class="manage-label">Hộ khẩu' + (hhLocked ? ' ' + lockIcoHtml() : '') + '</span></button></div>';
 }
 function manageAdd() {
   if (state.manageMode === 'households') {
