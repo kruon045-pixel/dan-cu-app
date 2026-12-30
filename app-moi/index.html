@@ -3379,7 +3379,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '311-canh-bao-canh-nhan';
+var VERSION = '312-ra-loi-frontend';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3634,7 +3634,10 @@ function personMeta(p, hideAge) {
    màn hình), lỗi hiện tại chỗ trong dòng chảy — trong bảng đang mở
    nếu có, không thì ngay dưới thanh trên — kèm nút đóng. */
 function msgIsError(msg) {
-  return /^(Không|Chưa lấy|Chưa có khóa|Chưa được|Ảnh không|Thiết bị chưa|Cần đăng nhập|Tài khoản chưa|Hộ chỉ|Chọn tối đa|Ngày bắt đầu phải|Lỗi|Đang có phiếu|Phiếu .* ngoài phạm vi|Xoá chủ hộ)/.test(String(msg || ''));
+  var m = String(msg || '');
+  if (/^Đã /.test(m)) return false;
+  return /^(Không|Chưa|Ảnh không|Thiết bị chưa|Cần đăng nhập|Tài khoản chưa|Hộ chỉ|Chọn tối đa|Ngày bắt đầu phải|Lỗi|Đang có phiếu|Phiếu .* ngoài phạm vi|Xoá chủ hộ)/.test(m) ||
+    /(trùng|chưa đúng|không hợp lệ|không đúng|bị từ chối|hết hạn|vượt quá|quá (dài|nhiều|lớn)|thiếu thông tin|không được phép|ngoài phạm vi|đã bị khoá|đã bị khóa)/i.test(m);
 }
 function clearInlineError() {
   var el = $('inlineError');
@@ -7564,8 +7567,9 @@ function renderCleaning() {
   renderCleaningList(lists);
 }
 function cleanPersonSearch(p) {
-  return noAccent([p.hoTen, p.cccd, p.soDienThoai, p.thuongTru,
-    p.tamTru, p.noiOHienNay, p.soHoKhau].join(' '));
+  return noAccent([p.hoTen, p.cccd, p.soDienThoai,
+    joinedAddr(p, 'ThuongTru'), joinedAddr(p, 'TamTru'),
+    joinedAddr(p, 'NoiOHienNay'), p.soHoKhau].join(' '));
 }
 function cleanVisible(lists) {
   lists = lists || cleanLists();
@@ -7615,7 +7619,7 @@ function renderCleaningList(lists) {
           return '<span class="line clean-extra" style="display:block">' +
             esc(pr) + '</span>';
         }).join('');
-        return x.p ? personCard(x.p, pvStart + i + 1, 'openCleanPerson',
+        return x.p ? personCard(x.p, pvStart + i, 'openCleanPerson',
           true, lines)
           : '<div class="card person">' + esc(x.name) + lines + '</div>';
       }).join('');
@@ -7670,7 +7674,7 @@ function renderCleaningList(lists) {
   var pageItems = items.slice(start, start + state.perPage);
   var body;
   if (state.cleanTab === 'dup') {
-    var dupIdx = start + 1;
+    var dupIdx = start;
     body = pageItems.map(function (g) {
       return '<div class="clean-dup-head" style="margin:4px 4px 10px">' +
         '<span class="tk-status tk-wait">' + esc(g.kind) + '</span>' +
@@ -7682,7 +7686,7 @@ function renderCleaningList(lists) {
     }).join('');
   } else {
     body = pageItems.map(function (it, i) {
-      return personCard(it.p, start + i + 1, 'openCleanPerson', true);
+      return personCard(it.p, start + i, 'openCleanPerson', true);
     }).join('');
   }
   el.innerHTML = bulk + (state.cleanPage > 1 ? pager('top', total) : '') +
@@ -7897,9 +7901,9 @@ function sosQrHtml(p) {
     : '<div class="sos-qr test-qr-empty" id="sosQr" data-payload="" role="button" tabindex="0" aria-label="Kiểm tra mã QR" title="Kiểm tra mã QR" onclick="openSosTest()">' +
       SOS_EMPTY_ICON + '<span class="qr-empty-text">Chưa đủ<br>thông tin</span></div>';
   var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
-  var sub = [cccdText(p.cccd), [text(p.gioiTinh),
-    (p.ngaySinh && p.thangSinh && p.namSinh)
-      ? dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) : text(p.namSinh)]
+  var sub = [esc(cccdText(p.cccd)), [esc(text(p.gioiTinh)),
+    esc((p.ngaySinh && p.thangSinh && p.namSinh)
+      ? dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) : text(p.namSinh))]
     .filter(Boolean).join(' · ')].filter(Boolean).join('<br>');
   var addrInfo = sosAddrInfo(p);
   var addr = addrInfo.value;
@@ -9923,7 +9927,9 @@ function fieldValue(p, key) {
   if (!p) return '';
   if (key === 'ngaySinh') {
     if (!p.namSinh) return '';
-    return dobDisplay(p.ngaySinh || 1, p.thangSinh || 1, p.namSinh);
+    /* Ngày sinh một phần: chỉ hiện phần có thật, không tự điền 01/01. */
+    if (!p.ngaySinh || !p.thangSinh) return String(p.namSinh);
+    return dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh);
   }
   var m = /^(thuongTru|tamTru|noiOHienNay)_(cuThe|khuPho|phuong|tinh|viTri)$/.exec(key);
   if (m) {
@@ -10105,8 +10111,9 @@ function formField(p, def) {
   }
   if (key === 'ngaySinh') {
     var iso = '';
-    if (p && p.namSinh) iso = String(p.namSinh).padStart(4, '0') + '-' +
-      pad2(p.thangSinh || 1) + '-' + pad2(p.ngaySinh || 1);
+    if (p && p.namSinh && p.thangSinh && p.ngaySinh)
+      iso = String(p.namSinh).padStart(4, '0') + '-' +
+        pad2(p.thangSinh) + '-' + pad2(p.ngaySinh);
     return '<label class="field" data-warn-row="ngaySinh"><span>' + label + req +
       formWarnIcon(key, !!(p && p.namSinh && p.thangSinh && p.ngaySinh), label, p) + '</span>' +
       '<span class="dob-wrap"><input id="f_ngaySinh" type="text" inputmode="numeric" ' +
@@ -10708,6 +10715,10 @@ function collectForm() {
     if (!el) return;
     if (key === 'ngaySinh') {
       if (text(el.value)) {
+        /* Giữ nguyên ngày sinh một phần (chỉ năm) khi không sửa. */
+        if (p && /^\d{4}$/.test(text(el.value)) &&
+            text(el.value) === text(p.namSinh) &&
+            (!p.ngaySinh || !p.thangSinh)) return;
         var parsed = parseDobInput(el.value);
         if (!parsed) { data._dobError = true; return; }
         data.namSinh = String(parsed.y);
@@ -10771,6 +10782,7 @@ function applySavedResident(res) {
   }
   if (idx === -1) state.residents.push(r); else state.residents[idx] = r;
   _byIdCache.arr = null; _hhByIdCache.arr = null; /* v282: bản ghi bị thay tại chỗ */
+  hhErrCache = null; dupCccdCache.src = null; /* cảnh báo hộ/trùng CCCD tính lại */
   (res.removedHouseholdIds || []).forEach(function (hoId) {
     state.households = state.households.filter(function (h) {
       return h.hoId !== hoId; });
