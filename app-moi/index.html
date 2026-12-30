@@ -2231,6 +2231,8 @@ body.dark .float-search.search-collapsed{background:transparent;
   .warn-chev{width:22px;height:22px;flex:none;border:0;background:transparent;
     padding:0;display:flex;align-items:center;justify-content:center;
     color:#8E8E93;-webkit-tap-highlight-color:transparent}
+  .warn-kind-ico{display:grid;place-items:center;width:19px;height:19px}
+  .warn-kind-ico .warn-svg{width:19px;height:19px;display:block}
   .warn-chev svg{width:16px;height:16px;display:block;
     transition:transform 280ms cubic-bezier(.32,.72,.24,1)}
   .warn-chev.open svg{transform:rotate(90deg)}
@@ -3169,7 +3171,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '297-nhat-ky-chu-vua-dung-vai';
+var VERSION = '298-icon-dong-bo-mot-ho-net';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3713,11 +3715,11 @@ function skeletonNavHtml() {
 var loginBusy = false;
 var loginHasAdmin = null;
 var EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>' +
   '<circle cx="12" cy="12" r="3.2"/></svg>';
 var EYE_OFF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M4 4l16 16"/><path d="M9.9 6.2A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-3.3 3.7' +
   'M6.6 8.1A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.3 3.3-.7"/>' +
   '<path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg>';
@@ -4413,7 +4415,7 @@ function closePageInfo() {
 }
 
 var PENCIL_ICON_HTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M17 3.5a2.8 2.8 0 0 1 4 4L8.5 20H4v-4.5L17 3.5z"/><path d="m14.5 6 3.5 3.5"/></svg>';
 function editIconBtnHtml(onclick, locked, permLocked) {
   if (permLocked)
@@ -6832,7 +6834,7 @@ function renderDetail() {
       var phone = r[0] === 'Số điện thoại' ? val.replace(/[^+\d]/g, '') : '';
       var call = /^\+?\d{9,15}$/.test(phone)
         ? '<a class="call-btn" href="tel:' + esc(phone) + '" aria-label="Gọi ' + esc(val) + '">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
           '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>'
         : '';
       var w = r[2] ? detailWarnMap[r[2]] : null;
@@ -6951,7 +6953,7 @@ function featureListHtml() {
       (it[1]
         ? '<img class="app-icon" src="' + it[1] + '" alt="' + esc(it[2]) + '" width="40" height="40" decoding="sync" fetchpriority="high">'
         : '<span class="app-icon" style="display:flex;align-items:center;justify-content:center;background:rgba(120,120,128,.14)">' +
-          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
           '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>') +
       '<span style="flex:1;min-width:0;text-align:left"><span class="row-title" style="display:block">' + it[2] + '</span>' +
       (it[3] ? '<span class="feature-desc">' + esc(it[3]) + '</span>' : '') + '</span>' +
@@ -7137,7 +7139,7 @@ function renderCleaning() {
     '" oninput="state.cleanQuery=this.value;state.cleanPage=1;debounceRender(\'clean\',this.value,function(){renderCleaningList()})">' +
     '<button class="icon-btn" aria-label="Sắp xếp" onclick="state.cleanSort=' +
     '(state.cleanSort===\'nameAsc\'?\'nameDesc\':\'nameAsc\');renderCleaningList()">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l-3 3M17 7l3 3"/></svg></button>' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg></button>' +
     listViewBtnHtml('cleaning') + '</div>' + listCountHtml('cleanCount') +
     '<div id="cleanList" data-list-view="cleaning" data-list-view-mode="' + listViewMode('cleaning') + '"></div>';
   $('main').innerHTML = html;
@@ -7947,7 +7949,7 @@ function sosTestFormHtml() {
     'maxlength="10" value="' + esc(t.ngaySinh) + '" ' +
     'oninput="dobTyped(this,event);updateTestQr()" onblur="dobBlur(this);updateTestQr()">' +
     '<button type="button" class="dob-cal" aria-label="Chọn lịch" onclick="openTestDobCalendar()">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">' +
     '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>' +
     '<input class="dob-hidden" id="t_ngaySinh_cal" type="date" onchange="dobPickedTest(this)"></span></label>' +
     '<label class="field test-addr-field"><span>Địa chỉ</span>' +
@@ -9630,7 +9632,7 @@ function formField(p, def) {
       'oninput="dobTyped(this,event)" onblur="dobBlur(this)">' +
       '<button type="button" class="dob-cal" aria-label="Chọn lịch" ' +
       'onclick="openDobCalendar()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/>' +
+      'stroke-width="2.1" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/>' +
       '<path d="M3 10h18M8 3v4M16 3v4"/></svg></button>' +
       '<input class="dob-hidden" id="f_ngaySinh_cal" type="date" value="' + iso + '" ' +
       'onchange="dobPicked(this)"></span>' +
@@ -9674,14 +9676,14 @@ function formField(p, def) {
       'aria-label="Mở bản đồ chọn ' + esc(label) + '" ' +
       'onclick="openMapPicker(\'' + key + '\')">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+      'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
       '<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/>' +
       '<circle cx="12" cy="10" r="2.6"/></svg>Bản đồ</button>' +
       '<button type="button" class="location-pill primary" ' +
       'aria-label="Lấy vị trí hiện tại" ' +
       'onclick="quickGps(\'' + key + '\',this)">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="1.8" stroke-linecap="round">' +
+      'stroke-width="2.1" stroke-linecap="round">' +
       '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.2"/>' +
       '<path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"/></svg>' +
       '<span class="location-pill-text">Vị trí của tôi</span></button></span>' +
@@ -9770,7 +9772,7 @@ function openMapOverlay(cfg) {
     (cfg.viewOnly ? '' :
       '<button type="button" id="mapGpsBtn" aria-label="Đang ở đây" ' +
       'onclick="mapGps(this)"><svg viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+      'stroke="currentColor" stroke-width="2.1" stroke-linecap="round">' +
       '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>' +
       '</svg></button>') + '</div></div>';
   document.body.appendChild(wrap);
@@ -10129,7 +10131,7 @@ function renderForm() {
     '<div id="photoBox">' + photoHtml(state.formPhoto, 'form-photo-big') + '</div>' +
     '<label class="photo-pick" aria-label="Chọn ảnh">' +
     '<span class="photo-pick-pill"><svg viewBox="0 0 24 24" fill="none" ' +
-    'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+    'stroke="currentColor" stroke-width="2.1" stroke-linecap="round" ' +
     'stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/>' +
     '<circle cx="12" cy="13.5" r="3.2"/></svg>Chọn ảnh</span>' +
     '<input type="file" accept="image/*" hidden onchange="pickPhoto(this)"></label>' +
@@ -10385,7 +10387,7 @@ function isAdminUser() {
   return !!(auth && auth.account && auth.account.role === 'admin');
 }
 var SETTINGS_ICONS = {
-  general:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+  general:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   account:'<circle cx="9" cy="8" r="3.4"/><path d="M3.5 20c.8-3.2 2.8-4.8 5.5-4.8s4.7 1.6 5.5 4.8"/><circle cx="17" cy="9" r="2.6"/><path d="M16 15.4c2.2.2 3.8 1.7 4.5 4.1"/>',
   notify:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
   data:'<ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>',
@@ -10412,7 +10414,7 @@ function settingsListHtml() {
         : ' onclick="state.settingsSection=\'' + s[0] +
           '\';state.screen=\'settingsSection\';render();window.scrollTo(0,0)">') +
       '<span class="set-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      'stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
       SETTINGS_ICONS[s[0]] + '</svg></span>' +
       '<span class="row-title">' + s[1] + '</span>' +
       (locked ? lockIcoHtml() : '<span class="chev">›</span>') + '</button>';
@@ -10634,14 +10636,11 @@ function renderWarnSettings() {
   warnStatus(warnStatusText);
 }
 function warnKindIconSvg(kind) {
+  /* v298 — tam giác cảnh báo một dáng đặc như mọi chỉ báo ⚠ */
   if (kind === 'check')
-    return '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
-      'stroke-linejoin="round" aria-hidden="true">' +
-      '<path d="M12 4.2 21 19.5H3Z"/><path d="M12 10v4.2"/>' +
-      '<circle cx="12" cy="17.1" r=".4" fill="currentColor"/></svg>';
+    return '<span class="warn-kind-ico" aria-hidden="true">' + warnSvg() + '</span>';
   return '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" ' +
-    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">' +
+    'stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">' +
     '<path d="M9 6h11M9 12h11M9 18h11"/>' +
     '<circle cx="4.6" cy="6" r="1" fill="currentColor" stroke="none"/>' +
     '<circle cx="4.6" cy="12" r="1" fill="currentColor" stroke="none"/>' +
@@ -13236,16 +13235,16 @@ function jrGroupCls(cat) {
 }
 function jrGroupIconHtml(cat) {
   var paths = {
-    'Tính năng': '<path d="M13 2 4 14h6l-1 8 9-12h-6z" stroke-linejoin="round"/>',
-    'Thông tin': '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" stroke-linejoin="round"/>',
-    'Cài đặt': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+    'Tính năng': '<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>',
+    'Thông tin': '<path d="M17 3.5a2.8 2.8 0 0 1 4 4L8.5 20H4v-4.5L17 3.5z"/><path d="m14.5 6 3.5 3.5"/>',
+    'Cài đặt': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
     'Hoàn tác': '<path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/>'
   };
   var inner = paths[cat] ||
     '<path d="M4 6h16M4 12h16M4 18h16"/>';
   return '<span class="jr-gicon" aria-hidden="true">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round">' + inner + '</svg></span>';
+    'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg></span>';
 }
 function jrCardHtml(d, idx) {
   var m = jrNormalize(d);
