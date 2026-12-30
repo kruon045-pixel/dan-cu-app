@@ -3235,6 +3235,34 @@ body.dark .float-search.search-collapsed{background:transparent;
   body.dark .icon-btn.on{background:#3A3A3C;color:#F2F2F7;
     border-color:rgba(255,255,255,.38);
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 2px 8px rgba(0,0,0,.4)}
+  /* v306 — thanh trang dưới to rõ, thanh trên giữ nguyên 40/28px;
+     khoảng cuối danh sách thu ngắn, vẫn chừa đủ tránh menu dưới */
+  #main .pager-top{height:40px;padding:5px 6px 5px 14px;flex-wrap:nowrap}
+  #main .pager-top .pg{min-width:28px;width:28px;height:28px;font-size:14px}
+  #main .pager-top .pager-info{font-size:12.5px}
+  #main .pager-bottom{height:56px;min-height:56px;box-sizing:border-box;
+    flex-wrap:nowrap;gap:4px;padding:6px 6px 6px 16px;margin:12px 0 0;
+    border-radius:999px}
+  #main .pager-bottom .pager-info{font-size:15px;font-weight:600;
+    color:#3A3A3C;white-space:nowrap;overflow:visible;text-overflow:clip}
+  body.dark #main .pager-bottom .pager-info{color:#D1D1D6}
+  #main .pager-bottom .pager-controls{gap:3px}
+  #main .pager-bottom .pg{min-width:44px;width:44px;height:44px;
+    font-size:16px;font-weight:600;padding:0}
+  #main .pager-bottom .pg-dot{width:12px;text-align:center;flex:none}
+  #main .pager .pg:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
+  @media (max-width:380px){
+    #main .pager-bottom{padding-left:12px;gap:2px}
+    #main .pager-bottom .pager-info{font-size:14.5px}
+    #main .pager-bottom .pager-controls{gap:2px}
+    #main .pager-bottom .pg{min-width:40px;width:40px;height:44px}
+    #main .pager-bottom .pg-dot{width:10px}
+  }
+  main{padding-bottom:calc(84px + var(--nav-bottom))}
+  body.has-inline-pager main{padding-bottom:calc(66px + var(--nav-bottom))}
+  .sos-list-scroll{padding-bottom:48px}
+  .sos-list-shell .pager-bottom{margin:10px 4px 0}
+  .sos-list-card .pager-bottom{margin:10px 12px 0}
 </style>
 </head>
 <body>
@@ -3249,7 +3277,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '305-mac-dinh-day-du';
+var VERSION = '306-thanh-trang-duoi-to';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6509,6 +6537,13 @@ function pagerHtmlFor(total, pos, page, goFn) {
       d++;
     }
     nums = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
+  }
+  /* v306 — thanh dưới nút to: điện thoại chỉ đầu/hiện tại/cuối để
+     không tràn; thanh trên giữ nguyên số trang như cũ */
+  if (pos === 'bottom' && window.innerWidth < 700 && pages > 3) {
+    nums = [1, page, pages].filter(function (n, i, a) {
+      return a.indexOf(n) === i;
+    });
   }
   var html = '<div class="pager pager-' + (pos || 'bottom') + '"><span class="pager-info">Trang ' + page + '/' + pages +
     '</span><span class="pager-controls">' +
