@@ -2432,7 +2432,7 @@ body.dark .float-search.search-collapsed{background:transparent;
   body.dark .acct-one .acct-a-sub{color:#AEAEB2}
   .area4-chip{display:inline-flex;align-items:center;gap:6px;margin:0 6px 8px 0;
     padding:7px 8px 7px 12px;border-radius:16px;font-size:14px;
-    text-align:left;line-height:1.35
+    text-align:left;line-height:1.35;
     background:rgba(120,120,128,.16);color:#111111}
   body.dark .area4-chip{background:rgba(120,120,128,.30);color:#F2F2F7}
   .area4-chip button{border:0;background:transparent;color:#D70015;
@@ -2442,6 +2442,15 @@ body.dark .float-search.search-collapsed{background:transparent;
     font-weight:700;background:#111111;color:#FFFFFF;cursor:pointer}
   body.dark .area4-add{background:#F2F2F7;color:#111111}
   .area4-add:disabled{opacity:.4}
+  /* v316 — Thêm địa bàn: gõ nhập mới hoặc bấm › chọn giá trị có sẵn */
+  .area4-field{flex:1;min-width:0;display:flex;align-items:center;gap:2px}
+  .area4-field input.acct-a-input{min-width:0}
+  .area4-pick{flex:0 0 36px;width:36px;height:44px;border:0;
+    background:transparent;color:#8E8E93;font-size:22px;line-height:1;
+    cursor:pointer;-webkit-tap-highlight-color:transparent}
+  body.dark .area4-pick{color:#98989F}
+  .area4-warn{padding:8px 16px 0;color:#D70015;font-size:14px;line-height:1.35}
+  body.dark .area4-warn{color:#FF6961}
   /* v260 — SOS mẫu B: khung kéo tới mép dưới menu, góc dưới bo đúng
      cung menu (36px) nên không lộ viền thừa hai bên */
   .sos-list-shell{border-bottom-left-radius:36px;
@@ -3502,7 +3511,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '315-tieu-de-truot-an-thanh-mau';
+var VERSION = '316-nhap-moi-dia-ban';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -10475,7 +10484,10 @@ function formField(p, def) {
   }
   if (cfg.mode === 'choice' || (cfg.mode == null && OPTION_KEYS.indexOf(key) !== -1)) {
     var options = (cfg.options || []).slice();
-    var warn = value && options.indexOf(value) === -1
+    /* v316 — Xã/Phường, Tỉnh/Thành phố còn chọn từ danh mục hiện
+       hành nên giá trị cũ ngoài mục chọn cấu hình không cảnh báo */
+    var warn = value && options.indexOf(value) === -1 &&
+      !/_(phuong|tinh)$/.test(key)
       ? '<div class="warn choice-warn" role="alert">Giá trị cũ “' + esc(value) +
         '” ngoài mục chọn. Chọn lại.</div>' : '';
     window._choiceOptions = window._choiceOptions || {};
@@ -10532,11 +10544,18 @@ function formField(p, def) {
     : (NAME_KEYS.indexOf(key) !== -1 ? ' onblur="properNameBlur(this)"' : '');
   var ariaLabel = ['Thường trú', 'Tạm trú', 'Nơi ở hiện nay'].indexOf(def[2]) !== -1
     ? def[2] + ' · ' + label : label;
+  /* v316 — Xã/Phường, Tỉnh/Thành phố: gõ tay hoặc bấm › chọn từ
+     danh mục hành chính hiện hành, lọc xã/phường theo tỉnh/thành */
+  var dvhcBtn = /_(phuong|tinh)$/.test(key)
+    ? '<button type="button" class="area4-pick" ' +
+      'aria-label="Chọn ' + esc(label) + ' có sẵn" ' +
+      'onclick="event.preventDefault();formDvhcChoose(\'' + key +
+      '\')">›</button>' : '';
   return '<label class="field" data-warn-row="' + key + '"><span>' + label + req +
     formWarnIcon(key, !!value, label, p) + '</span>' +
     '<input id="f_' + key + '" type="' + type + '" aria-label="' + esc(ariaLabel) + '"' +
     extra + phoneExtra +
-    ' value="' + esc(shownValue) + '"></label>';
+    ' value="' + esc(shownValue) + '">' + dvhcBtn + '</label>';
 }
 
 function dobTyped(el, ev) {
@@ -10925,6 +10944,44 @@ function setLocationValue(key, value, msg) {
 }
 function openFormChoice(key, label) {
   var options = ((window._choiceOptions || {})[key] || []).slice();
+  /* v316 — Xã/Phường, Tỉnh/Thành phố trong form người dùng chung
+     danh mục hành chính hiện hành với form địa bàn, lọc xã/phường
+     theo tỉnh/thành đang chọn, vẫn giữ mục chọn/giá trị cũ */
+  if (/_(phuong|tinh)$/.test(key)) {
+    var level = /_tinh$/.test(key) ? 'tinh' : 'phuong';
+    var prefix = key.replace(/_(phuong|tinh)$/, '');
+    var tinhEl = $('f_' + prefix + '_tinh');
+    var input0 = $('f_' + key);
+    ensureDvhc(function () {
+      var opts = dvhcPickOptions(level,
+        { tinh: tinhEl ? tinhEl.value : '' });
+      var seen = {};
+      opts.forEach(function (o) { seen[o.label.toLowerCase()] = true; });
+      options.forEach(function (o) {
+        if (o && !seen[String(o).toLowerCase()])
+          opts.push({ value: o, label: o });
+      });
+      openPicker(label, [{ value: '', label: '—' }].concat(opts),
+        input0 ? input0.value : '',
+        function (v) {
+          var parts = String(v).split('\u0001');
+          var setChoice = function (k, val) {
+            var el = $('f_' + k);
+            if (el) el.value = val;
+            var btn = $('fbtn_' + k);
+            if (btn) { btn.querySelector('.cv').textContent = val || '';
+              btn.setAttribute('aria-label',
+                (k === key ? label : 'Tỉnh/Thành phố') + ': ' +
+                (val || 'chưa chọn')); }
+          };
+          setChoice(key, parts[0]);
+          if (parts[1]) setChoice(prefix + '_tinh', parts[1]);
+          refreshFormWarn();
+        }, { limit: 200, search: true,
+          placeholder: 'Tìm ' + label.toLowerCase() + '…' });
+    });
+    return;
+  }
   if (key === 'mqhChuHo') {
     if (options.indexOf('Chủ hộ') === -1) options.unshift('Chủ hộ');
     var person = state.formId ? byId(state.formId) : null;
@@ -11704,15 +11761,82 @@ function doSaveApproval(done) {
    thiết lập; địa bàn cũ của chính cộng tác viên giữ tương đương. */
 var AREA4_LEVELS = [['cuThe','Địa chỉ cụ thể'],['khuPho','Thôn/Tổ dân phố'],
   ['phuong','Xã/Phường'],['tinh','Tỉnh/Thành phố']];
-var AREA_LEVEL_NAMES = { 1: 'Cấp 1 · Địa chỉ cụ thể',
-  2: 'Cấp 2 · Thôn/Tổ dân phố', 3: 'Cấp 3 · Xã/Phường',
-  4: 'Cấp 4 · Tỉnh/Thành phố' };
+/* v316 — nhãn địa bàn hiện đúng tên, không hiện Cấp 1–4 */
+var AREA_LEVEL_NAMES = { 1: 'Địa chỉ cụ thể',
+  2: 'Thôn/Tổ dân phố', 3: 'Xã/Phường', 4: 'Tỉnh/Thành phố' };
+function area4Clean(v) { return text(v).replace(/\s+/g, ' '); }
+/* v316 — danh mục hành chính hiện hành (dvhc.js, nạp lười như qrcode):
+   34 tỉnh/thành phố, 3.321 xã/phường/đặc khu theo QĐ 19/2025/QĐ-TTg,
+   cập nhật các thay đổi 2026. Giá trị cũ trong dữ liệu giữ nguyên,
+   khớp tỉnh/thành bỏ qua tiền tố Tỉnh/Thành phố khi lọc xã/phường. */
+var _dvhcLoading = false, _dvhcWaiters = [];
+function ensureDvhc(done) {
+  if (window.DVHC) { if (done) done(true); return; }
+  if (done) _dvhcWaiters.push(done);
+  if (_dvhcLoading) return;
+  _dvhcLoading = true;
+  var s = document.createElement('script');
+  s.src = 'dvhc.js';
+  s.onload = function () {
+    _dvhcLoading = false;
+    var w = _dvhcWaiters; _dvhcWaiters = [];
+    w.forEach(function (fn) { try { fn(!!window.DVHC); } catch (e) {} });
+  };
+  s.onerror = function () {
+    _dvhcLoading = false;
+    var w = _dvhcWaiters; _dvhcWaiters = [];
+    w.forEach(function (fn) { try { fn(false); } catch (e) {} });
+  };
+  document.head.appendChild(s);
+}
+function dvhcBare(v) {
+  return area4Clean(v).toLowerCase()
+    .replace(/^(tỉnh|thành phố|tp\.?)\s+/, '');
+}
+function dvhcProvince(name) {
+  if (!window.DVHC || !text(name)) return null;
+  var bare = dvhcBare(name);
+  for (var i = 0; i < window.DVHC.length; i++)
+    if (dvhcBare(window.DVHC[i][0]) === bare) return window.DVHC[i];
+  return null;
+}
+/* Mục chọn Xã/Phường/Tỉnh/Thành phố: danh mục hiện hành gộp giá trị
+   đang có trong dữ liệu (kèm số người) để giá trị cũ không mất. */
+function dvhcPickOptions(level, sel) {
+  var counts = {};
+  area4Options(level, sel || {}).forEach(function (o) {
+    counts[o.value.toLowerCase()] = o; });
+  var out = [], seen = {};
+  var push = function (value, label) {
+    var k = (label || value).toLowerCase();
+    if (seen[k]) return;
+    seen[k] = true;
+    var c = counts[value.split('\u0001')[0].toLowerCase()];
+    out.push({ value: value,
+      label: label || value,
+      count: c ? c.count : null });
+  };
+  if (window.DVHC) {
+    if (level === 'tinh') {
+      window.DVHC.forEach(function (p) { push(p[0]); });
+    } else if (level === 'phuong') {
+      var prov = dvhcProvince(sel && sel.tinh);
+      if (prov) prov[1].split('|').forEach(function (w) { push(w); });
+      else window.DVHC.forEach(function (p) {
+        p[1].split('|').forEach(function (w) {
+          push(w + '\u0001' + p[0], w + ' · ' + p[0]); });
+      });
+    }
+  }
+  Object.keys(counts).forEach(function (k) { push(counts[k].value); });
+  return out;
+}
 function area4Norm(list, legacy) {
   var out = [], seen = {};
   (list || []).forEach(function (a) {
     if (!a) return;
-    var t = { cuThe: text(a.cuThe), khuPho: text(a.khuPho),
-      phuong: text(a.phuong), tinh: text(a.tinh) };
+    var t = { cuThe: area4Clean(a.cuThe), khuPho: area4Clean(a.khuPho),
+      phuong: area4Clean(a.phuong), tinh: area4Clean(a.tinh) };
     if (!t.cuThe && !t.khuPho && !t.phuong && !t.tinh) return;
     var lv = parseInt(a.level, 10);
     if (!(lv >= 1 && lv <= 4))
@@ -11865,27 +11989,32 @@ function area4PickerHtml(ctx) {
   var lv = state.area4Level || 2;
   var sel = state.area4Sel || (state.area4Sel =
     { cuThe: '', khuPho: '', phuong: '', tinh: '' });
+  /* v316 — nhãn Địa bàn + đúng tên từng mức; mỗi trường gõ nhập mới
+     được hoặc bấm › chọn giá trị có sẵn/danh mục hiện hành */
   var rows = '<div class="acct-a-row"><span class="acct-a-label">' +
-    'Mức cấp</span><select class="scope-sel area-sel" id="area4Level" ' +
-    'onchange="area4LevelPick(this.value)">' +
-    [1, 2, 3, 4].map(function (n) {
+    'Địa bàn</span><select class="scope-sel area-sel" id="area4Level" ' +
+    'aria-label="Địa bàn" onchange="area4LevelPick(this.value)">' +
+    [4, 3, 2, 1].map(function (n) {
       return '<option value="' + n + '"' +
-        (lv === n ? ' selected' : '') + '>Cấp ' + n + '</option>';
+        (lv === n ? ' selected' : '') + '>' +
+        AREA_LEVEL_NAMES[n] + '</option>';
     }).join('') + '</select></div>' +
     AREA4_LEVELS.slice(lv - 1).map(function (l) {
-      var opts = area4Options(l[0], sel);
       return '<div class="acct-a-row"><span class="acct-a-label">' + l[1] +
-        '</span><select class="scope-sel area-sel" id="area4-mine-' + l[0] +
-        '" onchange="area4Pick(\'mine\',\'' + l[0] +
-        '\',this.value)"><option value="">Chọn…</option>' +
-        opts.map(function (o) {
-          return '<option value="' + esc(o.value) + '"' +
-            (sel[l[0]] === o.value ? ' selected' : '') + '>' +
-            esc(o.value) + ' · ' + o.count + ' người</option>';
-        }).join('') + '</select></div>';
-    }).join('');
+        '</span><span class="area4-field">' +
+        '<input class="acct-a-input" id="area4-mine-' + l[0] +
+        '" aria-label="' + l[1] + '" placeholder="Nhập hoặc chọn…" ' +
+        'value="' + esc(sel[l[0]] || '') + '" ' +
+        'oninput="area4Type(\'' + l[0] + '\',this.value)">' +
+        '<button type="button" class="area4-pick" ' +
+        'aria-label="Chọn ' + l[1] + ' có sẵn" ' +
+        'onclick="area4Choose(\'' + l[0] + '\')">›</button>' +
+        '</span></div>';
+    }).join('') +
+    '<div class="area4-warn" id="area4Warn" role="alert" ' +
+    'style="display:none"></div>';
   var canAdd = AREA4_LEVELS.slice(lv - 1).every(function (l) {
-    return !!sel[l[0]]; });
+    return !!area4Clean(sel[l[0]]); });
   return chips + rows +
     '<div class="tk-actions" style="padding:10px 16px 14px">' +
     '<button type="button" class="btn btn-light" ' +
@@ -11899,11 +12028,62 @@ function area4LevelPick(v) {
   state.area4Sel = { cuThe: '', khuPho: '', phuong: '', tinh: '' };
   renderAccountPage(true);
 }
-function area4Pick(ctx, level, value) {
+function area4Type(level, value) {
   state.area4Sel = state.area4Sel ||
     { cuThe: '', khuPho: '', phuong: '', tinh: '' };
   state.area4Sel[level] = value;
-  renderAccountPage(true);
+  var warn = $('area4Warn');
+  if (warn) { warn.style.display = 'none'; warn.textContent = ''; }
+  var lv = state.area4Level || 2;
+  var btn = $('area4Add-mine');
+  if (btn) btn.disabled = !AREA4_LEVELS.slice(lv - 1).every(function (l) {
+    return !!area4Clean(state.area4Sel[l[0]]); });
+}
+function area4Choose(level) {
+  state.area4Sel = state.area4Sel ||
+    { cuThe: '', khuPho: '', phuong: '', tinh: '' };
+  var label = AREA_LEVEL_NAMES[{ cuThe: 1, khuPho: 2, phuong: 3,
+    tinh: 4 }[level]];
+  var open = function () {
+    var opts = (level === 'phuong' || level === 'tinh')
+      ? dvhcPickOptions(level, state.area4Sel)
+      : area4Options(level, state.area4Sel).map(function (o) {
+          return { value: o.value, label: o.value, count: o.count }; });
+    openPicker(label, opts, area4Clean(state.area4Sel[level]),
+      function (v) {
+        var parts = String(v).split('\u0001');
+        state.area4Sel[level] = parts[0];
+        if (parts[1]) state.area4Sel.tinh = parts[1];
+        renderAccountPage(true);
+      }, { limit: 200, search: true,
+        placeholder: 'Tìm ' + label.toLowerCase() + '…' });
+  };
+  if (level === 'phuong' || level === 'tinh') ensureDvhc(open);
+  else open();
+}
+function formDvhcChoose(key) {
+  var level = /_tinh$/.test(key) ? 'tinh' : 'phuong';
+  var prefix = key.replace(/_(phuong|tinh)$/, '');
+  var tinhEl = $('f_' + prefix + '_tinh');
+  var sel = { tinh: tinhEl ? tinhEl.value : '' };
+  var label = level === 'tinh' ? 'Tỉnh/Thành phố' : 'Xã/Phường';
+  ensureDvhc(function () {
+    openPicker(label, dvhcPickOptions(level, sel),
+      area4Clean(($('f_' + key) || {}).value),
+      function (v) {
+        var parts = String(v).split('\u0001');
+        var setVal = function (id, val) {
+          var el = $(id);
+          if (!el) return;
+          el.value = val;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        setVal('f_' + key, parts[0]);
+        if (parts[1]) setVal('f_' + prefix + '_tinh', parts[1]);
+      }, { limit: 200, search: true,
+        placeholder: 'Tìm ' + label.toLowerCase() + '…' });
+  });
 }
 function areaAssignToggle(box) {
   var established = mainAreasList();
@@ -11954,9 +12134,18 @@ function area4Add(ctx) {
   var sel = state.area4Sel || {};
   var t = { cuThe: '', khuPho: '', phuong: '', tinh: '', level: lv };
   AREA4_LEVELS.slice(lv - 1).forEach(function (l) {
-    t[l[0]] = text(sel[l[0]]); });
+    t[l[0]] = area4Clean(sel[l[0]]); });
   if (!AREA4_LEVELS.slice(lv - 1).every(function (l) {
         return !!t[l[0]]; })) return;
+  if (mainAreasList().some(function (x) {
+        return territoryKey(x) === territoryKey(t); })) {
+    var warn = $('area4Warn');
+    if (warn) {
+      warn.textContent = 'Địa bàn này đã có trong danh sách.';
+      warn.style.display = '';
+    }
+    return;
+  }
   var list = area4Norm(mainAreasList().concat([t]));
   state.area4Sel = { cuThe: '', khuPho: '', phuong: '', tinh: '' };
   state.areaAddOpen = false;
