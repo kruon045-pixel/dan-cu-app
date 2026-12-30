@@ -2580,6 +2580,32 @@ body.dark .float-search.search-collapsed{background:transparent;
   body.dark .jr2-line.meta{color:#98989F}
   .jr2-actor{font-size:13.5px;font-weight:600;color:#6D6D72}
   body.dark .jr2-actor{color:#AEAEB2}
+  /* v294 — màu phân loại Nhật ký mẫu C: icon ô tint + nhãn màu,
+     cùng loại một màu ở thẻ/bảng chi tiết/lọc; xanh/hồng chỉ giới tính */
+  .jr-g-feat{--jr-c:#0F7A5C;--jr-t:#DFF5EC}
+  .jr-g-edit{--jr-c:#9C5500;--jr-t:#FFF0D6}
+  .jr-g-set{--jr-c:#6847BD;--jr-t:#ECE6FF}
+  .jr-g-undo{--jr-c:#B03C2A;--jr-t:#FFE7E1}
+  .jr-g-all{--jr-c:#51525A;--jr-t:#ECECF0}
+  body.dark .jr-g-feat{--jr-c:#5EEAD4;--jr-t:#123B31}
+  body.dark .jr-g-edit{--jr-c:#FDBA74;--jr-t:#3D2A12}
+  body.dark .jr-g-set{--jr-c:#C4B5FD;--jr-t:#2E2452}
+  body.dark .jr-g-undo{--jr-c:#FCA5A5;--jr-t:#45201B}
+  body.dark .jr-g-all{--jr-c:#D1D1D6;--jr-t:#2C2C2E}
+  .jr-gicon{display:grid;place-items:center;width:34px;height:34px;flex:none;
+    border-radius:11px;background:var(--jr-t);color:var(--jr-c)}
+  .jr-gicon svg{width:20px;height:20px;display:block}
+  body .jr2-card .jr2-cat,body.dark .jr2-card .jr2-cat,body .jr-sheet .jr-sheet-cat{color:var(--jr-c)}
+  .jr-sheet-top .jr-gicon{width:40px;height:40px;border-radius:13px;margin-top:2px}
+  .jr-sheet-top .jr-gicon svg{width:23px;height:23px}
+  .jr-filter-row .jr-gicon{width:28px;height:28px;border-radius:9px}
+  .jr-filter-row .jr-gicon svg{width:17px;height:17px}
+  .jr-filter-row .row-title{color:var(--jr-c);font-weight:650}
+  .jr-filter-sub .jr-gicon{width:22px;height:22px;border-radius:7px}
+  .jr-filter-sub .jr-gicon svg{width:13px;height:13px}
+  .jr-filter-sub .row-title{color:inherit;font-weight:500}
+  .jr2-status.tk-undo{background:#FFE7E1;color:#B03C2A}
+  body.dark .jr2-status.tk-undo{background:#45201B;color:#FCA5A5}
   .jr2-stt{height:calc(12.5px*1.35 + 2px + 16.5px*1.32)}
   @media (max-width:380px){.jr2-cat{font-size:12px}
     .jr2-stt{height:calc(12px*1.35 + 2px + 16.5px*1.32)}}
@@ -3052,7 +3078,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '293-tinh-nang-tach-the-rieng';
+var VERSION = '294-mau-nhat-ky-icon-o-tint';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6018,19 +6044,24 @@ function panelHtml() {
     }
     var jrCount = function (f) {
       return state.records.filter(function (e) {
-        return jrGroupMatch(e, f);
+        return e.group !== 'Hoàn tác' && jrGroupMatch(e, f);
       }).length;
     };
+    var jrRow = function (label, value, cat, sub) {
+      return '<button class="ios-row jr-filter-row ' + jrGroupCls(cat) +
+        (sub ? ' jr-filter-sub' : '') +
+        '" onclick="setJournalFilter(\'' + value + '\')">' +
+        jrGroupIconHtml(cat) +
+        '<span class="row-title">' + esc(label) + '</span>' +
+        '<span class="row-status">' + jrCount(value) + ' mục</span>' +
+        (state.journalFilter === value
+          ? '<span class="panel-check">✓</span>' : '') + '</button>';
+    };
     var groupRows = JOURNAL_GROUPS.map(function (g) {
-      var rows = panelRow(g[1], jrCount(g[0]) + ' mục',
-        state.journalFilter === g[0],
-        "setJournalFilter('" + g[0] + "')");
+      var rows = jrRow(g[1], g[0], g[0], false);
       (JOURNAL_SUBS[g[0]] || []).forEach(function (sub) {
-        var v = g[0] + '|' + sub;
         rows += '<div style="padding-left:18px">' +
-          panelRow('• ' + sub, jrCount(v) + ' mục',
-            state.journalFilter === v,
-            "setJournalFilter('" + v + "')") + '</div>';
+          jrRow(sub, g[0] + '|' + sub, g[0], true) + '</div>';
       });
       return rows;
     }).join('');
@@ -12540,10 +12571,10 @@ if (window.visualViewport) {
 }
 
 /* ---------- Nhật ký: ghi mọi thay đổi, vuốt trái Hoàn tác ---------- */
-var JOURNAL_GROUPS = [['','Tất cả'],['Thay đổi thông tin','Thay đổi thông tin'],
+var JOURNAL_GROUPS = [['','Tất cả'],['Thông tin','Thông tin'],
   ['Tính năng','Tính năng'],['Cài đặt','Cài đặt'],['Hoàn tác','Hoàn tác']];
 var JOURNAL_SUBS = {
-  'Thay đổi thông tin': ['Thêm', 'Chỉnh sửa', 'Xoá'],
+  'Thông tin': ['Thêm', 'Chỉnh sửa', 'Xoá'],
   'Tính năng': ['VNeID', 'SOS', 'Làm sạch dữ liệu', 'Nhập dữ liệu'],
   'Cài đặt': ['Cài đặt chung', 'Tài khoản & phân quyền', 'Thông báo',
     'Dữ liệu', 'Khác']
@@ -12570,10 +12601,10 @@ function jrGroupMatch(entry, filter) {
   if (!filter) return true;
   var e = entry || {};
   var parts = String(filter).split('|');
-  if (parts[0] === 'Hoàn tác') return e.group === 'Hoàn tác';
   var specific = jrSpecific(e.action || e.group, e.group);
   var cat = jrSettingsInfo(specific, e.group, e.target)
     ? 'Cài đặt' : jrCategory(specific, e.group, e.feature);
+  if (parts[0] === 'Hoàn tác') return e.status === 'Đã hoàn tác';
   if (cat !== parts[0]) return false;
   return !parts[1] || jrSubOf(e) === parts[1];
 }
@@ -12765,6 +12796,7 @@ function jrTimeValue(v) {
 function journalTimeline() {
   var q = noAccent(state.journalQuery);
   var items = state.records.filter(function (d) {
+    if (d.group === 'Hoàn tác') return false;
     if (state.journalFilter && !jrGroupMatch(d, state.journalFilter))
       return false;
     if (!q) return true;
@@ -12794,6 +12826,7 @@ function skeletonCardsHtml(n, badgeCount) {
       (badge ? ' jr-skl-badge' : '') + '" aria-hidden="true">' +
       '<span class="jr2-head"><span class="jr2-stt">' +
       '<span class="skl-line" style="width:22px;height:16px"></span></span>' +
+      '<span class="skl-line" style="width:34px;height:34px;flex:none;border-radius:11px"></span>' +
       '<span class="jr2-head-main">' + bar('46%', 15, 0, 'skl-cat') +
       bar('62%', 13, 7, 'skl-specific') + '</span>' +
       '<span class="jr2-right">' +
@@ -12983,16 +13016,17 @@ function jrCategory(specific, group, feature) {
       f === 'import') return 'Tính năng';
   if (group === 'VNeID' || group === 'SOS' || group === 'Làm sạch dữ liệu' ||
       group === 'Nhập dữ liệu' || group === 'Hoàn tác') return 'Tính năng';
-  if (/^(SOS|VNeID|Chuẩn hoá|Xác minh|Nhập dữ liệu|Hoàn tác)/.test(specific))
+  if (/^(SOS|VNeID|Chuẩn hoá|Xác minh|Nhập dữ liệu)/.test(specific))
     return 'Tính năng';
-  return 'Thay đổi thông tin';
+  return 'Thông tin';
 }
 function jrStatus(d) {
   if (d.status === 'Chờ duyệt' || d.status === 'Đã ghi chờ xác nhận')
     return ['Chờ phê duyệt', 'tk-wait'];
   if (d.status === 'Đã phê duyệt') return ['Đã duyệt', 'tk-ok'];
-  if (['Từ chối', 'Đã huỷ', 'Đã hoàn tác'].indexOf(d.status) !== -1 ||
-      d.group === 'Hoàn tác') return ['Không đồng ý', 'tk-bad'];
+  if (d.status === 'Đã hoàn tác') return ['Đã hoàn tác', 'tk-undo'];
+  if (['Từ chối', 'Đã huỷ'].indexOf(d.status) !== -1)
+    return ['Không đồng ý', 'tk-bad'];
   if (d.unread) return ['Chưa đọc', 'tk-wait'];
   return ['', ''];
 }
@@ -13083,11 +13117,32 @@ function jrWhenHtml(m) {
   return '<span class="jr2-when">' + esc(t) +
     (m.actor ? ' · <b>' + esc(m.actor) + '</b>' : '') + '</span>';
 }
+function jrGroupCls(cat) {
+  return cat === 'Tính năng' ? 'jr-g-feat'
+    : cat === 'Thông tin' ? 'jr-g-edit'
+    : cat === 'Cài đặt' ? 'jr-g-set'
+    : cat === 'Hoàn tác' ? 'jr-g-undo' : 'jr-g-all';
+}
+function jrGroupIconHtml(cat) {
+  var paths = {
+    'Tính năng': '<path d="M13 2 4 14h6l-1 8 9-12h-6z" stroke-linejoin="round"/>',
+    'Thông tin': '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" stroke-linejoin="round"/>',
+    'Cài đặt': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+    'Hoàn tác': '<path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/>'
+  };
+  var inner = paths[cat] ||
+    '<path d="M4 6h16M4 12h16M4 18h16"/>';
+  return '<span class="jr-gicon" aria-hidden="true">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round">' + inner + '</svg></span>';
+}
 function jrCardHtml(d, idx) {
   var m = jrNormalize(d);
-  var card = '<button type="button" class="card jr2-card" ' +
+  var card = '<button type="button" class="card jr2-card ' +
+    jrGroupCls(m.cat) + '" ' +
     'onclick="openJrDetail(' + jsArg(d.id) + ')">' +
     '<span class="jr2-head"><span class="jr2-stt">' + idx + '</span>' +
+    jrGroupIconHtml(m.cat) +
     '<span class="jr2-head-main"><span class="jr2-cat">' + esc(m.cat) +
     '</span><span class="jr2-specific" style="display:block">' +
     esc(m.specific) + '</span></span>' +
@@ -13272,9 +13327,11 @@ function openJrDetail(id) {
   var old = $('jrOverlay'); if (old) old.parentNode.removeChild(old);
   var ov = document.createElement('div');
   ov.id = 'jrOverlay'; ov.className = 'jr-overlay';
-  ov.innerHTML = '<div class="jr-sheet" role="dialog" aria-modal="true" ' +
+  ov.innerHTML = '<div class="jr-sheet ' + jrGroupCls(m.cat) +
+    '" role="dialog" aria-modal="true" ' +
     'aria-label="' + esc(m.cat + (m.specific ? ' — ' + m.specific : '')) + '">' +
-    '<div class="jr-sheet-top"><div style="flex:1;min-width:0">' +
+    '<div class="jr-sheet-top">' + jrGroupIconHtml(m.cat) +
+    '<div style="flex:1;min-width:0">' +
     '<div class="jr-sheet-cat">' + esc(m.cat) + '</div>' +
     '<div class="jr-sheet-specific">' + esc(m.specific) + '</div></div>' +
     '<button class="jr-close" onclick="closeJrDetail()">Đóng</button></div>' +
