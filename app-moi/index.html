@@ -2967,8 +2967,29 @@ body.dark .float-search.search-collapsed{background:transparent;
   .vm-head{min-height:46px}
   .vm-col-head{font-size:12.5px;line-height:1.2;padding:6px 1px;
     align-self:center;scroll-snap-align:none}
+  /* v300 — số đã tích dưới tên từng giấy tờ VNeID: tên giữ 2 dòng
+     (BHYT 1 dòng căn đáy) để hàng số thẳng một trục, số tabular
+     không nhảy cột khi cập nhật, xanh đã tích như ô ✓ */
+  .vm-head{min-height:66px}
+  .vm-col-head{display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:2px;padding:7px 1px 6px}
+  .vm-col-name{display:flex;flex-direction:column;align-items:center;
+    justify-content:flex-end;min-height:30px;text-align:center}
+  .vm-col-count{font-size:11.5px;font-weight:700;line-height:1.15;
+    color:#1B7A33;font-variant-numeric:tabular-nums;white-space:nowrap}
+  body.dark .vm-col-count{color:#30D158}
+  @media (min-width:700px){.vm-col-count{font-size:12.5px}}
+  /* v300 — cột STT trần xám như Nhân khẩu, căn giữa cột riêng,
+     5 cột giấy tờ giữ nguyên 44px; tên lùi đệm trái bù chỗ STT */
+  .vm-row{grid-template-columns:30px minmax(0,1fr) repeat(5,44px)}
+  .vm-stt{display:flex;align-items:center;justify-content:center;
+    color:#8E8E93;font-size:12.5px;font-weight:600;
+    font-variant-numeric:tabular-nums;text-align:center}
+  body.dark .vm-stt{color:#98989F}
+  .vm-stt-head{font-size:11px;letter-spacing:.02em;color:#6D6D72}
+  body.dark .vm-stt-head{color:#98989F}
   .vm-name-cell{position:static;background:transparent;box-shadow:none;
-    padding:6px 6px 6px 14px;align-self:stretch;align-items:center}
+    padding:6px 2px;align-self:stretch;align-items:center}
   body.dark .vm-name-cell{background:transparent;box-shadow:none}
   .vm-person{gap:0;align-items:center;min-height:36px}
   .vm-person-name{font-size:15px;line-height:1.22}
@@ -2990,12 +3011,21 @@ body.dark .float-search.search-collapsed{background:transparent;
   [data-list-view-mode="compact"] .vm-name-cell{padding-top:4px;
     padding-bottom:4px}
   [data-list-view-mode="compact"] .vm-doc{width:44px;height:44px}
-  .vm-row>.vm-person-extra{grid-column:1/-1;padding:0 14px 9px;
+  .vm-row>.vm-person-extra{grid-column:1/-1;padding:0 14px 9px 32px;
     margin-top:-3px}
   .vm-extra-line{display:block}
+  /* v300 màn hẹp: tiêu đề NHÂN KHẨU một dòng, căn cước xuống dòng
+     theo cụm số thay vì bị cột ô tích cắt mất đuôi */
+  @media (max-width:380px){
+    .vm-head .vm-name-cell{font-size:11.5px;letter-spacing:0;
+      white-space:nowrap}
+    .vm-person-name{font-size:14.5px}
+    .vm-person-meta{font-size:11.5px;white-space:normal}
+    .vm-meta-line{white-space:normal;overflow-wrap:anywhere}}
   @media (min-width:700px){
-    .vm-row{grid-template-columns:minmax(0,1fr) repeat(5,56px);
+    .vm-row{grid-template-columns:44px minmax(0,1fr) repeat(5,56px);
       min-height:52px}
+    .vm-row>.vm-person-extra{padding-left:48px}
     .vm-doc::before{inset:7px;border-radius:9px}
     .vm-person-name{font-size:15.5px}}
   /* bảng tích VNeID (C): bảng dưới, hàng giấy tờ đủ tên */
@@ -3171,7 +3201,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '299-icon-menu-B-dan-cu';
+var VERSION = '300-vneid-so-luong-giay-to';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -8129,6 +8159,29 @@ var VNEID_ICONS = {
 var VNEID_SHORT = { giayKhaiSinh:['Khai','sinh'], giayPhepLaiXe:['Lái','xe'],
   dangKyXe:['Đăng','kí xe'], theBHYT:['BHYT'],
   anSinhXaHoi:['An','sinh'] };
+/* v300 — đếm đã tích từng giấy tờ trên danh sách đang tìm/lọc */
+function vmDocCounts(list) {
+  var c = {};
+  VNEID.forEach(function (v) { c[v[0]] = 0; });
+  (list || []).forEach(function (p) {
+    if (!p.vneid) return;
+    VNEID.forEach(function (v) { if (p.vneid[v[0]]) c[v[0]]++; });
+  });
+  return c;
+}
+/* v300 — tích/bỏ tích xong cập nhật số ngay tại chỗ, không vẽ lại
+   danh sách (giữ nguyên cuộn/trang đang xem) */
+function vmBumpCount(key, delta) {
+  var el = document.querySelector('[data-vm-count="' + key + '"]');
+  if (!el) return;
+  var n = parseInt(el.getAttribute('data-n') || '0', 10) + delta;
+  if (n < 0) n = 0;
+  el.setAttribute('data-n', String(n));
+  el.textContent = fmtNum(n);
+  var head = el.closest ? el.closest('.vm-col-head') : null;
+  if (head) head.setAttribute('aria-label',
+    el.getAttribute('data-label') + ': đã tích ' + fmtNum(n));
+}
 function renderVneidList() {
   var list = filteredResidents(state.vneidQuery);
   setListCount('vneidCount', list.length, 'nhân khẩu');
@@ -8138,17 +8191,28 @@ function renderVneidList() {
   if (state.vneidPage > pages) state.vneidPage = pages;
   var start = (state.vneidPage - 1) * state.perPage;
   /* v261 — ma trận A: hàng người × cột 5 giấy tờ, cột tên dính trái,
-     bỏ chữ giới tính (tên màu theo giới tính) */
-  var head = '<div class="vm-row vm-head"><div class="vm-name-cell">Nhân khẩu</div>' +
+     bỏ chữ giới tính (tên màu theo giới tính).
+     v300 — dưới tên mỗi giấy tờ là số đã tích trong danh sách đang
+     tìm/lọc (toàn bộ kết quả, không chỉ trang đang xem) */
+  var docCounts = vmDocCounts(list);
+  var head = '<div class="vm-row vm-head"><div class="vm-stt vm-stt-head">STT</div>' +
+    '<div class="vm-name-cell">Nhân khẩu</div>' +
     VNEID.map(function (v) {
-      return '<div class="vm-col-head">' +
-        VNEID_SHORT[v[0]].map(esc).join('<br>') + '</div>';
+      return '<div class="vm-col-head" aria-label="' + esc(v[1]) +
+        ': đã tích ' + fmtNum(docCounts[v[0]]) + '">' +
+        '<span class="vm-col-name">' +
+        VNEID_SHORT[v[0]].map(function (w) {
+          return '<span>' + esc(w) + '</span>'; }).join('') + '</span>' +
+        '<span class="vm-col-count" data-vm-count="' + v[0] +
+        '" data-n="' + docCounts[v[0]] + '" data-label="' + esc(v[1]) +
+        '">' + fmtNum(docCounts[v[0]]) + '</span></div>';
     }).join('') + '</div>';
   var rows = list.slice(start, start + state.perPage).map(function (p, i) {
     var meta = text(p.cccd)
       ? '<span class="vm-meta-line">' + esc(cccdText(p.cccd)) + '</span>' : '';
     var cls = p.gioiTinh === 'Nam' ? ' name-nam' : (p.gioiTinh === 'Nữ' ? ' name-nu' : '');
-    return '<div class="vm-row"><div class="vm-name-cell">' +
+    return '<div class="vm-row"><div class="vm-stt">' + (start + i + 1) +
+      '</div><div class="vm-name-cell">' +
       '<button type="button" class="vm-person" aria-label="Giấy tờ VNeID của ' +
       esc(dash(p.hoTen)) + '" onclick="openVneidSheet(' + jsArg(p.id) + ')">' +
       '<span class="vm-person-main"><span class="vm-person-name' + cls + '">' +
@@ -8235,6 +8299,7 @@ function toggleVneid(btn, id, key) {
       return;
     }
     p.vneid = p.vneid || {}; p.vneid[key] = value;
+    vmBumpCount(key, value ? 1 : -1);
     var doc = VNEID.filter(function (v) { return v[0] === key; })[0];
     btns.forEach(function (b) {
       b.classList.toggle('on', value);
