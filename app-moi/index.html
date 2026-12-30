@@ -2524,6 +2524,11 @@ body.dark .float-search.search-collapsed{background:transparent;
   @media (min-width:700px){.vneid-matrix{min-width:0}
     .vm-row{grid-template-columns:minmax(240px,1fr) repeat(5,84px)}}
   @media (prefers-reduced-motion:reduce){.vm-doc{transition:none}}
+  /* v301 — Đăng xuất đỏ thật (thắng màu inherit của hàng nút),
+     dấu > Mật khẩu/Địa bàn cùng trục mép phải */
+  .acct-one button.acct-a-row.acct-a-danger{color:#D70015}
+  body.dark .acct-one button.acct-a-row.acct-a-danger{color:#FF6961}
+  .acct-one .acct-a-chev{flex:none;margin-left:auto}
   /* v262 — không khuyết chữ toàn app: bỏ cắt .../kẹp dòng ở thẻ,
      danh sách, chi tiết, form, bảng; chữ dài xuống dòng hiện đủ */
 .name,.sos-name,.sos-row .meta,.sos-row .sos-name-line .name,.hh-compact-name,.hh-compact-line,.hh-member-name,.hh-member-meta,.hh-move-title,.picker-row .row-title,.picker-hh-name,.choice-btn .cv,.field .choice-btn .cv,.filter-row .row-status,.my-account-name,.import-map-src small,.photo-viewer-name,.map-head b,.map-coord,.location-coord,.pager-info,.row-title,.row-sub,.meta,.line,.detail-value,.pi-value,.addr-value,.jr2-cat,.jr2-actor,.warn-level-row .grow,.perm-name,.acct-one .acct-a-label{
@@ -3201,7 +3206,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '300-vneid-so-luong-giay-to';
+var VERSION = '301-tai-khoan-mat-khau-dang-xuat-do';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -11077,28 +11082,12 @@ function renderAccountPage(mineOnly) {
       var myAreaText = a.role === 'admin'
         ? (myAreas.length ? myAreas.map(area4Label).join(' · ') : 'Toàn bộ')
         : (myAreas.length ? myAreas.map(area4Label).join(' · ') : 'Chưa gán');
-      html += '<div class="note-row" id="acctSaveStatus" ' +
-        'style="padding:0 4px 8px;color:var(--muted)"></div>' +
-        '<div class="card group-card acct-one">' +
-        '<div class="acct-a-row"><span class="acct-a-label">Tên tài khoản</span>' +
-        '<span class="acct-a-val">' + esc(acctDisplayName(a)) + '</span></div>' +
-        '<div class="acct-a-row"><span class="acct-a-label">Tên đăng nhập</span>' +
-        '<span class="acct-a-val">' + esc(a.username) + '</span></div>' +
-        (a.role === 'admin'
-          ? '<button type="button" class="acct-a-row" aria-expanded="' +
-            !!state.myAreaOpen + '" onclick="state.myAreaOpen=' +
-            '!state.myAreaOpen;renderAccountPage(true)">' +
-            '<span class="acct-a-label">Địa bàn</span>' +
-            '<span class="acct-a-val">' + esc(myAreaText) + '</span>' +
-            '<span class="chev">›</span></button>' +
-            (state.myAreaOpen ? area4PickerHtml('mine') : '')
-          : '<div class="acct-a-row"><span class="acct-a-label">Địa bàn</span>' +
-            '<span class="acct-a-val">' + esc(myAreaText) + '</span></div>') +
+      var passBlock =
         '<button type="button" class="acct-a-row" id="passChip" ' +
         'aria-expanded="' + !!state.passFormOpen + '" ' +
         'onclick="state.passFormOpen=!state.passFormOpen;renderAccountPage(true)">' +
-        '<span class="acct-a-label">Đổi mật khẩu</span>' +
-        '<span class="chev">›</span></button>' +
+        '<span class="acct-a-label">Mật khẩu</span>' +
+        '<span class="chev acct-a-chev">›</span></button>' +
         (state.passFormOpen
           ? '<div class="acct-a-row"><span class="acct-a-label">Mật khẩu cũ</span>' +
             '<input class="acct-a-input" id="curPass" type="password" ' +
@@ -11114,7 +11103,25 @@ function renderAccountPage(mineOnly) {
             '<button class="btn btn-light" onclick="closePassForm()">Huỷ</button>' +
             '<button class="btn" id="acctChangePass" ' +
             'onclick="doChangePassword()">Đổi mật khẩu</button></div>'
-          : '') +
+          : '');
+      var areaBlock = a.role === 'admin'
+        ? '<button type="button" class="acct-a-row" aria-expanded="' +
+          !!state.myAreaOpen + '" onclick="state.myAreaOpen=' +
+          '!state.myAreaOpen;renderAccountPage(true)">' +
+          '<span class="acct-a-label">Địa bàn</span>' +
+          '<span class="acct-a-val">' + esc(myAreaText) + '</span>' +
+          '<span class="chev acct-a-chev">›</span></button>' +
+          (state.myAreaOpen ? area4PickerHtml('mine') : '')
+        : '<div class="acct-a-row"><span class="acct-a-label">Địa bàn</span>' +
+          '<span class="acct-a-val">' + esc(myAreaText) + '</span></div>';
+      html += '<div class="note-row" id="acctSaveStatus" ' +
+        'style="padding:0 4px 8px;color:var(--muted)"></div>' +
+        '<div class="card group-card acct-one">' +
+        '<div class="acct-a-row"><span class="acct-a-label">Tên tài khoản</span>' +
+        '<span class="acct-a-val">' + esc(acctDisplayName(a)) + '</span></div>' +
+        '<div class="acct-a-row"><span class="acct-a-label">Tên đăng nhập</span>' +
+        '<span class="acct-a-val">' + esc(a.username) + '</span></div>' +
+        passBlock + areaBlock +
         '<button type="button" class="acct-a-row acct-a-danger" ' +
         'id="acctLogout" onclick="doLogout(this)">' +
         '<span class="acct-a-label">Đăng xuất</span></button></div>';
