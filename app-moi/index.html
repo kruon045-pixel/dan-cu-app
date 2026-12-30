@@ -127,10 +127,8 @@
   .chip button { border: 0; background: none; font-size: 16px; padding: 4px; color: #666666; }
   .actions { display: flex; gap: 10px; margin-top: 18px; }
   .actions .btn { flex: 1; padding: 14px; font-size: 16px; }
-  .toast { position: fixed; left: 16px; right: 16px; bottom: 84px; z-index: 40;
     background: #111111; color: #ffffff; border-radius: 12px; padding: 13px 16px;
     font-size: 15px; text-align: center; }
-  body.dark .toast { background: #f5f5f5; color: #111111; }
   /* J — trắng sạch, kính lỏng, chữ rõ */
   html{background:#ffffff}body{background:#ffffff;color:#0B0D10;min-height:100dvh}main{min-height:calc(100dvh - 76px)}
   body.dark{background:#000000;color:#ffffff}html:has(body.dark){background:#000000}body.dark .edge-top{background:#000000}
@@ -192,7 +190,6 @@
   .chip{background:rgba(255,255,255,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(11,13,16,.16);border-radius:16px;color:#0B0D10;font-weight:600}
   body.dark .chip{background:rgba(24,29,39,.52);border-color:rgba(255,255,255,.16);color:#fff}
   .empty{color:#2C2C2E;font-weight:600}body.dark .empty{color:#D1D1D6}
-  .toast{bottom:calc(110px + env(safe-area-inset-bottom));border-radius:999px;background:rgba(11,13,16,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-weight:700}
   .pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 14px;padding:10px 12px;border-radius:999px;background:rgba(255,255,255,.84);backdrop-filter:blur(20px) saturate(1.7);-webkit-backdrop-filter:blur(20px) saturate(1.7);border:1px solid rgba(11,13,16,.18);box-shadow:0 10px 28px rgba(15,23,42,.10),inset 0 1px 0 #fff}
   body.dark .pager{background:rgba(14,18,26,.86);border-color:rgba(255,255,255,.30)}
   .pager-info{font-size:13.5px;font-weight:800;color:#2C2C2E;margin-right:auto}
@@ -387,7 +384,6 @@
   nav{bottom:var(--nav-bottom)}
   main{padding-bottom:calc(96px + var(--nav-bottom))}
   .sos-wrap{bottom:calc(78px + var(--nav-bottom))}
-  .toast{bottom:calc(94px + var(--nav-bottom))}
   /* v130 — ảnh hồ sơ 3x4 */
   .detail-photo{width:96px;height:128px;flex:none;object-fit:cover;border-radius:10px;
     border:1px solid rgba(60,60,67,.28);background:#fff}
@@ -1206,8 +1202,6 @@ body.dark .addr-label{color:#AEAEB2}
   body.dark .filter-row .row-status.set{color:#F2F2F7}
   .pg.on{background:#111111;border-color:#111111;color:#FFFFFF}
   body.dark .pg.on{background:#F2F2F7;border-color:#F2F2F7;color:#111111}
-  .toast,body.dark .toast{background:#111111;color:#FFFFFF;font-weight:700}
-  body.dark .toast{background:#F2F2F7;color:#111111}
   .dob-cal{background:rgba(120,120,128,.16);color:#3A3A3C}
   body.dark .dob-cal{background:rgba(120,120,128,.32);color:#E5E5EA}
   .sos-row.on{background:rgba(120,120,128,.14)}body.dark .sos-row.on{background:rgba(120,120,128,.26)}
@@ -1295,7 +1289,7 @@ body.dark .addr-label{color:#AEAEB2}
      app, mép cắt sạch, bóng gọn không tràn thành vệt xám. */
   .edge-top{height:calc(max(env(safe-area-inset-top,0px),11px) + 8px);
     background:#F5F5F7;pointer-events:none}
-  body.dark .edge-top{background:#000000}.float-search,nav,.seg,.panel-card,.pager,.card,header,.chip,.search,label.field input,label.field select,.btn,.toast,.photo-viewer-close{backdrop-filter:none;-webkit-backdrop-filter:none}
+  body.dark .edge-top{background:#000000}.float-search,nav,.seg,.panel-card,.pager,.card,header,.chip,.search,label.field input,label.field select,.btn,.photo-viewer-close{backdrop-filter:none;-webkit-backdrop-filter:none}
   .float-search{background:#FFFFFF;
     box-shadow:0 4px 14px rgba(15,23,42,.10),inset 0 1px 0 #FFFFFF}
   body.dark .float-search{background:#1C1C1E;
@@ -1438,7 +1432,6 @@ body.dark .addr-label{color:#AEAEB2}
     border-color:rgba(255,255,255,.26);box-shadow:0 4px 16px rgba(0,0,0,.5)}
   body.has-pager-dock main{padding-bottom:calc(128px + var(--nav-bottom))}
   body.has-pager-dock .sos-wrap{bottom:calc(128px + var(--nav-bottom))}
-  body.has-pager-dock .toast{bottom:calc(142px + var(--nav-bottom))}
   /* v215b — mẫu B: bỏ vòng số thứ tự, số trần xám trung tính căn phải
      trong cột cố định đủ 5 chữ số, cột chữ thẳng hàng mọi thẻ */
   .stt{width:40px;height:auto;flex:none;background:transparent;border-radius:0;
@@ -2829,7 +2822,7 @@ body.dark .float-search.search-collapsed{background:transparent;
   .jr2-card{content-visibility:auto;contain-intrinsic-size:auto 121px}
   [data-list-view-mode="compact"] .jr2-card{contain-intrinsic-size:auto 100px}
 
-  /* v283 — truy cập: chữ chỉ cho trình đọc màn hình (toast live region) */
+  /* v283 — truy cập: chữ chỉ cho trình đọc màn hình (live region) */
   .sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;
     padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   /* v283 — focus bàn phím rõ (body.kb do phím Tab bật, chạm tắt nên
@@ -2997,6 +2990,24 @@ body.dark .float-search.search-collapsed{background:transparent;
   .vm-sheet-status.err{color:#D70015}
   body.dark .vm-sheet-status.err{color:#FF6961}
   @media (prefers-reduced-motion:reduce){.vm-sheet{transition:none}}
+
+  /* v289 — lỗi tại chỗ thay thông báo nổi: thẻ đỏ nhạt trong dòng chảy,
+     không nổi, không che thẻ/menu */
+  .inline-error{display:flex;align-items:flex-start;gap:10px;margin:12px 16px 0;
+    padding:12px 14px;border-radius:14px;background:rgba(255,59,48,.10);
+    color:#B42318;font-size:15px;line-height:1.4}
+  body.dark .inline-error{background:rgba(255,69,58,.16);color:#FF9F97}
+  .confirm-box .inline-error,.picker-box .inline-error,.sheet-box .inline-error{margin:0 0 12px}
+  .inline-error-text{flex:1;min-width:0}
+  .inline-error-close{flex:none;border:0;background:transparent;color:inherit;
+    font-size:20px;line-height:1;padding:2px 4px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  /* v289 — chuyển Nhân khẩu/Hộ khẩu một chuyển động: chữ hai tab cùng
+     độ đậm mọi trạng thái (đậm/nhạt đổi qua lại làm chữ nhảy bề rộng,
+     chồng hai lớp), chỉ màu chữ chuyển nhẹ cùng nhịp viên trắng */
+  .manage-seg>button[data-manage]{font-weight:600;transition:color 280ms ease}
+  .manage-seg>button.on[data-manage],.manage-seg>button.on:nth-child(n)[data-manage]{font-weight:600}
+  @media (prefers-reduced-motion:reduce){.manage-seg>button{transition:none}}
 </style>
 </head>
 <body>
@@ -3005,13 +3016,13 @@ body.dark .float-search.search-collapsed{background:transparent;
 <main id="main" aria-busy="true"><div aria-hidden="true"><div class="card ov-card ov-skl"><div class="ov-title"><span class="skl" style="display:block;width:34%;height:17px;border-radius:7px"></span></div><div class="ov-pop-donut-wrap"><div class="ov-donut ov-pop-donut" style="background:rgba(120,120,128,.20)"></div></div></div><div class="card ov-card ov-skl"><div class="ov-title"><span class="skl" style="display:block;width:62%;height:17px;border-radius:7px"></span></div><div class="ov-bars"><div class="ov-col"><div class="ov-col-bars"><div class="ov-bar" style="height:132px"><div class="ov-seg top skl" style="height:100%"></div></div></div></div></div></div></div></main>
 <nav id="nav" aria-hidden="true"><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item on"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span><span class="skl-nav-item"><span class="skl skl-nav-icon"></span><span class="skl skl-nav-label"></span></span></nav>
 <div id="pagerDock" class="pager-dock" hidden></div>
-<div id="toast"></div>
-<div id="toastPolite" class="sr-only" role="status" aria-live="polite"></div>
-<div id="toastAssert" class="sr-only" role="alert" aria-live="assertive"></div>
+<div id="inlineErrorSlot"></div>
+<div id="msgPolite" class="sr-only" role="status" aria-live="polite"></div>
+<div id="msgAssert" class="sr-only" role="alert" aria-live="assertive"></div>
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '288-vneid-ma-tran-nen-bang-tich';
+var VERSION = '289-bo-thong-bao-noi-chuyen-tab-mu';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3261,30 +3272,43 @@ function personMeta(p, hideAge) {
     dobDisplay(p.ngaySinh, p.thangSinh, p.namSinh) || text(p.namSinh),
     hideAge ? '' : ageOf(p), text(p.gioiTinh)].filter(Boolean).join(' · ');
 }
-var toastTimer = null;
-/* v283 — toast đọc được bằng trình đọc màn hình: thường aria-live
-   polite, lỗi assertive. Lỗi nhận diện theo tiền tố câu lỗi quen thuộc
-   hoặc truyền toast(msg, true) ở đường lỗi chung. Vùng live có sẵn
-   trong HTML từ đầu, chữ gán sau nên được đọc. */
-function toastIsError(msg) {
-  return /^(Không|Chưa lấy|Chưa có khóa|Chưa được|Ảnh không|Thiết bị chưa|Cần đăng nhập|Tài khoản chưa|Hộ chỉ|Chọn tối đa|Ngày bắt đầu phải|Lỗi|Đang có phiếu)/.test(String(msg || ''));
+/* v289 — bỏ hẳn thông báo nổi toàn app (người dùng sẽ thêm lại sau):
+   thành công/thông tin thường không hiện gì (chỉ đọc cho trình đọc
+   màn hình), lỗi hiện tại chỗ trong dòng chảy — trong bảng đang mở
+   nếu có, không thì ngay dưới thanh trên — kèm nút đóng. */
+function msgIsError(msg) {
+  return /^(Không|Chưa lấy|Chưa có khóa|Chưa được|Ảnh không|Thiết bị chưa|Cần đăng nhập|Tài khoản chưa|Hộ chỉ|Chọn tối đa|Ngày bắt đầu phải|Lỗi|Đang có phiếu|Phiếu .* ngoài phạm vi|Xoá chủ hộ)/.test(String(msg || ''));
 }
-function toast(msg, isError) {
-  $('toast').innerHTML = '<div class="toast" aria-hidden="true">' +
-    esc(msg) + '</div>';
-  var live = $(isError || toastIsError(msg) ? 'toastAssert' : 'toastPolite');
-  var other = $(live.id === 'toastAssert' ? 'toastPolite' : 'toastAssert');
+function clearInlineError() {
+  var el = $('inlineError');
+  if (el) el.remove();
+}
+function inlineError(msg, isError) {
+  var textMsg = String(msg || '');
+  var err = !!(isError || msgIsError(textMsg));
+  var live = $(err ? 'msgAssert' : 'msgPolite');
+  var other = $(err ? 'msgPolite' : 'msgAssert');
   if (other) other.textContent = '';
   if (live) {
     live.textContent = '';
-    setTimeout(function () { live.textContent = String(msg || ''); }, 30);
+    setTimeout(function () { live.textContent = textMsg; }, 30);
   }
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () {
-    $('toast').innerHTML = '';
-    if ($('toastPolite')) $('toastPolite').textContent = '';
-    if ($('toastAssert')) $('toastAssert').textContent = '';
-  }, 3200);
+  if (!err || !textMsg) return;
+  clearInlineError();
+  var box = document.createElement('div');
+  box.id = 'inlineError';
+  box.className = 'inline-error';
+  box.setAttribute('role', 'alert');
+  box.innerHTML = '<span class="inline-error-text">' + esc(textMsg) +
+    '</span><button type="button" class="inline-error-close" ' +
+    'aria-label="Đóng thông báo lỗi" onclick="clearInlineError()">×</button>';
+  var host = document.querySelector('.confirm-box, .picker-box, .sheet-box');
+  if (host) host.insertBefore(box, host.firstChild);
+  else {
+    var slot = $('inlineErrorSlot');
+    if (slot) slot.appendChild(box);
+  }
+  box.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
 }
 /* v283 — máy bật giảm chuyển động thì cuộn tức thì, không cuộn mượt */
 function reducedMotion() {
@@ -3420,7 +3444,7 @@ function run(fn, args, ok, fail, timeoutMs) {
     var timerPost = setTimeout(function () {
       if (donePost) return; donePost = true;
       var e = new Error('Kết nối quá lâu, thử lại.');
-      if (fail) fail(e); else toast(e.message, true);
+      if (fail) fail(e); else inlineError(e.message, true);
     }, timeoutMs || 90000);
     fetch(API_URL, { method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -3432,7 +3456,7 @@ function run(fn, args, ok, fail, timeoutMs) {
         try { data = JSON.parse(t); } catch (e2) { data = null; }
         if (!data) {
           var e = new Error('Không kết nối được, thử lại.');
-          if (fail) fail(e); else toast(e.message, true);
+          if (fail) fail(e); else inlineError(e.message, true);
           return;
         }
         if (data.error) {
@@ -3444,13 +3468,13 @@ function run(fn, args, ok, fail, timeoutMs) {
             expireSession('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
             return;
           }
-          if (fail) fail(e3); else toast(e3.message, true);
+          if (fail) fail(e3); else inlineError(e3.message, true);
         } else { ok(data); noteApiMutation(fn); }
       })
       .catch(function () {
         if (donePost) return; donePost = true; clearTimeout(timerPost);
         var e = new Error('Không kết nối được, thử lại.');
-        if (fail) fail(e); else toast(e.message, true);
+        if (fail) fail(e); else inlineError(e.message, true);
       });
     return;
   }
@@ -3461,7 +3485,7 @@ function run(fn, args, ok, fail, timeoutMs) {
   var timer = setTimeout(function () {
     if (done) return; done = true; cleanup();
     var e = new Error('Kết nối quá lâu, thử lại.');
-    if (fail) fail(e); else toast(e.message, true);
+    if (fail) fail(e); else inlineError(e.message, true);
   }, timeoutMs || 90000);
   window[cb] = function (data) {
     if (done) return; done = true; clearTimeout(timer); cleanup();
@@ -3473,13 +3497,13 @@ function run(fn, args, ok, fail, timeoutMs) {
         expireSession('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
         return;
       }
-      if (fail) fail(e); else toast(e.message, true);
+      if (fail) fail(e); else inlineError(e.message, true);
     } else { ok(data); noteApiMutation(fn); }
   };
   script.onerror = function () {
     if (done) return; done = true; clearTimeout(timer); cleanup();
     var e = new Error('Không kết nối được, thử lại.');
-    if (fail) fail(e); else toast(e.message, true);
+    if (fail) fail(e); else inlineError(e.message, true);
   };
   script.src = API_URL + '?api=' + encodeURIComponent(fn) +
     '&args=' + encodeURIComponent(JSON.stringify(args || [])) +
@@ -3811,14 +3835,14 @@ function openLockedRecord(recordId) {
   };
   if (state.records.some(function (t) { return t.id === recordId; })) { open(); return; }
   loadRecords(false, function (err) {
-    if (err) { toast('Không tải được phiếu ' + recordId + '.'); return; }
+    if (err) { inlineError('Không tải được phiếu ' + recordId + '.'); return; }
     if (state.records.some(function (t) { return t.id === recordId; })) open();
-    else toast('Phiếu ' + recordId + ' ngoài phạm vi xem của bạn.');
+    else inlineError('Phiếu ' + recordId + ' ngoài phạm vi xem của bạn.');
   });
 }
 function guardRecordLock(lock) {
   if (!lock) return false;
-  toast('Đang có phiếu chờ phê duyệt cho nhân khẩu này. ' +
+  inlineError('Đang có phiếu chờ phê duyệt cho nhân khẩu này. ' +
     'Admin xử lý phiếu xong mới sửa tiếp được. Phiếu ' + lock.recordId +
     ' · ' + lock.status + (lock.actor ? ' · gửi bởi ' + lock.actor : '') + '.');
   openLockedRecord(lock.recordId);
@@ -4576,7 +4600,7 @@ function confirmLeaveDirty(onLeave) {
     if (e.target === box && !saving) { dlgClosed(box); box.remove(); }
   };
   dlgOpen(box, { focus: ['.leave-save'], close: function () {
-    if (saving) { toast('Đang lưu…'); return; }
+    if (saving) { inlineError('Đang lưu…'); return; }
     dlgClosed(box); box.remove();
   } });
   noBtn.onclick = function () {
@@ -4689,7 +4713,12 @@ function render() {
   markDirtyBaseline();
   /* v266 — chuyển trang: chỉ khi đổi màn thật (không render lại tại
      chỗ lúc gõ/lọc/lưu), một lớp trượt 280ms theo chiều sâu */
-  if (_lastScreenKey !== null && key !== _lastScreenKey) {
+  var _onlyManage = _lastScreenKey !== null &&
+    key.split('|').slice(0, 6).join('|') ===
+      _lastScreenKey.split('|').slice(0, 6).join('|') &&
+    key.split('|').slice(7).join('|') ===
+      _lastScreenKey.split('|').slice(7).join('|');
+  if (_lastScreenKey !== null && key !== _lastScreenKey && !_onlyManage) {
     var m = $('main');
     if (m) {
       m.classList.remove('page-enter-r', 'page-enter-l',
@@ -5284,7 +5313,7 @@ function toggleListView(ctx) {
         anim.onfinish = anim.oncancel = function () { el.style.overflow = ''; };
       });
   }
-  toast('Hiển thị: ' + (next === 'full' ? 'Đầy đủ' : 'Gọn'));
+  inlineError('Hiển thị: ' + (next === 'full' ? 'Đầy đủ' : 'Gọn'));
 }
 function personFullExtraHtml(p) {
   /* v266 — Đầy đủ chỉ tới Thường trú: tên, căn cước/ngày sinh/giới
@@ -5422,7 +5451,7 @@ function pickOption(value) {
     var i = pickerMultiSel.indexOf(value);
     if (i !== -1) pickerMultiSel.splice(i, 1);
     else if (pickerOpts.max && pickerMultiSel.length >= pickerOpts.max) {
-      toast('Chọn tối đa ' + pickerOpts.max + ' mục.');
+      inlineError('Chọn tối đa ' + pickerOpts.max + ' mục.');
       return;
     } else pickerMultiSel.push(value);
     var input = document.querySelector('.picker-search');
@@ -5439,7 +5468,7 @@ function donePicker() {
     var from = ($('pickerRangeFrom') || {}).value || '';
     var to = ($('pickerRangeTo') || {}).value || '';
     if (from && to && from > to) {
-      toast('Ngày bắt đầu phải trước ngày kết thúc.');
+      inlineError('Ngày bắt đầu phải trước ngày kết thúc.');
       return;
     }
     closePicker();
@@ -6363,7 +6392,7 @@ function openPhotoViewer(img) {
   if (!img) return;
   var src = img.currentSrc || img.src || '';
   if (!src || img.dataset.broken === '1' || (img.complete && !img.naturalWidth)) {
-    toast('Ảnh không tải được. Kiểm tra lại ảnh rồi thử lại.');
+    inlineError('Ảnh không tải được. Kiểm tra lại ảnh rồi thử lại.');
     return;
   }
   closePhotoViewer(true);
@@ -6601,9 +6630,9 @@ function pickPhoto(input) {
     URL.revokeObjectURL(img.src);
     var box = $('photoBox'); if (box) box.innerHTML = photoHtml(state.formPhoto, 'form-photo-big');
     var del = $('photoDel'); if (del) del.style.display = '';
-    toast('Đã chọn ảnh. Bấm Lưu để lưu.');
+    inlineError('Đã chọn ảnh. Bấm Lưu để lưu.');
   };
-  img.onerror = function () { toast('Không đọc được ảnh này. Chọn ảnh khác.'); };
+  img.onerror = function () { inlineError('Không đọc được ảnh này. Chọn ảnh khác.'); };
   img.src = URL.createObjectURL(file);
 }
 function removePhoto() {
@@ -6689,18 +6718,18 @@ function noteRecordResult(res) {
 function verifyPerson(id) {
   var p = byId(id); if (!p || state.busy) return;
   if (guardRecordLock(lockOfResident(id))) return;
-  if (!canVerifyImport()) { toast('Tài khoản chưa được cấp quyền xác minh nhập liệu.'); return; }
+  if (!canVerifyImport()) { inlineError('Tài khoản chưa được cấp quyền xác minh nhập liệu.'); return; }
   state.busy = true;
   var btn = $('verifyBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Đang xác minh…'; }
   run('verifyResident', [auth.token, id], function (res) {
     state.busy = false; noteRecordResult(res);
-    toast(res.message || 'Đã xác minh.');
+    inlineError(res.message || 'Đã xác minh.');
     refreshData(function () { renderDetail(); });
   }, function (e) {
     state.busy = false;
     if (btn) { btn.disabled = false; btn.textContent = 'Xác nhận đúng'; }
-    toast(e.message || 'Không xác minh được.');
+    inlineError(e.message || 'Không xác minh được.');
   });
 }
 function deletePerson() {
@@ -6712,14 +6741,14 @@ function deletePerson() {
   var h = p.hoId ? householdById(p.hoId) : null;
   var isHead = !!(h && h.chuHoId === p.id);
   if (isHead && h.memberCount > 1) {
-    toast(p.hoTen + ' là chủ hộ còn ' + (h.memberCount - 1) +
+    inlineError(p.hoTen + ' là chủ hộ còn ' + (h.memberCount - 1) +
       ' nhân khẩu khác. Đổi chủ hộ ở trang Hộ gia đình trước khi xoá.');
     return;
   }
   var confirmDeleteHousehold = false;
   if (isHead) {
     if (!canEditHousehold()) {
-      toast('Xoá chủ hộ duy nhất sẽ xoá cả hộ, cần quyền Sửa hộ gia đình.');
+      inlineError('Xoá chủ hộ duy nhất sẽ xoá cả hộ, cần quyền Sửa hộ gia đình.');
       return;
     }
     if (!confirm('Xoá ' + p.hoTen + '? Đây là chủ hộ duy nhất của hộ ' + h.soHoKhau +
@@ -6732,7 +6761,7 @@ function deletePerson() {
   run('deleteResident', [p.id, auth ? auth.token : '', confirmDeleteHousehold],
   function (res) {
     state.busy = false; noteRecordResult(res);
-    toast(res.message || 'Đã xoá.');
+    inlineError(res.message || 'Đã xoá.');
     if (res.pendingApproval) {
       refreshData(function () {
         state.screen = 'detail'; render();
@@ -6747,7 +6776,7 @@ function deletePerson() {
   }, function (e) {
     state.busy = false;
     if (delBtn) { delBtn.disabled = false; delBtn.textContent = 'Xoá'; }
-    toast(e.message || 'Không xoá được.');
+    inlineError(e.message || 'Không xoá được.');
   });
 }
 function featureListHtml() {
@@ -7106,11 +7135,11 @@ function applyBulkNormalize() {
   run('bulkNormalize', [auth ? auth.token : '', ids], function (res) {
     state.cleanBusy = false; state.cleanPreview = null;
     noteRecordResult(res);
-    toast(res.message || 'Đã chuẩn hoá.');
+    inlineError(res.message || 'Đã chuẩn hoá.');
     refreshData(function () { renderCleaning(); });
   }, function (e) {
     state.cleanBusy = false; renderCleaningList();
-    toast(e.message || 'Không chuẩn hoá được.');
+    inlineError(e.message || 'Không chuẩn hoá được.');
   });
 }
 
@@ -7462,15 +7491,15 @@ function setSosTab(tab) {
 function toggleSosCai(btn, id) {
   if (!hasPerm('feature.sos.installed')) return;
   var p = byId(id);
-  if (!p) { toast('Không tìm thấy người này. Tải lại app rồi thử lại.'); return; }
-  if (state.sosSaving[id]) { toast('Đang lưu…'); return; }
+  if (!p) { inlineError('Không tìm thấy người này. Tải lại app rồi thử lại.'); return; }
+  if (state.sosSaving[id]) { inlineError('Đang lưu…'); return; }
   if (state.panel) hidePanelBySwipe(false);
   if (guardRecordLock(lockOfResident(id))) return;
   try {
     confirmSosCai(id, !p.sosDaCai);
   } catch (e) {
     closeSosConfirm(true);
-    toast('Không mở được bảng xác nhận. Thử lại.');
+    inlineError('Không mở được bảng xác nhận. Thử lại.');
   }
 }
 function confirmSosCai(id, value) {
@@ -7513,13 +7542,13 @@ function confirmSosCai(id, value) {
 function closeSosConfirm(force) {
   var el = $('sosConfirm'); if (!el) return true;
   var id = el.getAttribute('data-sos-id');
-  if (!force && id && state.sosSaving[id]) { toast('Đang lưu…'); return false; }
+  if (!force && id && state.sosSaving[id]) { inlineError('Đang lưu…'); return false; }
   dlgClosed(el);
   if (el.parentNode) el.parentNode.removeChild(el);
   return true;
 }
 function confirmSosCaiYes(btn, id, value) {
-  if (state.sosSaving[id]) { toast('Đang lưu…'); return; }
+  if (state.sosSaving[id]) { inlineError('Đang lưu…'); return; }
   btn.disabled = true; btn.textContent = 'Đang lưu…';
   var no = btn.parentNode.querySelector('.sos-confirm-no'); if (no) no.disabled = true;
   saveSosCai(btn, id, value);
@@ -7531,7 +7560,7 @@ function saveSosCai(btn, id, value) {
       btn.textContent = value ? 'Xác nhận đã cài' : 'Xác nhận chưa cài'; }
     var no0 = document.querySelector('.sos-confirm-no');
     if (no0) no0.disabled = false;
-    toast(state.sosSaving[id] ? 'Đang lưu…' : 'Không tìm thấy người này. Thử lại.');
+    inlineError(state.sosSaving[id] ? 'Đang lưu…' : 'Không tìm thấy người này. Thử lại.');
     return;
   }
   state.sosSaving[id] = true; if (btn) btn.disabled = true;
@@ -7547,7 +7576,7 @@ function saveSosCai(btn, id, value) {
     unlock(); noteRecordResult(res);
     closeSosConfirm(true);
     if (res && res.pendingApproval) {
-      toast(res.message);
+      inlineError(res.message);
       refreshData(function () {
         var el0 = $('sosList'); if (el0) el0.innerHTML = sosListHtml();
       });
@@ -7556,14 +7585,14 @@ function saveSosCai(btn, id, value) {
     p.sosDaCai = value;
     if (sosSyncSelection()) sosRefreshQr();
     sosAfterCaiSave(id);
-    toast(res && res.recordId ? res.message
+    inlineError(res && res.recordId ? res.message
       : (value ? 'Đã cài.' : 'Đã bỏ đã cài.'));
   }, function (e) {
     unlock();
     if (btn && btn.isConnected) { btn.disabled = false;
       btn.textContent = value ? 'Xác nhận đã cài' : 'Xác nhận chưa cài'; }
     var no = document.querySelector('.sos-confirm-no'); if (no) no.disabled = false;
-    toast('Không lưu được đã cài: ' + (e.message || 'lỗi không rõ'));
+    inlineError('Không lưu được đã cài: ' + (e.message || 'lỗi không rõ'));
   }, 25000);
 }
 /* v282 — hàng SOS tách riêng + nhớ danh sách đang hiện để sau khi
@@ -8045,7 +8074,7 @@ function toggleVneid(btn, id, key) {
     });
     noteRecordResult(res);
     if (res && res.pendingApproval) {
-      toast(res.message);
+      inlineError(res.message);
       closeVneidSheet();
       refreshData(function () { renderVneidList(); });
       return;
@@ -8060,7 +8089,7 @@ function toggleVneid(btn, id, key) {
     });
     vmSheetCount(p);
     vmSheetStatus('Đã lưu.');
-    toast(res && res.recordId ? res.message : 'Đã lưu VNeID.');
+    inlineError(res && res.recordId ? res.message : 'Đã lưu VNeID.');
   }, function (e) {
     delete vmSaving[id + '|' + key];
     btns.forEach(function (b) {
@@ -8071,7 +8100,7 @@ function toggleVneid(btn, id, key) {
     });
     var msg = 'Không lưu được VNeID: ' + (e.message || 'lỗi không rõ');
     vmSheetStatus(msg, true);
-    toast(msg);
+    inlineError(msg);
   });
 }
 /* v288 (C) — bấm tên/hàng mở bảng tích đủ tên 5 giấy tờ; đóng về
@@ -8125,7 +8154,7 @@ function openVneidSheet(id) {
   jrLockScroll();
   document.body.appendChild(ov);
   dlgOpen(ov, { focus: ['.jr-close'], close: function () {
-    if (Object.keys(vmSaving).length) { toast('Đang lưu…'); return; }
+    if (Object.keys(vmSaving).length) { inlineError('Đang lưu…'); return; }
     closeVneidSheet();
   } });
   requestAnimationFrame(function () {
@@ -8186,7 +8215,7 @@ function refreshData(done) {
   run('getResidents', [auth ? auth.token : ''], function (data) {
     applyResidentsData(data);
     if (done) done();
-  }, function (e) { toast(e.message || 'Không tải lại được dữ liệu.'); if (done) done(); });
+  }, function (e) { inlineError(e.message || 'Không tải lại được dữ liệu.'); if (done) done(); });
 }
 var _managePillFrom = null;
 function manageSegHtml() {
@@ -8232,13 +8261,51 @@ function manageAdd() {
     openForm(null);
   }
 }
+var _manageSwapTimer = null;
 function setManageMode(mode) {
   if (state.manageMode === mode) return;
-  _managePillFrom = state.manageMode;
+  var seg = document.querySelector('.manage-seg');
   state.manageMode = mode;
   state.panel = null; filterDraftDiscard();
-  render();
-  window.scrollTo(0, mode === 'households' ? (state.hhListScroll || 0) : 0);
+  if (!seg || state.screen || reducedMotion()) {
+    _managePillFrom = mode === 'households' ? 'residents' : 'households';
+    render();
+    window.scrollTo(0, mode === 'households' ? (state.hhListScroll || 0) : 0);
+    return;
+  }
+  /* v289 — viên trắng trượt ngay trên thanh hiện tại (một lớp, không
+     dựng lại danh sách nặng chặn khung hình), danh sách đổi sau khi
+     viên yên: không hai chuyển động chồng nhau, không chữ ghosting */
+  seg.setAttribute('data-mode', mode);
+  seg.querySelectorAll('button[data-manage]').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-manage') === mode);
+  });
+  var addBtn = seg.querySelector('.manage-add');
+  if (addBtn) {
+    var hh = mode === 'households';
+    var canAdd = hh ? hasPerm('manage.household.create')
+      : hasPerm('manage.person.add');
+    addBtn.classList.toggle('is-locked', !canAdd);
+    addBtn.setAttribute('aria-label', hh ? 'Tạo hộ khẩu' : 'Thêm nhân khẩu');
+    addBtn.title = hh
+      ? (canAdd ? 'Tạo hộ khẩu' : 'Chưa có quyền sửa hộ gia đình')
+      : 'Thêm nhân khẩu';
+    if (canAdd) addBtn.removeAttribute('aria-disabled');
+    else addBtn.setAttribute('aria-disabled', 'true');
+    addBtn.innerHTML = canAdd
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.2" stroke-linecap="round" aria-hidden="true" ' +
+        'style="width:22px;height:22px;display:block">' +
+        '<path d="M12 5v14M5 12h14"/></svg>'
+      : lockIcoHtml();
+  }
+  clearTimeout(_manageSwapTimer);
+  _manageSwapTimer = setTimeout(function () {
+    _manageSwapTimer = null;
+    if (state.manageMode !== mode || state.screen) return;
+    render();
+    window.scrollTo(0, mode === 'households' ? (state.hhListScroll || 0) : 0);
+  }, 300);
 }
 function householdNameKey(h) {
   var parts = text(h.tenChuHo).replace(/\s+/g, ' ').split(' ').filter(Boolean);
@@ -8477,7 +8544,7 @@ function collectMinimalPerson(prefix) {
 }
 function hhFormError(msg) {
   var el = $('hhWarn'); if (el) el.textContent = msg || '';
-  if (msg) toast(msg);
+  if (msg) inlineError(msg);
 }
 function hhSubmit(btnId, label, fn, args, after, busyLabel, done) {
   if (state.busy) { if (done) done(false); return; }
@@ -8490,7 +8557,7 @@ function hhSubmit(btnId, label, fn, args, after, busyLabel, done) {
     refreshData(function () {
       state.busy = false;
       if (after) after(res);
-      toast(res.message || 'Đã lưu.');
+      inlineError(res.message || 'Đã lưu.');
       if (done) done(true);
     });
   }, function (e) {
@@ -8643,7 +8710,7 @@ function renderHouseholdDetail() {
 function deleteHouseholdAsk() {
   if (!isAdminUser() || state.busy) return;
   var h = householdById(state.householdId);
-  if (!h) { toast('Không tìm thấy hộ này. Tải lại app rồi thử lại.'); return; }
+  if (!h) { inlineError('Không tìm thấy hộ này. Tải lại app rồi thử lại.'); return; }
   if (guardRecordLock(lockOfHousehold(h.hoId))) return;
   var lockedMember = (h.memberIds || []).filter(function (id) {
     return lockOfResident(id);
@@ -8691,7 +8758,7 @@ function openDeleteHouseholdConfirm() {
 }
 function closeDeleteHouseholdConfirm(force) {
   var el = $('hhDelConfirm'); if (!el) return true;
-  if (!force && state.busy) { toast('Đang xoá…'); return false; }
+  if (!force && state.busy) { inlineError('Đang xoá…'); return false; }
   dlgClosed(el);
   if (el.parentNode) el.parentNode.removeChild(el);
   return true;
@@ -8730,7 +8797,7 @@ function deleteHouseholdYes(btn) {
     state.householdId = null; state.hhFormMode = null;
     state.screen = null; state.tab = 'manage'; state.manageMode = 'households';
     render(); window.scrollTo(0, state.hhListScroll || 0);
-    toast((res && res.message) || 'Đã xoá hộ.');
+    inlineError((res && res.message) || 'Đã xoá hộ.');
   }, function (e) {
     state.busy = false;
     var msg = (e && e.message) || 'Không xoá được hộ. Thử lại.';
@@ -8738,7 +8805,7 @@ function deleteHouseholdYes(btn) {
     if (no) no.disabled = false;
     if (pageBtn) { pageBtn.disabled = false; pageBtn.textContent = 'Xoá hộ'; }
     if (err) { err.textContent = msg; err.classList.add('on'); }
-    toast(msg);
+    inlineError(msg);
   });
 }
 function householdMemberRowHtml(h, p, editor) {
@@ -8865,7 +8932,7 @@ function openChangeHead() {
   if (!h) return;
   var others = householdMembers(h).filter(function (p) { return p.id !== h.chuHoId; });
   if (!others.length) {
-    toast('Hộ chỉ có chủ hộ, chưa có nhân khẩu khác để đổi chủ hộ.');
+    inlineError('Hộ chỉ có chủ hộ, chưa có nhân khẩu khác để đổi chủ hộ.');
     return;
   }
   openPicker('Đổi chủ hộ', personPickerOptions(others), '', function (v) {
@@ -9643,7 +9710,7 @@ function bindGeoAutocomplete(cfg) {
         });
         input.parentNode.appendChild(box);
       }).catch(function () {
-        toast('Chưa lấy được gợi ý địa chỉ Geoapify.');
+        inlineError('Chưa lấy được gợi ý địa chỉ Geoapify.');
       });
     }, 300);
   });
@@ -9671,7 +9738,7 @@ function confirmMapPick() {
   }
 }
 function mapGps(btn) {
-  if (!navigator.geolocation) { toast('Thiết bị chưa hỗ trợ định vị.'); return; }
+  if (!navigator.geolocation) { inlineError('Thiết bị chưa hỗ trợ định vị.'); return; }
   btn.disabled = true;
   navigator.geolocation.getCurrentPosition(function (pos) {
     btn.disabled = false;
@@ -9682,7 +9749,7 @@ function mapGps(btn) {
     renderMapTiles(); geoReverse(mapPick);
   }, function () {
     btn.disabled = false;
-    toast('Chưa lấy được vị trí. Kiểm tra quyền định vị.');
+    inlineError('Chưa lấy được vị trí. Kiểm tra quyền định vị.');
   }, { enableHighAccuracy: true, timeout: 12000 });
 }
 /* v259 — lấy vị trí hiện tại nhanh từ hàng Vị trí: GPS điền toạ độ
@@ -9698,7 +9765,7 @@ function quickGps(key, btn) {
   }
   if (!navigator.geolocation) {
     showStatus('Thiết bị chưa hỗ trợ định vị.', true);
-    toast('Thiết bị chưa hỗ trợ định vị.');
+    inlineError('Thiết bị chưa hỗ trợ định vị.');
     return;
   }
   if (btn.disabled) return;
@@ -9745,7 +9812,7 @@ function quickGps(key, btn) {
       ? 'Chưa được cấp quyền định vị. Bật quyền vị trí cho trình duyệt rồi thử lại.'
       : 'Chưa lấy được vị trí hiện tại. Kiểm tra GPS rồi thử lại.';
     showStatus(msg, true);
-    toast(msg);
+    inlineError(msg);
   }, { enableHighAccuracy: true, timeout: 12000 });
 }
 function mapZoom(d) {
@@ -9856,7 +9923,7 @@ function setLocationValue(key, value, msg) {
   var c = parseCoords(value), coord = $('f_' + key + '_coord');
   if (coord) coord.textContent = c
     ? c.lat.toFixed(6) + ', ' + c.lng.toFixed(6) : '';
-  toast(msg);
+  inlineError(msg);
 }
 function openFormChoice(key, label) {
   var options = ((window._choiceOptions || {})[key] || []).slice();
@@ -10114,7 +10181,7 @@ function savePerson(done) {
     if (res.pendingApproval) {
       refreshData(function () {
         state.busy = false;
-        toast(res.message || 'Đã lưu.');
+        inlineError(res.message || 'Đã lưu.');
         if (done) { done(true); return; }
         if (data.id) {
           state.formId = data.id; state.detailId = data.id;
@@ -10131,11 +10198,11 @@ function savePerson(done) {
        nhật nên áp tại chỗ, chỉ khi thiếu mới tải lại toàn bộ */
     var finishSave = function () {
       state.busy = false;
-      if (done) { toast(res.message || 'Đã lưu.'); done(true); return; }
+      if (done) { inlineError(res.message || 'Đã lưu.'); done(true); return; }
       state.formId = savedId; state.detailId = savedId;
       state.screen = 'detail'; render();
       window.scrollTo(0, wasEdit ? backScroll : 0);
-      toast(res.message || 'Đã lưu.');
+      inlineError(res.message || 'Đã lưu.');
     };
     if (applySavedResident(res)) finishSave();
     else refreshData(finishSave);
@@ -10143,7 +10210,7 @@ function savePerson(done) {
     state.busy = false;
     syncSaveBtns(false);
     $('formWarn').textContent = e.message || 'Không lưu được.';
-    toast(e.message || 'Không lưu được.');
+    inlineError(e.message || 'Không lưu được.');
     if (done) done(false);
   });
 }
@@ -10550,7 +10617,7 @@ function renderApprovalSettings() {
     $('main').innerHTML = skeletonApprovalHtml();
     loadApprovalSettings(false, function (err) {
       if (state.settingsSection !== 'approval') return;
-      if (err) toast(err.message || 'Không tải được cài đặt phê duyệt.');
+      if (err) inlineError(err.message || 'Không tải được cài đặt phê duyệt.');
       renderApprovalSettings();
     });
     return;
@@ -10618,7 +10685,7 @@ function doSaveApproval(done) {
   run('saveApprovalSettings', [auth.token, modes], function (res) {
     state.approvalBusy = false;
     state.approvalModes = res.modes || modes;
-    renderApprovalSettings(); markDirtySaved(); toast(res.message || 'Đã lưu cài đặt phê duyệt.');
+    renderApprovalSettings(); markDirtySaved(); inlineError(res.message || 'Đã lưu cài đặt phê duyệt.');
     if (done) done(true);
   }, function (e) {
     state.approvalBusy = false; renderApprovalSettings();
@@ -11078,7 +11145,7 @@ function renderAcctEditPage() {
         : '<span class="skl-line" style="display:block;width:55%;height:15px"></span>') + '</div>';
     if (hasPerm('settings.accounts.view') && !accountDraft) {
       loadAccounts(false, function (err) {
-        if (err) { toast(err.message || 'Không tải được tài khoản.'); return; }
+        if (err) { inlineError(err.message || 'Không tải được tài khoản.'); return; }
         var cur = acctOf(username);
         if (cur) {
           state.areaEditSel = {};
@@ -11228,7 +11295,7 @@ function doSaveAccountProfile(done) {
       var el = $('acctSaveStatus');
       if (el && el.textContent === 'Đã lưu') el.textContent = '';
     }, 1600);
-    toast(res.message || 'Đã lưu tài khoản.');
+    inlineError(res.message || 'Đã lưu tài khoản.');
     if (done) done(true);
   }, function (e) {
     if (btn) { btn.disabled = false; btn.textContent = 'Lưu thay đổi'; }
@@ -11296,7 +11363,7 @@ function doChangePassword(done) {
       state.passFormOpen = false;
       setAuthFromSession(res);
       renderAccountPage();
-      toast(res.message || 'Đã đổi mật khẩu.');
+      inlineError(res.message || 'Đã đổi mật khẩu.');
       if (done) done(true);
     }, function (e) {
       if (b) { b.disabled = false; b.textContent = 'Đổi mật khẩu'; }
@@ -11344,7 +11411,7 @@ function doSetupAdmin() {
     loginHasAdmin = true;
     setAuthFromSession(res);
     accountDraft = null; state.tab = 'overview'; state.screen = null;
-    load(); toast(res.message || 'Đã tạo admin.');
+    load(); inlineError(res.message || 'Đã tạo admin.');
   }, function (e) {
     setLoginBusy(false);
     loginError(e.message || 'Không tạo được admin.');
@@ -11379,7 +11446,7 @@ function doCreateAccount(done) {
     function (res) {
       accountDraft = res.accounts || [];
       state.acctAddOpen = false;
-      renderAccountPage(); toast(res.message || 'Đã thêm cộng tác viên.');
+      renderAccountPage(); inlineError(res.message || 'Đã thêm cộng tác viên.');
       if (done) done(true);
     }, function (e) {
       if (b) { b.disabled = false; b.textContent = 'Thêm cộng tác viên'; }
@@ -11417,7 +11484,7 @@ function doDeleteAccount(btn, username) {
     state.acctEditUser = null;
     renderAccountPage(false);
     window.scrollTo(0, state.acctListScroll || 0);
-    toast(res.message || 'Đã xoá tài khoản.');
+    inlineError(res.message || 'Đã xoá tài khoản.');
   }, function (e) {
     btn.disabled = false;
     btn.textContent = 'Xoá';
@@ -11793,7 +11860,7 @@ function confirmImport() {
       importDraft = null;
       load();
       state.tab = 'settings'; state.settingsSection = 'import'; state.screen = 'settingsSection';
-      toast(recordMsg || ('Đã nhập ' + imported + '/' + total + ' người' +
+      inlineError(recordMsg || ('Đã nhập ' + imported + '/' + total + ' người' +
         (duplicates ? ' · trùng ' + duplicates : '') + (failed ? ' · lỗi ' + failed : '') + '.'));
       return;
     }
@@ -11952,7 +12019,7 @@ function doSaveGeoapifyKey(done) {
     mapsKeyCache = null; mapsKeyStatusCache = null;
     if (input) input.value = '';
     markDirtySaved();
-    toast(res.message || 'Đã lưu khóa Geoapify.');
+    inlineError(res.message || 'Đã lưu khóa Geoapify.');
     renderMapsSettings();
     if (done) done(true);
   }, function (e) {
@@ -11967,7 +12034,7 @@ function doClearGeoapifyKey() {
   run('clearGeoapifyKey', [auth.token], function (res) {
     mapsKeyCache = null;
     markDirtySaved();
-    toast(res.message || 'Đã xoá khóa Geoapify.');
+    inlineError(res.message || 'Đã xoá khóa Geoapify.');
     renderMapsSettings();
   }, function (e) {
     if (btn) { btn.disabled = false; btn.textContent = 'Xoá khóa'; }
@@ -12115,7 +12182,7 @@ function saveField(done) {
     state.busy = false;
     state.settings = res.settings || next;
     state.screen = state.infoAddrGroup ? 'infoAddr' : 'settingsSection';
-    render(); toast('Đã lưu.');
+    render(); inlineError('Đã lưu.');
     if (done) done(true);
   }, function (e) {
     state.busy = false;
@@ -12782,12 +12849,12 @@ function doRecordAction(id, action) {
     undo: 'undoRecordApproval', cancel: 'cancelRecord' }[action];
   run(fn, [auth.token, id, reason], function (res) {
     delete state.recordBusy[id];
-    toast(res.message || 'Đã xử lý phiếu.');
+    inlineError(res.message || 'Đã xử lý phiếu.');
     state.recordsStale = true; loadRecords(true, null);
     refreshData(function () { renderJournalList(); });
   }, function (e) {
     delete state.recordBusy[id]; renderJournalList();
-    toast(e.message || 'Không xử lý được phiếu.');
+    inlineError(e.message || 'Không xử lý được phiếu.');
   });
 }
 function goJournalPage(n) {
@@ -13218,7 +13285,7 @@ function openJrDetail(id) {
   document.body.appendChild(ov);
   dlgOpen(ov, { focus: ['.jr-act-yes', '.jr-act-plain', '.jr-close'],
     close: function () {
-      if (state.recordBusy[d.id]) { toast('Đang xử lý…'); return; }
+      if (state.recordBusy[d.id]) { inlineError('Đang xử lý…'); return; }
       closeJrDetail();
     } });
   requestAnimationFrame(function () {
@@ -13295,8 +13362,8 @@ function doMarkAllRead() {
     state.records.forEach(function (n) { n.unread = false; });
     if (res.counts) state.recordCounts = res.counts;
     renderNav(); renderJournal();
-    toast(res.message || 'Đã đánh dấu tất cả đã đọc.');
-  }, function (e) { toast(e.message || 'Không đánh dấu được.'); });
+    inlineError(res.message || 'Đã đánh dấu tất cả đã đọc.');
+  }, function (e) { inlineError(e.message || 'Không đánh dấu được.'); });
 }
 /* Vuốt trái thẻ nhật ký: chỉ Hoàn tác, một thẻ mở tại một thời điểm */
 var JR_SWIPE_W = 118;
@@ -13386,7 +13453,7 @@ function closeJournalConfirm() {
   if (!el) return true;
   var rid = el.getAttribute('data-record-id');
   if (rid && state.recordBusy[rid]) {
-    toast('Đang hoàn tác…'); return false;
+    inlineError('Đang hoàn tác…'); return false;
   }
   dlgClosed(el);
   if (el.parentNode) el.parentNode.removeChild(el);
@@ -13407,7 +13474,7 @@ function undoJournalYes(btn, id) {
     delete state.recordBusy[id];
     closeJrSwipe();
     closeJournalConfirm();
-    toast(res.message || 'Đã hoàn tác.');
+    inlineError(res.message || 'Đã hoàn tác.');
     refreshData(function () { loadRecords(true, null); });
   }, function (e) {
     delete state.recordBusy[id];
