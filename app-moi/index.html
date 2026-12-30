@@ -2641,6 +2641,18 @@ body.dark .float-search.search-collapsed{background:transparent;
     overflow-wrap:normal;word-break:normal;text-wrap:pretty}
   .jr2-stt{height:calc(12.5px*1.35 + 2px + 16px*1.3)}
   @media (max-width:380px){.jr2-stt{height:calc(12px*1.35 + 2px + 16px*1.3)}}
+  /* v304 — phân cấp Nhật ký: nhóm lớn hơn tên thao tác; Hoàn tác là
+     trạng thái lọc riêng, nhỏ và thụt vào sau ba nhóm */
+  .jr2-cat{font-size:15px;font-weight:700;letter-spacing:.35px;line-height:1.3}
+  .jr2-specific{font-size:14.5px;font-weight:550;line-height:1.32}
+  .jr2-stt{height:calc(15px*1.3 + 2px + 14.5px*1.32)}
+  .jr-sheet-specific{font-size:15px}
+  .jr-filter-row .row-title{font-size:16.5px}
+  .jr-filter-sub .row-title,.jr-filter-status .row-title{font-size:14.5px}
+  .jr-filter-status{min-height:48px}
+  .jr-filter-status .jr-gicon{width:22px;height:22px;border-radius:7px}
+  .jr-filter-status .jr-gicon svg{width:13px;height:13px}
+  .jr-filter-status .row-title{color:var(--jr-c);font-weight:600}
   /* v267 — gạch ngang ngăn cách mờ dần về hai đầu toàn app:
      hairline ::before dùng gradient, divider border dùng border-image;
      không đụng viền thẻ/thanh/menu/nút */
@@ -3237,7 +3249,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '303-bieu-do-cot-thu-gon';
+var VERSION = '304-phan-cap-nhat-ky';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6281,9 +6293,9 @@ function panelHtml() {
         return e.group !== 'Hoàn tác' && jrGroupMatch(e, f);
       }).length;
     };
-    var jrRow = function (label, value, cat, sub) {
+    var jrRow = function (label, value, cat, sub, extraCls) {
       return '<button class="ios-row jr-filter-row ' + jrGroupCls(cat) +
-        (sub ? ' jr-filter-sub' : '') +
+        (sub ? ' jr-filter-sub' : '') + (extraCls ? ' ' + extraCls : '') +
         '" onclick="setJournalFilter(\'' + value + '\')">' +
         jrGroupIconHtml(cat) +
         '<span class="row-title">' + esc(label) + '</span>' +
@@ -6299,8 +6311,13 @@ function panelHtml() {
       });
       return rows;
     }).join('');
+    var statusRows = '<div class="filter-group">Trạng thái</div>' +
+      '<div style="padding-left:18px">' +
+      jrRow('Đã hoàn tác', 'Hoàn tác', 'Hoàn tác', false,
+        'jr-filter-status') + '</div>';
     return '<div class="card group-card panel-card filter-panel">' +
       '<div class="filter-group">Nhóm thao tác</div>' + groupRows +
+      statusRows +
       '<div class="filter-footer">' +
       '<button type="button" class="filter-clear2" ' +
       'onclick="clearJournalFilter()">Xoá bộ lọc</button>' +
@@ -13012,7 +13029,7 @@ if (window.visualViewport) {
 
 /* ---------- Nhật ký: ghi mọi thay đổi, vuốt trái Hoàn tác ---------- */
 var JOURNAL_GROUPS = [['','Tất cả'],['Thông tin','Thông tin'],
-  ['Tính năng','Tính năng'],['Cài đặt','Cài đặt'],['Hoàn tác','Hoàn tác']];
+  ['Tính năng','Tính năng'],['Cài đặt','Cài đặt']];
 var JOURNAL_SUBS = {
   'Thông tin': ['Thêm', 'Chỉnh sửa', 'Xoá'],
   'Tính năng': ['VNeID', 'SOS', 'Làm sạch dữ liệu', 'Nhập dữ liệu'],
@@ -13564,6 +13581,13 @@ function jrNormalize(d) {
         if (text(l)) lines.push({ t: text(l) }); });
   }
   summary = jrHumanize(summary); details = jrHumanize(details);
+  var seenLine = {};
+  lines = lines.filter(function (l) {
+    var key = text(l.t).replace(/^(?:Đã )?(?:cập nhật|Cập nhật) tài khoản:\s*/i, '')
+      .replace(/\.$/, '').toLowerCase();
+    if (!key || seenLine[key]) return false;
+    seenLine[key] = 1; return true;
+  });
   var st = jrStatus(d);
   return { id: d.id, data: d, cat: cat, specific: specific,
     target: displayTarget, actor: actor, time: d.time,
@@ -13574,9 +13598,11 @@ function jrActorHtml(m) {
   return m.actor ? '<span class="jr2-actor">' + esc(m.actor) + '</span>' : '';
 }
 function jrWhenHtml(m) {
-  var t = shortTime(m.time).replace('•', ' · ');
-  return '<span class="jr2-when">' + esc(t) +
-    (m.actor ? ' · <b>' + esc(m.actor) + '</b>' : '') + '</span>';
+  var parts = shortTime(m.time).replace('•', ' · ').split(' · ');
+  var when = parts.join(' · ');
+  return '<span class="jr2-when">' +
+    (m.actor ? '<b>' + esc(m.actor) + '</b>' +
+      (when ? ' · ' : '') : '') + esc(when) + '</span>';
 }
 function jrGroupCls(cat) {
   return cat === 'Tính năng' ? 'jr-g-feat'
@@ -13632,7 +13658,18 @@ function jrChangeLines(m) {
     return text(l); });
   if (!raw.length && m.summary) raw = [m.summary];
   var target = text(m.target);
-  var out = [];
+  var out = [], seenChange = {};
+  var pushChange = function (c) {
+    var plain = text(c.plain)
+      .replace(/^(?:Đã )?(?:cập nhật|Cập nhật) tài khoản:\s*/i, '');
+    if (c.plain) c.plain = plain;
+    var key = plain
+      ? 'p:' + plain.replace(/\.$/, '').toLowerCase()
+      : 'c:' + text(c.label).toLowerCase() + '|' +
+        text(c.oldV).toLowerCase() + '|' + text(c.newV).toLowerCase();
+    if (seenChange[key]) return;
+    seenChange[key] = 1; out.push(c);
+  };
   raw.forEach(function (l0) {
     var l = text(l0), mm;
     if ((mm = l.match(/^(?:Cảnh báo )?(.+?): (Chưa cài|Đã cài|Tắt|Vàng|Đỏ|Cảnh báo vàng|Cảnh báo đỏ) → (Chưa cài|Đã cài|Tắt|Vàng|Đỏ|Cảnh báo vàng|Cảnh báo đỏ)$/))) {
@@ -13645,7 +13682,7 @@ function jrChangeLines(m) {
           : (v === 'Vàng' || v === 'Cảnh báo vàng') ? 'Cảnh báo vàng'
           : 'Cảnh báo đỏ';
       };
-      out.push({ label: mm[1], oldV: wv(mm[2]), newV: wv(mm[3]),
+      pushChange({ label: mm[1], oldV: wv(mm[2]), newV: wv(mm[3]),
         warn: true });
       return;
       }
@@ -13684,12 +13721,12 @@ function jrChangeLines(m) {
       .replace(/^Cách phê duyệt phiếu · /, '')
       .replace(/^Trường /, '');
     mm = l.match(/^([^:→]{2,60}):\s*(.+?)\s*→\s*(.+)$/);
-    if (mm) { out.push({ label: mm[1], oldV: mm[2], newV: mm[3] }); return; }
+    if (mm) { pushChange({ label: mm[1], oldV: mm[2], newV: mm[3] }); return; }
     mm = l.match(/^(.+?)\s*→\s*(.+)$/);
     if (mm && mm[1].length < 80) {
-      out.push({ label: '', oldV: mm[1], newV: mm[2] }); return;
+      pushChange({ label: '', oldV: mm[1], newV: mm[2] }); return;
     }
-    out.push({ label: '', plain: l });
+    pushChange({ label: '', plain: l });
   });
   return out;
 }
