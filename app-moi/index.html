@@ -2906,6 +2906,12 @@ body.dark .float-search.search-collapsed{background:transparent;
   .person.has-warn .hh-compact-so.meta{padding-right:0}
   [data-list-view-mode="compact"] .person .warn-icon{top:50%;
     transform:translateY(-50%)}
+  /* v293 — Tính năng: mỗi mục một thẻ riêng, khoảng đều hệ thẻ,
+     bỏ gạch ngăn giữa (Cài đặt giữ nguyên) */
+  .feature-cards{display:grid;gap:var(--sp-card,12px)}
+  .feature-card{margin:0;width:100%;min-height:72px}
+  @media (max-width:380px){.feature-card{min-height:86px}}
+  .feature-card+.feature-card::before{display:none!important;content:none!important}
   .hh-rel-pill .warn-inline{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
   .hh-rel-pill .warn-inline svg{width:14px;height:14px}
   h2.group .warn-inline{vertical-align:-2px}
@@ -3046,7 +3052,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '292-chi-bao-goc-the-co-cho-co-dinh';
+var VERSION = '293-tinh-nang-tach-the-rieng';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -6811,9 +6817,9 @@ function featureListHtml() {
   ];
   var featPerm = { vneid:'feature.vneid.view', sos:'feature.sos.view',
     cleaning:'feature.clean.view' };
-  return '<div class="card group-card">' + items.map(function (it) {
+  return '<div class="feature-cards">' + items.map(function (it) {
     var locked = !hasPerm(featPerm[it[0]]);
-    return '<button class="ios-row feature-row' + (locked ? ' is-locked' : '') +
+    return '<button class="card ios-row feature-row feature-card' + (locked ? ' is-locked' : '') +
       '" data-feature="' + it[0] + '"' +
       (locked ? ' aria-disabled="true" onclick="return false">' :
       ' onclick="' +
