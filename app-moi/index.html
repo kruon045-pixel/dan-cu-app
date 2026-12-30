@@ -3365,6 +3365,129 @@ body.dark .float-search.search-collapsed{background:transparent;
   [data-list-view-mode="compact"] .person .warn-icon,
   [data-list-view-mode="compact"] .person-card .warn-icon{
     top:12px;right:12px;transform:none}
+  /* v315 — tiêu đề tab con mẫu Quản lý Vườn thảo mộc: hiện tại rõ ở
+     giữa ô, tên lân cận xám mờ ló hai mép, dãy trượt một lớp 280ms,
+     không viên bọc; nhấn tiêu đề mở bảng chọn đúng bề rộng ô.
+     Thanh SOS không còn lệch top của thanh dính đè thẻ danh sách. */
+  .merged-bar{margin-bottom:12px}
+  .sos-wrap .merged-bar{top:auto;margin:0}
+  .merged-bar+.list-count{margin-top:0}
+  .bar-titles{position:relative;flex:1;min-width:0;height:40px;
+    overflow:hidden;display:block;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,
+      #000 calc(100% - 10px),transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 10px,
+      #000 calc(100% - 10px),transparent)}
+  .bar-track{display:flex;align-items:center;gap:10px;width:max-content;
+    height:40px;will-change:transform;
+    transition:transform 280ms cubic-bezier(.32,.72,.24,1)}
+  .bar-track.no-anim{transition:none}
+  .bar-title{flex:none;height:40px;display:flex;align-items:center;gap:5px;
+    white-space:nowrap;font-size:15px;font-weight:600;color:#AEAEB2;
+    opacity:.58;transition:color 280ms ease,opacity 280ms ease}
+  body.dark .bar-title{color:#8E8E93}
+  .bar-title.on{color:#111111;font-weight:700;opacity:1}
+  body.dark .bar-title.on{color:#FFFFFF}
+  .bar-title.is-locked{opacity:.42}
+  .bar-title .lock-ico svg{width:13px;height:13px;display:block}
+  .bar-title-hit{position:absolute;inset:0;z-index:2;border:0;padding:0;
+    background:transparent;-webkit-tap-highlight-color:transparent}
+  .bar-title-hit:focus-visible{outline:2px solid rgba(60,60,67,.65);
+    outline-offset:-2px;border-radius:999px}
+  body.dark .bar-title-hit:focus-visible{outline-color:rgba(229,229,234,.7)}
+  .bar-title-panel .ios-row{min-height:44px;padding:10px 12px;gap:6px}
+  .bar-title-panel .row-title{font-size:15.5px;font-weight:600}
+  .bar-title-panel .ios-row.is-locked{opacity:.5}
+  .bar-title-panel .lock-ico svg{width:14px;height:14px;display:block}
+  @media (max-width:380px){
+    .merged-bar{gap:2px}
+    .bar-track{gap:11px}
+    .bar-title{font-size:14px}}
+  @media (prefers-reduced-motion:reduce){
+    .bar-track,.bar-title{transition:none}}
+
+  /* v315 — đồng bộ màu toàn app: cùng một loại một màu, chỉ thứ đặc
+     biệt mới dùng màu. Giữ nguyên Nhật ký 3 nhóm, biểu đồ, logo gốc,
+     trạng thái phê duyệt, xác nhận mint, Đăng xuất/⚠ vàng-đỏ. */
+  body{--danger-ink:#D70015;--warn-ink:#B25E00;--warn-icon:#E8890C;
+    --positive-ink:#248A3D}
+  body.dark{--danger-ink:#FF6961;--warn-ink:#FFB340;--warn-icon:#FFB340;
+    --positive-ink:#30D158}
+  .btn-danger,.warn,.btn-light.hh-cancel,.field-warn.red,.warn-inline.red,
+  .jr-warn-ic.red,.hh-warn-line.red,.hh-rel-pill.warn-red,
+  .acct-one .acct-a-danger,.area4-chip button,
+  .form-end-actions .form-del,.hh-del-err,.vm-sheet-status.err,
+  .login-error,.inline-error,.tk-bad,.jr-act-no,.picker-cancel{
+    color:var(--danger-ink)}
+  .sos-missing,.verify-badge,.warn-retry,.verify-banner,.sos-warn-note,
+  .hh-warn-line,.hh-rel-pill.warn,.map-note,.sos-qr-info .qr-line-warn,
+  .tk-wait,.lock-badge{color:var(--warn-ink)}
+  .field-warn,.warn-inline,.jr-warn-ic.yellow,.warn-icon,
+  label.field>.field-warn,.warn-seg-icon.yellow{color:var(--warn-icon)}
+  .import-map-row select.unmapped{border-color:var(--warn-icon)}
+  .nav-badge{background:var(--warn-ink);color:#FFFFFF}
+  body.dark .nav-badge{color:#111111}
+  .call-btn,.vm-doc.on,.vm-col-count,.tk-ok{color:var(--positive-ink)}
+  .vm-doc.on,.vm-doc.on::before{border-color:var(--positive-ink)}
+  .jr-act-yes{background:var(--mint);color:#17352E}
+  .location-pill.primary{background:#DFF5EC;border-color:rgba(15,122,92,.18);
+    color:#0F7A5C}
+  body.dark .location-pill.primary{background:#123B31;
+    border-color:rgba(94,234,212,.22);color:#5EEAD4}
+  body.dark .btn-danger,body.dark .warn,body.dark .btn-light.hh-cancel,
+  body.dark .field-warn.red,body.dark .warn-inline.red,
+  body.dark .jr-warn-ic.red,body.dark .hh-warn-line.red,
+  body.dark .hh-rel-pill.warn-red,body.dark .acct-one .acct-a-danger,
+  body.dark .area4-chip button,body.dark .form-end-actions .form-del,
+  body.dark .hh-del-err,body.dark .vm-sheet-status.err,
+  body.dark .login-error,body.dark .inline-error,body.dark .tk-bad,
+  body.dark .jr-act-no,body.dark .picker-cancel{color:var(--danger-ink)}
+  body.dark .sos-missing,body.dark .verify-badge,body.dark .warn-retry,
+  body.dark .verify-banner,body.dark .sos-warn-note,
+  body.dark .hh-warn-line,body.dark .hh-rel-pill.warn,body.dark .map-note,
+  body.dark .sos-qr-info .qr-line-warn,body.dark .tk-wait,
+  body.dark .lock-badge{color:var(--warn-ink)}
+  body.dark .call-btn,body.dark .vm-doc.on,body.dark .vm-col-count,
+  body.dark .tk-ok{color:var(--positive-ink)}
+  body.dark .vm-doc.on,body.dark .vm-doc.on::before{
+    border-color:var(--positive-ink)}
+  /* Bề mặt trung tính một hệ: thẻ/bảng/thanh/menu trắng sáng,
+     #1C1C1E tối; bỏ thẻ tối ánh xanh navy lệch thanh/menu đen. */
+  .card{background:#FFFFFF;color:#111111;
+    border-color:rgba(60,60,67,.14);
+    box-shadow:0 6px 20px rgba(0,0,0,.05),inset 0 1px 0 #FFFFFF}
+  body.dark .card{background:#1C1C1E;color:#F2F2F7;
+    border-color:rgba(255,255,255,.14);
+    box-shadow:0 10px 28px rgba(0,0,0,.38),
+      inset 0 1px 0 rgba(255,255,255,.10)}
+  body.dark .hh-member-row,body.dark .map-head,
+  body.dark .map-searchbar{background:#1C1C1E}
+  .map-searchbar{background:#FFFFFF}
+  .map-head .map-confirm{background:#111111}
+  body.dark .map-head .map-confirm{color:#111111}
+  .my-account-avatar{background:#EDEDF0;color:#3A3A3C}
+  body.dark .my-account-avatar{background:#3A3A3C;color:#F2F2F7}
+  /* v315 — chi tiết hộ: STT như danh sách chính, sửa trực tiếp
+     trong thẻ Thông tin hộ, hai nút Thêm/Chuyển nhân khẩu */
+  .hh-member-main{display:flex;align-items:stretch;gap:12px}
+  .hh-member-main .stt{display:flex;align-items:center;
+    justify-content:center;text-align:center;align-self:stretch}
+  .hh-member-content{flex:1;min-width:0}
+  .hh-detail-actions{display:flex;gap:10px;margin:0 0 12px}
+  .hh-detail-actions .btn{flex:1;min-height:50px;padding:12px 8px;
+    font-size:15.5px;white-space:nowrap}
+  .hh-edit-input{flex:1.2;min-width:0;border:0;background:transparent;
+    padding:0;font:inherit;font-size:16.5px;font-weight:600;
+    color:#111111;text-align:right}
+  body.dark .hh-edit-input{color:#F2F2F7}
+  .hh-edit-choice{flex:1.2;min-width:0}
+  .hh-edit-row .detail-label{flex:none;white-space:nowrap}
+  .vm-stt{color:#6D6D72}
+  #main .pager .pg:focus-visible{outline:2px solid rgba(60,60,67,.65);
+    outline-offset:2px}
+  body.dark #main .pager .pg:focus-visible{
+    outline-color:rgba(229,229,234,.7)}
+
 </style>
 </head>
 <body>
@@ -3379,7 +3502,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '314-api-post';
+var VERSION = '315-tieu-de-truot-an-thanh-mau';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -5127,6 +5250,7 @@ var _lastScreenDepth = 1;
 function render() {
   var key = screenKeyOf(), depth = screenDepthOf();
   renderInner();
+  initBarTitles();
   if (_managePillFrom) {
     var _from = _managePillFrom; _managePillFrom = null;
     var _seg = document.querySelector('.manage-seg.from-' + _from);
@@ -5393,7 +5517,7 @@ function renderOverview() {
   });
   var genderItems = [
     { key:'Nam', label:'Nam', value:gender['Nam'], color:'#3D7BC4' },
-    { key:'Nữ', label:'Nữ', value:gender['Nữ'], color:'#FF2D55' },
+    { key:'Nữ', label:'Nữ', value:gender['Nữ'], color:'#C65D7B' },
     { key:'Khác', label:'Khác', value:gender['Khác'], color:'#8E8E93' },
     { key:'Chưa rõ', label:'Chưa rõ', value:gender['Chưa rõ'], color:'#AEAEB2' }
   ].filter(function (it) { return it.value > 0; });
@@ -6510,8 +6634,11 @@ function positionPanel() {
   var bar = document.querySelector('.float-search');
   if (!panel || !bar) return;
   var r = bar.getBoundingClientRect();
-  panel.style.left = r.left + 'px';
-  panel.style.right = (window.innerWidth - r.right) + 'px';
+  var anchor = state.panel === 'titles'
+    ? bar.querySelector('.bar-titles') : null;
+  var ar = anchor ? anchor.getBoundingClientRect() : r;
+  panel.style.left = ar.left + 'px';
+  panel.style.right = (window.innerWidth - ar.right) + 'px';
   panel.style.top = (r.bottom + 8) + 'px';
   panel.style.maxWidth = 'none';
   panel.style.maxHeight = Math.max(180,
@@ -6524,6 +6651,21 @@ function panelHtml() {
   var ctx = state.panelCtx || 'search';
   if (!state.panel) return '';
   requestAnimationFrame(positionPanel);
+  if (state.panel === 'titles') {
+    var spec = barTitleSpec(ctx);
+    return '<div class="card group-card panel-card bar-title-panel" ' +
+      'role="menu" aria-label="Chọn mục">' + spec.items.map(function (it) {
+        var locked = !!it[2], on = it[0] === spec.current;
+        return '<button type="button" role="menuitemradio" aria-checked="' +
+          on + '" class="ios-row' + (locked ? ' is-locked' : '') + '"' +
+          (locked ? ' aria-disabled="true" onclick="return false"'
+            : ' onclick="chooseBarTitle(\'' + ctx + '\',\'' + it[0] +
+              '\')"') + '><span class="row-title">' + esc(it[1]) +
+          '</span>' + (locked ? lockIcoHtml()
+            : (on ? '<span class="panel-check">✓</span>' : '')) +
+          '</button>';
+      }).join('') + '</div>';
+  }
   if (ctx === 'journal') {
     if (state.panel === 'sort') {
       return '<div class="card group-card panel-card">' +
@@ -6744,22 +6886,89 @@ function magBtnHtml(ctx, open) {
     '" aria-expanded="' + !!open + '" onclick="toggleBarSearch(\'' + ctx +
     '\')">' + MAG_ICON_HTML + '</button>';
 }
-function barTitlesHtml(items, current, onclickFn) {
-  var idx = 0;
-  items.forEach(function (it, i) { if (it[0] === current) idx = i; });
-  return '<div class="bar-titles" role="tablist" style="--bar-n:' + items.length +
-    ';--bar-i:' + idx + '"><span class="bar-pill" aria-hidden="true"></span>' +
-    items.map(function (it) {
-      var locked = !!it[2];
-      return '<button type="button" role="tab" data-bar-tab="' + it[0] +
-        '" class="' + (it[0] === current ? 'on' : '') +
-        (locked ? ' is-locked' : '') + '" aria-selected="' +
-        (it[0] === current) + '"' +
-        (locked ? ' aria-disabled="true" onclick="return false"'
-          : ' onclick="' + onclickFn + '(\'' + it[0] + '\')"') + '>' +
-        it[1] + (locked ? ' ' + lockIcoHtml() : '') + '</button>';
-    }).join('') + '</div>';
+function barTitleSpec(ctx) {
+  if (ctx === 'sos') return { current: state.sosTab,
+    items: [['chua', 'Chưa cài'], ['da', 'Đã cài']] };
+  if (ctx === 'cleaning') return { current: state.cleanGroup,
+    items: [['missing', 'Thiếu'], ['dup', 'Trùng'], ['fresh', 'Mới']] };
+  return { current: state.manageMode,
+    items: [['residents', 'Nhân khẩu', !hasPerm('manage.person.view')],
+      ['households', 'Hộ khẩu', !hasPerm('manage.household.view')]] };
 }
+function barTitlesHtml(items, current, ctx) {
+  var cur = items.filter(function (it) { return it[0] === current; })[0] ||
+    items[0];
+  var open = state.panel === 'titles' && state.panelCtx === ctx;
+  return '<div class="bar-titles" data-bar-ctx="' + ctx +
+    '" data-bar-current="' + current + '"><div class="bar-track">' +
+    items.map(function (it) {
+      var locked = !!it[2], on = it[0] === current;
+      return '<span class="bar-title' + (on ? ' on' : '') +
+        (locked ? ' is-locked' : '') + '" data-bar-tab="' + it[0] +
+        '" aria-hidden="true">' + esc(it[1]) +
+        (locked ? lockIcoHtml() : '') + '</span>';
+    }).join('') + '</div>' +
+    '<button type="button" class="bar-title-hit" aria-haspopup="menu" ' +
+    'aria-expanded="' + open + '" aria-label="' + esc(cur[1]) +
+    '. Chọn mục" onclick="toggleBarTitles(\'' + ctx + '\')"></button></div>';
+}
+function positionBarTitles(el, animate) {
+  if (!el) return;
+  var track = el.querySelector('.bar-track');
+  var label = el.querySelector('.bar-title.on') ||
+    el.querySelector('.bar-title');
+  if (!track || !label || !el.clientWidth) return;
+  var x = el.clientWidth / 2 - (label.offsetLeft + label.offsetWidth / 2);
+  if (!animate) track.classList.add('no-anim');
+  track.style.transform = 'translateX(' + x + 'px)';
+  if (!animate) { void track.offsetWidth; track.classList.remove('no-anim'); }
+}
+function initBarTitles() {
+  document.querySelectorAll('.bar-titles').forEach(function (el) {
+    positionBarTitles(el, false);
+  });
+}
+function updateBarTitles(el, value) {
+  if (!el) return;
+  el.setAttribute('data-bar-current', value);
+  var curLabel = '';
+  el.querySelectorAll('.bar-title').forEach(function (label) {
+    var on = label.getAttribute('data-bar-tab') === value;
+    label.classList.toggle('on', on);
+    if (on) curLabel = label.textContent.trim();
+  });
+  var hit = el.querySelector('.bar-title-hit');
+  if (hit) {
+    hit.setAttribute('aria-expanded', 'false');
+    if (curLabel) hit.setAttribute('aria-label', curLabel + '. Chọn mục');
+  }
+  positionBarTitles(el, !reducedMotion());
+}
+function rerenderBarCtx(ctx) {
+  if (ctx === 'sos') return renderSos();
+  if (ctx === 'cleaning') return renderCleaning();
+  return state.manageMode === 'households'
+    ? renderHouseholds() : renderSearch();
+}
+function toggleBarTitles(ctx) {
+  var closing = state.panel === 'titles' && state.panelCtx === ctx;
+  state.panel = closing ? null : 'titles';
+  state.panelCtx = ctx;
+  rerenderBarCtx(ctx);
+}
+function chooseBarTitle(ctx, value) {
+  var spec = barTitleSpec(ctx);
+  var item = spec.items.filter(function (it) {
+    return it[0] === value; })[0];
+  if (!item || item[2]) return;
+  state.panel = null;
+  if (value === spec.current) { rerenderBarCtx(ctx); return; }
+  rerenderBarCtx(ctx);
+  if (ctx === 'sos') setSosTab(value);
+  else if (ctx === 'cleaning') openCleanGroup(value, true);
+  else setManageMode(value);
+}
+window.addEventListener('resize', function () { initBarTitles(); });
 function manageAddBtnHtml() {
   var hh = state.manageMode === 'households';
   var canAdd = hh ? hasPerm('manage.household.create')
@@ -6786,9 +6995,8 @@ function manageBarHtml(ctx, filtering) {
       '" oninput="' + (hh
         ? "state.hhQuery=this.value;state.hhPage=1;debounceRender('hh',this.value,renderHouseholdList)"
         : "state.query=this.value;state.page=1;debounceRender('list',this.value,renderList)") + '">'
-    : barTitlesHtml([['residents', 'Nhân khẩu', !hasPerm('manage.person.view')],
-        ['households', 'Hộ khẩu', !hasPerm('manage.household.view')]],
-        state.manageMode, 'setManageMode');
+    : barTitlesHtml(barTitleSpec('manage').items, state.manageMode,
+        'manage');
   return '<div class="search-row float-search merged-bar" data-merged="manage">' +
     manageAddBtnHtml() + mid + magBtnHtml(ctx, open) +
     sortFilterIcons(ctx, filtering) + '</div>';
@@ -6799,7 +7007,7 @@ function renderSearch() {
   $('main').innerHTML =
     manageBarHtml('search', filtering) + listCountHtml('searchCount') +
     panelHtml() + '<div id="list" data-list-view="search" data-list-view-mode="' + listViewMode('search') + '"></div>';
-  renderList();
+  renderList(); initBarTitles();
 }
 function pagerHtmlFor(total, pos, page, goFn) {
   /* Quy tắc v232: quá 100 bản ghi (sau lọc) mới hiện thanh trang;
@@ -6936,18 +7144,10 @@ function mapsHref(v) {
   if (/^https:\/\/(www\.google\.[a-z.]+\/maps(\/|$|\?)|maps\.google\.[a-z.]+(\/|$|\?)|maps\.app\.goo\.gl(\/|$)|goo\.gl\/maps(\/|$))/.test(s)) return s;
   return '';
 }
-var pinGradSeq = 0;
 function pinSvg() {
-  /* v254 — ghim gradient cầu vồng đỏ-cam-vàng-xanh lá-xanh dương-tím
-     quanh ghim, tâm trắng, như ghim Google Maps */
-  var gid = 'pinGrad' + (++pinGradSeq);
+  /* v315 — ghim một màu đỏ vị trí, bỏ gradient cầu vồng lệch tông */
   return '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-    '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="#FF3B30"/><stop offset=".2" stop-color="#FF9500"/>' +
-    '<stop offset=".4" stop-color="#FFCC00"/><stop offset=".6" stop-color="#34C759"/>' +
-    '<stop offset=".8" stop-color="#007AFF"/><stop offset="1" stop-color="#AF52DE"/>' +
-    '</linearGradient></defs>' +
-    '<path fill="url(#' + gid + ')" d="M12 22S5 16.2 5 10a7 7 0 1 1 14 0c0 6.2-7 12-7 12z"/>' +
+    '<path fill="currentColor" d="M12 22S5 16.2 5 10a7 7 0 1 1 14 0c0 6.2-7 12-7 12z"/>' +
     '<circle cx="12" cy="10" r="2.8" fill="#fff"/></svg>';
 }
 function parseCoords(v) {
@@ -7579,13 +7779,29 @@ function openCleanPerson(id) {
   state.detailId = id; state.screen = 'detail';
   render(); window.scrollTo(0, 0);
 }
-function openCleanGroup(tab) {
+var _cleanSwapTimer = null;
+function openCleanGroup(tab, animate) {
+  if (animate && state.cleanGroup && state.cleanGroup !== tab &&
+      !reducedMotion()) {
+    var titles = document.querySelector(
+      '.merged-bar[data-merged="cleaning"] .bar-titles');
+    if (titles) {
+      updateBarTitles(titles, tab);
+      clearTimeout(_cleanSwapTimer);
+      _cleanSwapTimer = setTimeout(function () {
+        _cleanSwapTimer = null; openCleanGroup(tab);
+      }, 300);
+      return;
+    }
+  }
+  clearTimeout(_cleanSwapTimer); _cleanSwapTimer = null;
   state.cleanHomeScroll = window.scrollY || 0;
   state.cleanTab = tab; state.cleanGroup = tab;
   state.cleanPage = 1; state.cleanPreview = null;
   renderCleaning(); window.scrollTo(0, 0);
 }
 function closeCleanGroup() {
+  clearTimeout(_cleanSwapTimer); _cleanSwapTimer = null;
   state.cleanGroup = null; state.cleanPreview = null;
   renderCleaning();
   window.scrollTo(0, state.cleanHomeScroll || 0);
@@ -7627,8 +7843,8 @@ function renderCleaning() {
       ? '<input class="search" type="search" placeholder="Tìm kiếm..." value="' +
         esc(state.cleanQuery) +
         '" oninput="state.cleanQuery=this.value;state.cleanPage=1;debounceRender(\'clean\',this.value,function(){renderCleaningList()})">'
-      : barTitlesHtml([['missing', 'Thiếu'], ['dup', 'Trùng'], ['fresh', 'Mới']],
-          state.cleanGroup, 'openCleanGroup')) +
+      : barTitlesHtml(barTitleSpec('cleaning').items, state.cleanGroup,
+          'cleaning')) +
     magBtnHtml('cleaning', cleanOpen) +
     '<button class="icon-btn" aria-label="Sắp xếp" onclick="state.cleanSort=' +
     '(state.cleanSort===\'nameAsc\'?\'nameDesc\':\'nameAsc\');renderCleaningList()">' +
@@ -7641,10 +7857,10 @@ function renderCleaning() {
       : '') +
     listViewBtnHtml('cleaning') +
     infoBtnHtml(state.cleanTab === 'dup' ? 'cleanDup' : state.cleanTab === 'fresh' ? 'cleanFresh' : 'cleanMissing') +
-    '</div>' + listCountHtml('cleanCount') +
+    '</div>' + listCountHtml('cleanCount') + panelHtml() +
     '<div id="cleanList" data-list-view="cleaning" data-list-view-mode="' + listViewMode('cleaning') + '"></div>';
   $('main').innerHTML = html;
-  renderCleaningList(lists);
+  renderCleaningList(lists); initBarTitles();
 }
 function cleanPersonSearch(p) {
   return noAccent([p.hoTen, p.cccd, p.soDienThoai,
@@ -7709,7 +7925,7 @@ function renderCleaningList(lists) {
       (state.cleanPage > 1 ? pager('top', pv.length) : '') + pvBody +
       pager('bottom', pv.length) +
       '<div class="actions" style="margin-top:12px">' +
-      '<button class="btn btn-light" style="color:#C62828" ' +
+      '<button class="btn btn-light" style="color:#D70015" ' +
       (state.cleanBusy ? 'disabled' : '') +
       ' onclick="state.cleanPreview=null;state.cleanPage=1;' +
       'renderCleaningList()">Huỷ</button>' +
@@ -8146,25 +8362,16 @@ function sosCounts() {
   return { da: da, chua: main.length - da };
 }
 function sosTabsHtml() {
-  var c = sosCounts();
   return '<div class="sos-tabs" role="tablist">' +
     '<button type="button" role="tab" class="sos-tab' + (state.sosTab === 'chua' ? ' on' : '') +
-    '" aria-selected="' + (state.sosTab === 'chua') + '" onclick="setSosTab(\'chua\')">Chưa cài <span class="cnt">' + c.chua + '</span></button>' +
+    '" aria-selected="' + (state.sosTab === 'chua') + '" onclick="setSosTab(\'chua\')">Chưa cài</button>' +
     '<button type="button" role="tab" class="sos-tab' + (state.sosTab === 'da' ? ' on' : '') +
-    '" aria-selected="' + (state.sosTab === 'da') + '" onclick="setSosTab(\'da\')">Đã cài <span class="cnt">' + c.da + '</span></button></div>';
+    '" aria-selected="' + (state.sosTab === 'da') + '" onclick="setSosTab(\'da\')">Đã cài</button></div>';
 }
 function setSosTab(tab) {
   state.sosTab = tab; state.sosPage = 1;
   if (sosSyncSelection()) sosRefreshQr();
-  var titles = document.querySelector('.sos-merged .bar-titles');
-  if (titles) {
-    titles.style.setProperty('--bar-i', tab === 'da' ? '1' : '0');
-    titles.querySelectorAll('button[data-bar-tab]').forEach(function (b) {
-      var on = b.getAttribute('data-bar-tab') === tab;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-selected', String(on));
-    });
-  }
+  updateBarTitles(document.querySelector('.sos-merged .bar-titles'), tab);
   var el = $('sosList'); if (el) el.innerHTML = sosListHtml();
 }
 function toggleSosCai(btn, id) {
@@ -8381,16 +8588,13 @@ function renderSos() {
      giữ thanh tiêu đề + Làm mới trên cùng như cũ */
   var topBar = '';
   var sosOpen = barSearchIsOpen('sos', state.sosQuery);
-  var sosCountsNow = sosCounts();
   var searchBar = testMode ? ''
     : '<div class="float-search merged-bar sos-merged" data-merged="sos">' +
       backInSearchHtml("state.tab='features';state.screen=null;render()") +
       (sosOpen
         ? '<input class="search" type="search" placeholder="Tìm kiếm..." aria-label="Tìm tên, số căn cước" value="' +
           esc(state.sosQuery) + '" oninput="sosSearchInput(this)">'
-        : barTitlesHtml([['chua', 'Chưa cài <span class="cnt">' + sosCountsNow.chua + '</span>'],
-            ['da', 'Đã cài <span class="cnt">' + sosCountsNow.da + '</span>']],
-            state.sosTab, 'setSosTab')) +
+        : barTitlesHtml(barTitleSpec('sos').items, state.sosTab, 'sos')) +
       magBtnHtml('sos', sosOpen) +
       sortFilterIcons('sos', filteringActive('sos')) + '</div>' + panelHtml();
   if (testMode) setPagerDock('');
@@ -8419,6 +8623,7 @@ function renderSos() {
     var list = $('sosList');
     if (list && state.sosListScroll) list.scrollTop = state.sosListScroll;
   }
+  initBarTitles();
 }
 function sosTestDefault() {
   return { cccd:'', oldId:'', hoTen:'', gioiTinh:'', ngaySinh:'',
@@ -9004,12 +9209,7 @@ function setManageMode(mode) {
   /* v289 — viên trắng trượt ngay trên thanh hiện tại (một lớp, không
      dựng lại danh sách nặng chặn khung hình), danh sách đổi sau khi
      viên yên: không hai chuyển động chồng nhau, không chữ ghosting */
-  seg.style.setProperty('--bar-i', mode === 'households' ? '1' : '0');
-  seg.querySelectorAll('button[data-bar-tab]').forEach(function (b) {
-    var on = b.getAttribute('data-bar-tab') === mode;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-selected', String(on));
-  });
+  updateBarTitles(seg, mode);
   var addBtn = document.querySelector('.merged-bar .manage-add');
   if (addBtn) {
     var hh = mode === 'households';
@@ -9137,7 +9337,7 @@ function renderHouseholds() {
     '<div id="hhCreateBox">' + (state.hhCreateOpen && canEditHousehold() ? createHouseholdFormHtml() : '') + '</div>' +
     '<div id="hhList" data-list-view="household" data-list-view-mode="' + listViewMode('household') + '"></div>';
   $('main').innerHTML = html;
-  renderHouseholdList();
+  renderHouseholdList(); initBarTitles();
   markDirtyBaseline();
 }
 function goAccountPage() {
@@ -9376,8 +9576,7 @@ function renderHouseholdDetail() {
       ? editIconBtnHtml('openEditHousehold()', lockOfHousehold(h.hoId),
           !(hasPerm('manage.household.edit') ||
             hasPerm('manage.household.head') ||
-            hasPerm('manage.household.member'))) : '') +
-    infoBtnHtml('household'));
+            hasPerm('manage.household.member'))) : ''));
   var members = householdMembers(h);
   var html = lockBannerHtml(lockOfHousehold(h.hoId));
   /* v239 — không dải cảnh báo đầu trang: ⚠ cuối đúng trường lỗi
@@ -9404,38 +9603,53 @@ function renderHouseholdDetail() {
       'admin hoặc cộng tác viên được cấp quyền Sửa hộ gia đình.</span>' +
       '<button class="btn btn-light" onclick="goAccountPage()">Tài khoản</button></div>';
   }
+  var editing = state.hhFormMode === 'edit' && editor;
+  var editHead = state.hhEditChuHoId ? byId(state.hhEditChuHoId) : null;
   html += '<h2 class="group">Thông tin hộ</h2><div class="card group-card">' +
-    '<div class="detail-row"><div class="detail-label">Số hộ khẩu' + hhWarnIcon('soHoKhau') + '</div>' +
-    '<div class="detail-value">' + esc(h.soHoKhau) + '</div></div>' +
-    '<div class="detail-row"><div class="detail-label">Chủ hộ' + hhWarnIcon('tenChuHo') + '</div>' +
-    '<div class="detail-value">' + esc(h.tenChuHo || 'Chưa có chủ hộ') + '</div></div>' +
+    (editing
+      ? '<div class="detail-row hh-edit-row"><div class="detail-label">Số hộ khẩu' +
+        hhWarnIcon('soHoKhau') + '</div>' +
+        '<input class="hh-edit-input" id="hhEditSo" aria-label="Số hộ khẩu" value="' +
+        esc(state.hhEditSo != null ? state.hhEditSo : h.soHoKhau) + '"></div>' +
+        '<div class="detail-row hh-edit-row"><div class="detail-label">Chủ hộ' +
+        hhWarnIcon('tenChuHo') + '</div>' +
+        '<button type="button" class="choice-btn hh-edit-choice" ' +
+        'onclick="openEditHeadPicker()"><span class="cv">' +
+        esc(editHead ? editHead.hoTen : 'Chọn nhân khẩu làm chủ hộ') +
+        '</span><span class="chev">›</span></button></div>'
+      : '<div class="detail-row"><div class="detail-label">Số hộ khẩu' + hhWarnIcon('soHoKhau') + '</div>' +
+        '<div class="detail-value">' + esc(h.soHoKhau) + '</div></div>' +
+        '<div class="detail-row"><div class="detail-label">Chủ hộ' + hhWarnIcon('tenChuHo') + '</div>' +
+        '<div class="detail-value">' + esc(h.tenChuHo || 'Chưa có chủ hộ') + '</div></div>') +
     '<div class="detail-row"><div class="detail-label">Thường trú</div>' +
     '<div class="detail-value">' + esc(dash(householdThuongTru(h))) + '</div></div>' +
     (mainAreasList().length
       ? '<div class="detail-row"><div class="detail-label">Địa bàn</div>' +
         '<div class="detail-value">' +
         (householdInMainArea(h) ? 'Trong địa bàn' : 'Ngoài địa bàn') +
-        '</div></div>' : '') +
-    '<div class="detail-row"><div class="detail-label">Nhân khẩu' + hhWarnIcon('mqhChuHo') + '</div>' +
-    '<div class="detail-value">' + h.memberCount + ' người</div></div></div>';
-  if (state.hhFormMode === 'edit' && editor) html += editHouseholdFormHtml(h);
+        '</div></div>' : '') + '</div>';
+  if (editing) html += editHouseholdFormHtml(h);
   html += '<h2 class="group">Nhân khẩu · ' + members.length + ' người</h2>' +
     '<div class="card group-card">' +
-    (members.length ? members.map(function (p) { return householdMemberRowHtml(h, p, editor); }).join('')
+    (members.length ? members.map(function (p, i) {
+        return householdMemberRowHtml(h, p, editor, i);
+      }).join('')
       : '<div class="note-row">Chưa có nhân khẩu.</div>') + '</div>';
+  if (!state.hhFormMode) {
+    var canMember = hasPerm('manage.household.member');
+    html += '<div class="hh-detail-actions">' +
+      '<button type="button" class="btn' + (canMember ? '' : ' is-locked') + '"' +
+      (canMember ? ' onclick="openAddMember()"'
+        : ' aria-disabled="true" onclick="return false"') +
+      '>+ Thêm nhân khẩu' + (canMember ? '' : ' ' + lockIcoHtml()) + '</button>' +
+      '<button type="button" class="btn btn-light' + (canMember ? '' : ' is-locked') + '"' +
+      (canMember ? ' onclick="openMoveMemberPicker()"'
+        : ' aria-disabled="true" onclick="return false"') +
+      '>Chuyển nhân khẩu' + (canMember ? '' : ' ' + lockIcoHtml()) + '</button></div>';
+  }
   if (editor && state.hhFormMode === 'addMember') html += addMemberFormHtml(h);
   else if (editor && state.hhFormMode === 'move') html += moveMemberFormHtml(h);
-  /* v254 — nút + Thêm nhân khẩu chuyển vào Sửa hộ, màn xem không còn */
   html += '<div class="warn" id="hhWarn"></div>';
-  /* v277 — Xoá hộ cuối chi tiết/sửa hộ như Xoá nhân khẩu cuối form người:
-     chỉ admin bấm được, CTV ổ khoá không phản ứng (backend chặn thêm). */
-  html += '<div class="actions form-end-actions">' +
-    (isAdminUser()
-      ? '<button type="button" class="btn btn-danger form-del" id="hhDelBtn" ' +
-        'onclick="deleteHouseholdAsk()">Xoá hộ</button>'
-      : '<button type="button" class="btn btn-danger form-del is-locked" id="hhDelBtn" ' +
-        'aria-disabled="true" onclick="return false">Xoá hộ ' + lockIcoHtml() + '</button>') +
-    '</div>';
   $('main').innerHTML = html;
   markDirtyBaseline();
 }
@@ -9540,7 +9754,7 @@ function deleteHouseholdYes(btn) {
     inlineError(msg);
   });
 }
-function householdMemberRowHtml(h, p, editor) {
+function householdMemberRowHtml(h, p, editor, idx) {
   var isHead = p.id === h.chuHoId;
   var rel = text(p.mqhChuHo);
   var relLv = warningLevelOf('mqhChuHo');
@@ -9550,10 +9764,11 @@ function householdMemberRowHtml(h, p, editor) {
       '">' + (relLv ? warnInlineHtml(relLv) : '') + 'Chưa có quan hệ</span>';
   var main = '<button type="button" class="hh-member-main" ' +
     'onclick="openDetailFromHousehold(' + jsArg(p.id) + ')">' +
-    '<span class="hh-member-top"><span class="hh-member-name' +
+    '<span class="stt">' + ((idx || 0) + 1) + '</span>' +
+    '<span class="hh-member-content"><span class="hh-member-top"><span class="hh-member-name' +
     genderNameCls(p.gioiTinh) + '">' + esc(p.hoTen) +
     '</span>' + pill + lockBadgeHtml(lockOfResident(p.id)) + '</span>' +
-    '<span class="hh-member-meta">' + esc(personMeta(p, true)) + '</span></button>';
+    '<span class="hh-member-meta">' + esc(personMeta(p, true)) + '</span></span></button>';
   if (!editor) return '<div class="hh-swipe"><div class="hh-member-row">' + main + '</div></div>';
   var actionLabel = isHead ? 'Đổi chủ hộ' : 'Chuyển hộ';
   return '<div class="hh-swipe" data-hh-swipe="' + esc(p.id) + '" ' +
@@ -9685,30 +9900,22 @@ function openEditHousehold() {
   if (guardRecordLock(lockOfHousehold(state.householdId))) return;
   var h = householdById(state.householdId);
   state.hhEditChuHoId = h ? h.chuHoId : '';
+  state.hhEditSo = h ? h.soHoKhau : '';
   state.hhFormMode = 'edit';
   renderHouseholdDetail();
 }
 function editHouseholdFormHtml(h) {
-  var head = state.hhEditChuHoId ? byId(state.hhEditChuHoId) : null;
-  return '<h2 class="group">Sửa hộ</h2><div class="card form-card">' +
-    '<label class="field"><span>Số hộ khẩu <span class="req-star">*</span></span>' +
-    '<input id="hhEditSo" value="' + esc(h.soHoKhau) + '"></label>' +
-    '<div class="field" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 16px">' +
-    '<span style="flex:0 1 42%;font-size:17px">Chủ hộ <span class="req-star">*</span></span>' +
-    '<button type="button" class="choice-btn" onclick="openEditHeadPicker()">' +
-    '<span class="cv">' + esc(head ? head.hoTen : 'Chọn nhân khẩu làm chủ hộ') +
-    '</span><span class="chev">›</span></button></div>' +
-''
-    '<div class="actions form-end-actions"><button class="btn btn-light hh-cancel form-back" onclick="state.hhFormMode=null;renderHouseholdDetail()">Quay lại</button>' +
-    '<button class="btn form-save" id="hhEditBtn" onclick="submitEditHousehold()">Lưu thay đổi</button></div>' +
-    '<div class="actions"><button class="btn' +
-    (lockOfHousehold(h.hoId) ? ' btn-locked' : '') +
-    '" onclick="openAddMemberFromEdit()">+ Thêm nhân khẩu</button></div>';
+  return '<div class="actions form-end-actions hh-detail-actions">' +
+    '<button class="btn btn-light hh-cancel form-back" ' +
+    'onclick="state.hhFormMode=null;renderHouseholdDetail()">Huỷ</button>' +
+    '<button class="btn form-save" id="hhEditBtn" ' +
+    'onclick="submitEditHousehold()">Lưu thay đổi</button></div>';
 }
 function openAddMemberFromEdit() {
   confirmLeaveDirty(function () { openAddMember(); });
 }
 function openEditHeadPicker() {
+  var soEl = $('hhEditSo'); if (soEl) state.hhEditSo = soEl.value;
   var h = householdById(state.householdId);
   openPicker('Chủ hộ — nhân khẩu của hộ',
     personPickerOptions(householdMembers(h)),
@@ -9728,12 +9935,15 @@ function openAddMember() {
   state.hhFormMode = 'addMember';
   state.hhAddMode = 'existing';
   state.hhAddResidentId = '';
+  state.hhAddMqh = '';
   renderHouseholdDetail();
+  var el = $('hhAddBox');
+  if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 }
 function addMemberFormHtml(h) {
   var mode = state.hhAddMode || 'existing';
   var person = state.hhAddResidentId ? byId(state.hhAddResidentId) : null;
-  return '<h2 class="group">Thêm nhân khẩu</h2><div class="card form-card">' +
+  return '<div id="hhAddBox"><h2 class="group">Thêm nhân khẩu</h2><div class="card form-card">' +
     '<div class="field" style="display:block;padding:10px 16px"><div class="seg">' +
     '<button class="' + (mode === 'existing' ? 'on' : '') +
     '" onclick="state.hhAddMode=\'existing\';renderHouseholdDetail()">Chọn nhân khẩu có sẵn</button>' +
@@ -9746,12 +9956,13 @@ function addMemberFormHtml(h) {
         '<span class="cv">' + esc(person ? person.hoTen : 'Chọn nhân khẩu chưa thuộc hộ') +
         '</span><span class="chev">›</span></button></div>'
       : minimalPersonFieldsHtml('hhMember')) +
-    relationPickerHtml('hhAddMqh', '', !h.chuHoId) +
+    relationPickerHtml('hhAddMqh', state.hhAddMqh || '', !h.chuHoId) +
     '</div><div class="actions">' +
     '<button class="btn btn-light hh-cancel" onclick="state.hhFormMode=null;renderHouseholdDetail()">Huỷ</button>' +
-    '<button class="btn" id="hhAddBtn" onclick="submitAddMember()">Thêm</button></div>';
+    '<button class="btn" id="hhAddBtn" onclick="submitAddMember()">Thêm</button></div></div>';
 }
 function openAddMemberPicker() {
+  var rel = $('hhAddMqh'); if (rel) state.hhAddMqh = rel.value;
   openPicker('Nhân khẩu chưa thuộc hộ',
     personPickerOptions(unassignedResidents()),
     state.hhAddResidentId || '',
@@ -9759,6 +9970,11 @@ function openAddMemberPicker() {
 }
 function submitAddMember(done) {
   var input = { mqhChuHo: text(($('hhAddMqh') || {}).value) };
+  state.hhAddMqh = input.mqhChuHo;
+  if (!input.mqhChuHo) {
+    hhFormError('Chưa chọn Quan hệ với chủ hộ.');
+    if (done) done(false); return;
+  }
   if ((state.hhAddMode || 'existing') === 'existing') {
     if (!state.hhAddResidentId) { hhFormError('Chưa chọn nhân khẩu.'); if (done) done(false); return; }
     input.residentId = state.hhAddResidentId;
@@ -9770,6 +9986,30 @@ function submitAddMember(done) {
   hhSubmit('hhAddBtn', 'Thêm', 'addHouseholdMember',
     [auth ? auth.token : '', state.householdId, input],
     function () { state.hhFormMode = null; renderHouseholdDetail(); }, null, done);
+}
+function openMoveMemberPicker() {
+  var h = householdById(state.householdId);
+  if (!h) return;
+  if (guardRecordLock(lockOfHousehold(h.hoId))) return;
+  var members = householdMembers(h);
+  if (!members.length) {
+    inlineError('Hộ chưa có nhân khẩu để chuyển.');
+    return;
+  }
+  openPicker('Chuyển nhân khẩu',
+    members.map(function (p) {
+      return { value: p.id,
+        label: p.hoTen + (p.id === h.chuHoId ? ' · Chủ hộ' : '') +
+          (p.namSinh ? ' · ' + p.namSinh : '') };
+    }), '', function (v) {
+      if (v === h.chuHoId) {
+        var head = byId(v);
+        inlineError((head ? head.hoTen : 'Chủ hộ') +
+          ' là chủ hộ. Đổi chủ hộ trước rồi mới chuyển nhân khẩu này.');
+        return;
+      }
+      openMoveMember(v);
+    });
 }
 function openMoveMember(residentId) {
   if (guardRecordLock(lockOfResident(residentId) ||
@@ -9804,7 +10044,7 @@ function moveMemberFormHtml(h) {
       '<span class="cv">' + esc(state.hhMoveMqh || '') + '</span>' +
       '<span class="chev">›</span></button></div>';
   }
-  return '<div id="hhMoveBox"><h2 class="group">Chuyển hộ</h2><div class="card form-card">' +
+  return '<div id="hhMoveBox"><h2 class="group">Chuyển nhân khẩu</h2><div class="card form-card">' +
     '<div class="note-row hh-move-title">Chuyển <b class="' +
     genderNameCls(p && p.gioiTinh).trim() + '">' + esc(p ? p.hoTen : '') +
     '</b> đến hộ:</div>' +
@@ -9846,6 +10086,17 @@ function openMoveTargetPicker() {
 function submitMoveMember(done) {
   if (!state.hhMoveTargetId) { hhFormError('Chưa chọn hộ gia đình.'); if (done) done(false); return; }
   var none = state.hhMoveTargetId === '__none__';
+  if (!none && !text(state.hhMoveMqh)) {
+    hhFormError('Chưa chọn Quan hệ với chủ hộ ở hộ đích.');
+    if (done) done(false); return;
+  }
+  var moving = byId(state.hhMemberId);
+  var fromH = moving && moving.hoId ? householdById(moving.hoId) : null;
+  if (fromH && fromH.chuHoId === state.hhMemberId) {
+    hhFormError((moving ? moving.hoTen : 'Chủ hộ') +
+      ' là chủ hộ. Đổi chủ hộ trước rồi mới chuyển nhân khẩu này.');
+    if (done) done(false); return;
+  }
   var y = window.scrollY || 0;
   hhSubmit('hhMoveBtn', 'Chuyển', 'moveHouseholdMember',
     [auth ? auth.token : '', state.hhMemberId, none ? '' : state.hhMoveTargetId,
@@ -13341,7 +13592,7 @@ document.addEventListener('touchend', function (e) {
   } else {
     var order = ['missing', 'dup', 'fresh'];
     var i = order.indexOf(state.cleanGroup) + (left ? 1 : -1);
-    if (i >= 0 && i < order.length) openCleanGroup(order[i]);
+    if (i >= 0 && i < order.length) openCleanGroup(order[i], true);
   }
 }, { passive: true });
 document.addEventListener('click', function (e) {
@@ -13361,7 +13612,8 @@ document.addEventListener('click', function (e) {
 var searchCollapse = { bar: null, source: '', lastY: 0, acc: 0, born: 0 };
 function searchBarEl() {
   var bar = document.querySelector('#main .float-search');
-  if (!bar || !bar.querySelector('input[type="search"]')) return null;
+  if (!bar || (!bar.querySelector('input[type="search"]') &&
+      !bar.classList.contains('merged-bar'))) return null;
   return bar;
 }
 function enhanceSearchCollapse() {
