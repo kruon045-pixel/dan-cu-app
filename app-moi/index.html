@@ -11216,8 +11216,7 @@ function area4PickerHtml(ctx) {
     'onchange="area4LevelPick(this.value)">' +
     [1, 2, 3, 4].map(function (n) {
       return '<option value="' + n + '"' +
-        (lv === n ? ' selected' : '') + '>' +
-        AREA_LEVEL_NAMES[n] + '</option>';
+        (lv === n ? ' selected' : '') + '>Cấp ' + n + '</option>';
     }).join('') + '</select></div>' +
     AREA4_LEVELS.slice(lv - 1).map(function (l) {
       var opts = area4Options(l[0], sel);
