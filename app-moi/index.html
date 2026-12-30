@@ -2314,6 +2314,9 @@ body.dark .float-search.search-collapsed{background:transparent;
   /* v258 — bộ lọc đầy đủ: nhóm xổ/thu, chân Xoá bộ lọc | Áp dụng
      dính đáy bảng, chọn là nháp tới khi Áp dụng */
   .filter-panel{padding-bottom:0;overscroll-behavior:contain}
+  /* v309 — mọi bảng Sắp xếp/Lọc cuộn nội dung trong bảng trước khi ẩn */
+  .panel-card{max-height:calc(100dvh - 196px);overflow-y:auto;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .filter-group-btn{width:100%;border:0;background:transparent;
     display:flex;align-items:center;gap:6px;padding:15px 16px 5px;
     font-size:13px;font-weight:700;letter-spacing:.2px;color:#8A8A8E;
@@ -3307,7 +3310,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '308-tong-quan-a-vong-tron';
+var VERSION = '309-vuot-bang-bien-do';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -5478,8 +5481,10 @@ function togglePanel(name, ctx) {
   }
   rerenderCtx(ctx);
 }
-/* Bảng phụ sắp xếp/lọc đang hiện: vuốt danh sách/nội dung thì ẩn đi (toàn app).
-   Vuốt trong bảng Lọc dài vẫn cuộn bảng; chỉ ẩn khi vuốt quá đầu/cuối bảng. */
+/* Bảng phụ sắp xếp/lọc đang hiện: vuốt ngoài bảng thì ẩn đi (toàn app).
+   v309 — vuốt TRONG bảng: cuộn nội dung trước; đã cuộn trong cùng một
+   lượt vuốt thì không ẩn. Chỉ ẩn khi vuốt kịch ở đầu/cuối bảng với biên
+   độ lớn (dọc 120px, ngang 140px) — trước đây 28px nên ẩn ngay. */
 var panelSwipe = null, panelSwipeAt = 0, panelSwipeHidden = false, panelSwipeEnd = null;
 function hidePanelBySwipe(suppressClick) {
   if (!state.panel) return;
@@ -5513,21 +5518,25 @@ document.addEventListener('touchstart', function (e) {
   if (target.closest && target.closest('.float-search')) return;
   var panel = target.closest ? target.closest('.panel-card') : null;
   panelSwipe = { x: t.clientX, y: t.clientY, panel: panel,
-    top: panel ? panel.scrollTop : 0 };
+    top: panel ? panel.scrollTop : 0, scrolled: false };
 }, { passive: true });
 document.addEventListener('touchmove', function (e) {
   if (!panelSwipe || !state.panel) return;
   var t = e.touches && e.touches[0]; if (!t) return;
   var dx = t.clientX - panelSwipe.x, dy = t.clientY - panelSwipe.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
   var panel = panelSwipe.panel;
-  if (panel && panel.classList.contains('filter-panel')) {
-    var atTop = panelSwipe.top <= 0;
-    var atBottom = panelSwipe.top + panel.clientHeight >= panel.scrollHeight - 1;
-    var sideways = Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5;
-    if (!sideways && !((dy > 28 && atTop) || (dy < -28 && atBottom))) return;
+  if (!panel) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 28) hidePanelBySwipe();
+    return;
   }
-  hidePanelBySwipe();
+  /* Nội dung bảng đã cuộn trong lượt vuốt này: để cuộn hết, không ẩn. */
+  if (Math.abs(panel.scrollTop - panelSwipe.top) > 2) panelSwipe.scrolled = true;
+  if (panelSwipe.scrolled) return;
+  var atTop = panelSwipe.top <= 1;
+  var atBottom = panelSwipe.top + panel.clientHeight >= panel.scrollHeight - 1;
+  var sideways = Math.abs(dx) >= 140 && Math.abs(dx) > Math.abs(dy) * 1.5;
+  if (sideways || (dy >= 120 && atTop) || (dy <= -120 && atBottom))
+    hidePanelBySwipe();
 }, { passive: true });
 document.addEventListener('touchend', function (e) {
   panelSwipe = null;
