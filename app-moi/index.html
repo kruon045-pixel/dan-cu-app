@@ -2926,6 +2926,39 @@ body.dark .float-search.search-collapsed{background:transparent;
      trong thẻ, không đệm 48px như danh sách toàn màn */
   .ov-card .empty{padding:20px 16px 24px}
 
+  /* v308 — Tổng quan A: một thẻ Dân số, Tổng vòng lớn ở giữa,
+     Giới tính/Tuổi vòng nhỏ song song; chú thích cả hai xếp dọc
+     một cột như nhau, sau đó mới tới nhóm cột Thôn/Tổ. */
+  .ov-pop-group .ov-pop-legend-v{margin-top:14px}
+  .ov-pop-group .ov-legend>button.ov-leg:first-child{padding-top:8px;margin-top:0}
+  .ov-pop-group .ov-legend>button.ov-leg:last-child{padding-bottom:8px;margin-bottom:0}
+  .ov-pop-group .ov-leg{padding-top:8px;padding-bottom:8px}
+  .ov-pop-group .ov-leg .val{font-weight:700;color:inherit}
+  .ov-subgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;
+    margin-top:16px;padding-top:16px;border-top:1px solid rgba(60,60,67,.14)}
+  body.dark .ov-subgrid{border-top-color:rgba(255,255,255,.12)}
+  .ov-sub{min-width:0}
+  .ov-subtitle{font-size:16px;font-weight:700;text-align:center;margin-bottom:12px}
+  .ov-sub .ov-donut{width:min(132px,100%);height:auto;aspect-ratio:1;margin:0 auto}
+  .ov-sub .ov-donut::after{inset:18.2%}
+  .ov-sub .ov-legend{margin-top:12px}
+  .ov-sub .ov-leg{font-size:14px;gap:6px;padding-top:7px;padding-bottom:7px}
+  .ov-sub .ov-dot{width:10px;height:10px}
+  .ov-sub .ov-leg .lab{white-space:nowrap}
+  @media (max-width:380px){
+    .ov-subgrid{gap:14px}
+    .ov-pop-group .ov-pop-donut{width:148px;height:148px}
+    .ov-sub .ov-donut{width:min(116px,100%)}
+    .ov-sub .ov-leg{font-size:13px}
+    .ov-subtitle{font-size:15px}
+  }
+  @media (min-width:700px){
+    .ov-pop-group .ov-pop-donut{width:184px;height:184px}
+    .ov-pop-group .ov-pop-donut::after{inset:33px}
+    .ov-subgrid{gap:32px}
+    .ov-sub .ov-donut{width:148px}
+  }
+
   /* v286 — viên trắng Quản lý bao trọn mục đang chọn VÀ dấu + ở giữa:
      một viên duy nhất trượt liên tục, dấu + không còn viên xám riêng */
   .manage-seg{position:relative;isolation:isolate}
@@ -3274,7 +3307,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '307-bo-dau-lon-tong-quan';
+var VERSION = '308-tong-quan-a-vong-tron';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3763,25 +3796,35 @@ function run(fn, args, ok, fail, timeoutMs) {
   document.head.appendChild(script);
 }
 function skeletonHtml() {
-  /* Khung mờ mở app = Tổng quan thật: donut Số dân 168px + chú thích
-     3 cột, cột Thôn/Tổ cao 168px, donut Giới tính/Tuổi 132px + chú
-     thích phải — đúng vị trí/kích thước trang mặc định, không generic. */
+  /* Khung mờ mở app = Tổng quan A thật: một thẻ Dân số (vòng Tổng
+     lớn giữa + chú thích dọc, Giới tính/Tuổi vòng nhỏ song song +
+     chú thích dọc), rồi thẻ cột Thôn/Tổ. */
   var line = function (w, h, mt) {
     return '<span class="skl" style="display:block;width:' + w +
       ';height:' + h + 'px;border-radius:7px' +
       (mt ? ';margin-top:' + mt + 'px' : '') + '"></span>';
   };
-  var title = line('34%', 17);
-  var popLeg = '';
-  for (var i = 0; i < 3; i++)
-    popLeg += '<div class="ov-pop-leg">' + line('70%', 14) +
-      line('52%', 16, 6) + '</div>';
-  var pop = '<div class="card ov-card ov-skl">' +
-    '<div class="ov-title">' + title + '</div>' +
+  var legend = function (rows) {
+    var out = '';
+    for (var i = 0; i < rows; i++)
+      out += '<div class="ov-leg">' + line('46%', 15) +
+        '<span style="flex:1"></span>' + line('52px', 15) + '</div>';
+    return '<div class="ov-legend">' + out + '</div>';
+  };
+  var sub = function () {
+    return '<div class="ov-sub"><div class="ov-subtitle">' +
+      line('54%', 16) + '</div><div class="ov-donut" ' +
+      'style="background:rgba(120,120,128,.20)"><div class="ov-donut-center">' +
+      line('48px', 20) + line('42px', 12, 4) + '</div></div>' +
+      legend(4) + '</div>';
+  };
+  var pop = '<div class="card ov-card ov-skl ov-pop-group">' +
+    '<div class="ov-title">' + line('24%', 17) + '</div>' +
     '<div class="ov-pop-donut-wrap"><div class="ov-donut ov-pop-donut" ' +
     'style="background:rgba(120,120,128,.20)"><div class="ov-donut-center">' +
     line('64px', 30) + line('76px', 13, 5) + '</div></div></div>' +
-    '<div class="ov-pop-legend">' + popLeg + '</div></div>';
+    '<div class="ov-pop-legend-v">' + legend(3) + '</div>' +
+    '<div class="ov-subgrid">' + sub() + sub() + '</div></div>';
   var heights = [132, 96, 118, 74, 108, 62];
   var cols = heights.map(function (h) {
     return '<div class="ov-col"><div class="ov-col-bars">' +
@@ -3793,20 +3836,7 @@ function skeletonHtml() {
     line('62%', 17) + '</div><div class="ov-bar-legend">' +
     line('92px', 14) + line('92px', 14) + '</div>' +
     '<div class="ov-bars">' + cols + '</div></div>';
-  var donutCard = function (rows) {
-    var leg = '';
-    for (var i = 0; i < rows; i++)
-      leg += '<div class="ov-leg">' + line('46%', 15) +
-        '<span style="flex:1"></span>' + line('64px', 15) + '</div>';
-    return '<div class="card ov-card ov-skl"><div class="ov-title">' +
-      title + '</div><div class="ov-donut-wrap">' +
-      '<div class="ov-donut" style="background:rgba(120,120,128,.20)">' +
-      '<div class="ov-donut-center">' + line('48px', 20) +
-      line('56px', 12, 4) + '</div></div>' +
-      '<div class="ov-legend">' + leg + '</div></div></div>';
-  };
-  return '<div aria-hidden="true">' + pop + khu + donutCard(4) +
-    donutCard(4) + '</div>';
+  return '<div aria-hidden="true">' + pop + khu + '</div>';
 }
 function skeletonNavHtml() {
   var out = '';
@@ -5119,7 +5149,7 @@ function ovDonutTap(ev, kind) {
     if (frac < acc) { openOverviewList(kind, data.items[i].key); return; }
   }
 }
-function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
+function donutCircleHtml(title, items, total, centerLabel, big, kind) {
   var acc = 0, parts = [];
   items.forEach(function (it) {
     if (!it.value || !total) return;
@@ -5130,7 +5160,7 @@ function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
   if (!parts.length) parts.push('#C7C7CC 0% 100%');
   if (kind) ovDonutData[kind] = { total: total,
     items: items.filter(function (it) { return it.value > 0; }) };
-  var donut = '<div class="ov-donut' + (legendBelow ? ' ov-pop-donut' : '') +
+  return '<div class="ov-donut' + (big ? ' ov-pop-donut' : '') +
     (kind ? ' ov-donut-tap' : '') + '"' +
     (kind ? ' role="button" aria-label="' + esc(title) +
       ': bấm vào từng phần để xem danh sách" onclick="ovDonutTap(event,\'' +
@@ -5138,6 +5168,21 @@ function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
     ' style="background:conic-gradient(' + parts.join(',') +
     ')"><div class="ov-donut-center"><b>' + fmtNum(total) + '</b><span>' +
     esc(centerLabel || 'tổng số') + '</span></div></div>';
+}
+function ovLegendHtml(items, total, kind, showPct) {
+  var legend = items.map(function (it) {
+    return '<button type="button" class="ov-leg" aria-label="Xem danh sách ' +
+      esc(it.ariaLabel || it.label) + '" onclick="openOverviewList(\'' + kind + '\',' + jsArg(it.key) + ')"><span class="ov-dot" style="background:' + it.color +
+      '"></span><span class="lab">' + esc(it.label) +
+      (hasPerm('overview.drill') ? '' : lockIcoHtml()) + '</span>' +
+      '<span class="val">' + fmtNum(it.value) +
+      (showPct ? ' · ' + fmtPct(it.value, total) : '') +
+      '</span></button>';
+  }).join('');
+  return '<div class="ov-legend">' + legend + '</div>';
+}
+function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
+  var donut = donutCircleHtml(title, items, total, centerLabel, legendBelow, kind);
   if (legendBelow) {
     var popLegend = items.map(function (it) {
       return '<button type="button" class="ov-pop-leg" aria-label="Xem danh sách ' +
@@ -5151,16 +5196,30 @@ function donutHtml(title, items, total, centerLabel, legendBelow, kind) {
       '<div class="ov-pop-donut-wrap">' + donut + '</div>' +
       '<div class="ov-pop-legend">' + popLegend + '</div></div>';
   }
-  var legend = items.map(function (it) {
-    return '<button type="button" class="ov-leg" aria-label="Xem danh sách ' +
-      esc(it.label) + '" onclick="openOverviewList(\'' + kind + '\',' + jsArg(it.key) + ')"><span class="ov-dot" style="background:' + it.color +
-      '"></span><span class="lab">' + esc(it.label) + '</span>' +
-      '<span class="val">' + fmtNum(it.value) + ' · ' + fmtPct(it.value, total) +
-      '</span></button>';
-  }).join('');
   return '<div class="card ov-card"><div class="ov-title">' + esc(title) + '</div>' +
     '<div class="ov-donut-wrap">' + donut +
-    '<div class="ov-legend">' + legend + '</div></div></div>';
+    ovLegendHtml(items, total, kind, true) + '</div></div>';
+}
+/* v308 — nhóm tròn A: Tổng ở giữa to hơn, Giới tính/Tuổi song song;
+   cả ba vòng donut (không đặc), chú thích Giới tính xếp một dọc
+   đúng như Tuổi. */
+function ovPopulationGroupHtml(popItems, genderItems, ageItems, total) {
+  var sub = function (id, title, items, kind) {
+    return '<section class="ov-sub" data-ov="' + id + '">' +
+      '<div class="ov-subtitle">' + esc(title) + '</div>' +
+      donutCircleHtml(title, items, total, 'người', false, kind) +
+      ovLegendHtml(items, total, kind, false) + '</section>';
+  };
+  return '<div class="card ov-card ov-pop-group">' +
+    '<div class="ov-title">Dân số</div>' +
+    '<div class="ov-pop-donut-wrap">' +
+      donutCircleHtml('Số dân', popItems, total, 'Tổng dân số', true, 'res') +
+    '</div><div class="ov-pop-legend-v">' +
+      ovLegendHtml(popItems, total, 'res', false) + '</div>' +
+    '<div class="ov-subgrid">' +
+      sub('gender', 'Giới tính', genderItems, 'gender') +
+      sub('age', 'Tuổi', ageItems, 'age') +
+    '</div></div>';
 }
 function renderOverview() {
   header('Tổng quan');
@@ -5192,10 +5251,10 @@ function renderOverview() {
     { key:'Chưa rõ', label:'Chưa rõ', value:gender['Chưa rõ'], color:'#AEAEB2' }
   ].filter(function (it) { return it.value > 0; });
   var ageItems = [
-    { key:'adult', label:'Đủ 18 tuổi trở lên', value:age.adult, color:'#3EC6A7' },
-    { key:'teen', label:'Đủ 16 đến dưới 18 tuổi', value:age.teen, color:'#A78BFA' },
-    { key:'child', label:'Dưới 16 tuổi', value:age.child, color:'#FFB454' },
-    { key:'unknown', label:'Chưa rõ ngày sinh', value:age.unknown, color:'#AEAEB2' }
+    { key:'adult', label:'Đủ 18 tuổi', ariaLabel:'Đủ 18 tuổi trở lên', value:age.adult, color:'#3EC6A7' },
+    { key:'teen', label:'16–dưới 18', ariaLabel:'Đủ 16 đến dưới 18 tuổi', value:age.teen, color:'#A78BFA' },
+    { key:'child', label:'Dưới 16', ariaLabel:'Dưới 16 tuổi', value:age.child, color:'#FFB454' },
+    { key:'unknown', label:'Chưa rõ', ariaLabel:'Chưa rõ ngày sinh', value:age.unknown, color:'#AEAEB2' }
   ].filter(function (it) { return it.value > 0; });
   var khuNames = Object.keys(byKhu).sort(function (a, b) {
     return a.localeCompare(b, 'vi', { numeric:true });
@@ -5222,17 +5281,15 @@ function renderOverview() {
       esc(k).replace(/ ([^ ]+)$/, '&nbsp;$1') + '</button></div>';
   }).join('');
   var blocks = {
-    population: donutHtml('Số dân', [
+    population: ovPopulationGroupHtml([
       { key:'thuong', label:'Thường trú', value:thuong, color:'#3EC6A7' },
       { key:'tam', label:'Tạm trú', value:tam, color:'#FFB454' },
       { key:'unknown', label:'Chưa rõ', value:chuaRo, color:'#AEAEB2' }
-    ], total, 'Tổng số dân', true, 'res'),
+    ], genderItems, ageItems, total),
     area: hasMainAreas ? donutHtml('Địa bàn', [
       { key:'in', label:'Trong', value:areaIn, color:'#3EC6A7' },
       { key:'out', label:'Ngoài', value:areaOut, color:'#AEAEB2' }
     ], total, null, false, 'area') : '',
-    gender: donutHtml('Giới tính', genderItems, total, null, false, 'gender'),
-    age: donutHtml('Tuổi', ageItems, total, null, false, 'age'),
     khu: '<div class="card ov-card"><div class="ov-title">Số dân theo Thôn/Tổ dân phố</div>' +
       (khuNames.length
         ? '<div class="ov-bar-legend"><span><i style="background:#3EC6A7"></i>Thường trú</span>' +
@@ -5242,7 +5299,7 @@ function renderOverview() {
       (chuaRo ? '<button type="button" class="ov-note" onclick="openOverviewList(\'res\',\'unknown\')">Chưa rõ địa chỉ thường trú/tạm trú: <span class="ov-note-tail">' + fmtNum(chuaRo) + ' người</span></button>' : '') +
     '</div>'
   };
-  var order = ['population', 'area', 'khu', 'gender', 'age']
+  var order = ['population', 'area', 'khu']
     .filter(function (id) { return blocks[id]; });
   $('main').innerHTML = (state.noArea ? '<div class="verify-banner"><span class="grow">Tài khoản chưa được admin gán địa bàn quản lý. Chờ admin tích địa bàn đã thiết lập trong Cài đặt → Tài khoản & phân quyền.</span></div>' : '') + '<div id="ovBlocks">' + order.map(function (id) {
     return '<div class="ov-block" data-ov="' + id + '">' + blocks[id] + '</div>';
