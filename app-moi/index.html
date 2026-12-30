@@ -2609,6 +2609,18 @@ body.dark .float-search.search-collapsed{background:transparent;
   .jr2-stt{height:calc(12.5px*1.35 + 2px + 16.5px*1.32)}
   @media (max-width:380px){.jr2-cat{font-size:12px}
     .jr2-stt{height:calc(12px*1.35 + 2px + 16.5px*1.32)}}
+  /* v297 — thẻ Nhật ký chữ vừa cấp iOS, actor không ngắt, không mồ côi */
+  .jr2-head-main{min-width:0}
+  .jr2-right{flex:none}
+  .jr2-actor,.jr2-cat{overflow-wrap:normal;word-break:normal;white-space:nowrap}
+  .jr2-specific{font-size:16px;font-weight:600;line-height:1.3;
+    overflow-wrap:normal;word-break:normal;text-wrap:balance}
+  .jr2-target{font-size:16px;font-weight:600;line-height:1.35;margin-top:10px;
+    overflow-wrap:normal;word-break:normal;text-wrap:balance}
+  .jr2-line{font-size:14.5px;font-weight:400;line-height:1.42;
+    overflow-wrap:normal;word-break:normal;text-wrap:pretty}
+  .jr2-stt{height:calc(12.5px*1.35 + 2px + 16px*1.3)}
+  @media (max-width:380px){.jr2-stt{height:calc(12px*1.35 + 2px + 16px*1.3)}}
   /* v267 — gạch ngang ngăn cách mờ dần về hai đầu toàn app:
      hairline ::before dùng gradient, divider border dùng border-image;
      không đụng viền thẻ/thanh/menu/nút */
@@ -3157,7 +3169,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '296-icon-tron-dong-bo';
+var VERSION = '297-nhat-ky-chu-vua-dung-vai';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -3972,7 +3984,7 @@ function openLockedRecord(recordId) {
   loadRecords(false, function (err) {
     if (err) { inlineError('Không tải được phiếu ' + recordId + '.'); return; }
     if (state.records.some(function (t) { return t.id === recordId; })) open();
-    else inlineError('Phiếu ' + recordId + ' ngoài phạm vi xem của bạn.');
+    else inlineError('Phiếu ' + recordId + ' ngoài phạm vi xem.');
   });
 }
 function guardRecordLock(lock) {
@@ -13029,7 +13041,9 @@ function jrHumanize(t) {
     .replace(/\bApprovalModes\b/g, 'Cách phê duyệt phiếu')
     .replace(/\bFieldSettings\b/g, 'Cài đặt trường thông tin')
     .replace(/\bWarningLevels\b/g, 'Cấp cảnh báo')
-    .replace(/\bWarningFields\b/g, 'Trường cảnh báo');
+    .replace(/\bWarningFields\b/g, 'Trường cảnh báo')
+    .replace(/\s+của bạn(?=[\s:;,.]|$)/g, '')
+    .replace(/^(?:Admin|admin|Quản trị viên) đã /gm, 'Đã ');
   var feat = { residentAdd: 'Thêm người', residentEdit: 'Chỉnh sửa',
     householdCreate: 'Thêm hộ gia đình',
     householdEdit: 'Chỉnh sửa hộ gia đình',
@@ -13139,6 +13153,21 @@ function jrNormalize(d) {
     else if (feat === 'import' || feat === 'verify' ||
         group === 'Nhập dữ liệu') specific = 'Nhập dữ liệu';
   }
+  /* v297 — bản ghi cũ kiểu thông báo "...của bạn": hiển thị lại
+     trung tính theo đối tượng thật, actor đã ở góc phải thẻ. */
+  var acctOld = (summary + '\n' + details + '\n' + target).match(
+    /(?:Admin|admin|Quản trị viên|.+?) đã cập nhật tài khoản của bạn:\s*([\s\S]*)/);
+  if (acctOld || specific === 'Tài khoản đã được cập nhật' ||
+      target === 'Tài khoản đã được cập nhật') {
+    var body = text(acctOld ? acctOld[1] : (details || summary));
+    var nameM = body.match(/Tên tài khoản:\s*.+?\s*→\s*([^;\n]+)/);
+    var acctName = nameM ? text(nameM[1]) : '';
+    cat = 'Cài đặt'; specific = 'Tài khoản & phân quyền';
+    target = 'Cập nhật tài khoản' + (acctName ? ' ' + acctName : '');
+    summary = '';
+    details = body.split(/;\s*|\n/).map(text).filter(function (l) {
+      return l && l !== 'Tài khoản đã được cập nhật'; }).join('\n');
+  }
   var person = jrFindPerson(target);
   var lines = [], kv = [], displayTarget = target;
   if (person) {
@@ -13177,8 +13206,12 @@ function jrNormalize(d) {
     if (d.area) { lines.push({ t: d.area, meta: true });
       kv.push(['Địa bàn', d.area]); }
     if (d.feature && d.id) kv.push(['Mã phiếu', d.id]);
-    if (summary && summary !== target && summary !== specific)
+    if (summary && summary !== target && summary !== specific &&
+        specific !== 'Tài khoản & phân quyền')
       lines.push({ t: summary });
+    if (specific === 'Tài khoản & phân quyền' && details)
+      text(details).split('\n').forEach(function (l) {
+        if (text(l)) lines.push({ t: text(l) }); });
   }
   summary = jrHumanize(summary); details = jrHumanize(details);
   var st = jrStatus(d);
