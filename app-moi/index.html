@@ -3511,7 +3511,7 @@ body.dark .float-search.search-collapsed{background:transparent;
 <script>
 'use strict';
 /* Dân cư — code viết mới tinh. Nền trắng đặc, không hiệu ứng mờ. */
-var VERSION = '316-nhap-moi-dia-ban';
+var VERSION = '317-nhat-ky-loc-dung-nhom';
 /* Tự lên bản mới nhất, người dùng không cần thêm ?v= vào link:
    - đường mở app trong manifest là "./" trơn, không ghim số bản;
    - service worker luôn lấy trang từ mạng trước, bộ nhớ đệm chỉ dự phòng;
@@ -13942,34 +13942,71 @@ var JOURNAL_SUBS = {
   'Cài đặt': ['Cài đặt chung', 'Tài khoản & phân quyền', 'Thông báo',
     'Dữ liệu', 'Khác']
 };
-function jrSubOf(entry) {
+/* v317 — một nguồn phân loại duy nhất cho thẻ, số đếm trong bảng lọc
+   và kết quả lọc. Trước đây thẻ tự suy bản ghi cũ “Cập nhật tài
+   khoản” (group cũ Thông tin) thành Cài đặt, còn lọc không suy nên
+   thẻ Cài đặt lọt vào Thông tin → Chỉnh sửa. */
+function jrClassify(entry) {
   var e = entry || {};
-  var specific = jrSpecific(e.action || e.group, e.group);
-  var info = jrSettingsInfo(specific, e.group, e.target);
-  if (info) return info.section;
-  var cat = jrCategory(specific, e.group, e.feature);
+  var rawSpecific = e.action || e.group, group = e.group || '',
+    target = e.target || '', summary = e.summary || '',
+    details = e.details || '';
+  if (!target && summary && summary !== rawSpecific) target = summary;
+  var specific = jrSpecific(rawSpecific, group);
+  var settingsInfo = jrSettingsInfo(specific, group, target);
+  if (settingsInfo) {
+    specific = settingsInfo.section;
+    target = settingsInfo.target;
+  }
+  var cat = settingsInfo ? 'Cài đặt'
+    : jrCategory(specific, group, e.feature);
+  var sub = '';
   if (cat === 'Tính năng') {
     var f = text(e.feature);
-    if (f === 'vneid' || e.group === 'VNeID' || /^VNeID/.test(specific)) return 'VNeID';
-    if (f === 'sos' || e.group === 'SOS' || /^SOS/.test(specific)) return 'SOS';
-    if (f === 'cleaning' || e.group === 'Làm sạch dữ liệu' ||
-        /^Chuẩn hoá/.test(specific)) return 'Làm sạch dữ liệu';
-    return 'Nhập dữ liệu';
+    if (f === 'vneid' || group === 'VNeID' || /^VNeID/.test(specific))
+      sub = 'VNeID';
+    else if (f === 'sos' || group === 'SOS' || /^SOS/.test(specific))
+      sub = 'SOS';
+    else if (f === 'cleaning' || group === 'Làm sạch dữ liệu' ||
+        /^Chuẩn hoá/.test(specific)) sub = 'Làm sạch dữ liệu';
+    else sub = 'Nhập dữ liệu';
+    specific = sub;
+  } else if (cat === 'Cài đặt') {
+    sub = settingsInfo ? settingsInfo.section : 'Cài đặt chung';
+  } else if (/^(Thêm|Tạo)/.test(specific)) sub = 'Thêm';
+  else if (/^Xoá/.test(specific)) sub = 'Xoá';
+  else sub = 'Chỉnh sửa';
+  /* Bản ghi cũ kiểu thông báo "...của bạn": hiển thị lại trung tính
+     theo đối tượng thật, actor đã ở góc phải thẻ. Suy đúng nhóm
+     Cài đặt ở đây để thẻ/lọc/số đếm khớp nhau, không sửa dữ liệu. */
+  var acctOld = (summary + '\n' + details + '\n' + target).match(
+    /(?:Admin|admin|Quản trị viên|.+?) đã cập nhật tài khoản của bạn:\s*([\s\S]*)/);
+  var acctBody = '';
+  if (acctOld || specific === 'Tài khoản đã được cập nhật' ||
+      target === 'Tài khoản đã được cập nhật') {
+    acctBody = text(acctOld ? acctOld[1] : (details || summary));
+    var nameM = acctBody.match(/Tên tài khoản:\s*.+?\s*→\s*([^;\n]+)/);
+    var acctName = nameM ? text(nameM[1]) : '';
+    cat = 'Cài đặt'; sub = 'Tài khoản & phân quyền';
+    specific = 'Tài khoản & phân quyền';
+    target = 'Cập nhật tài khoản' + (acctName ? ' ' + acctName : '');
+    summary = '';
+    details = acctBody.split(/;\s*|\n/).map(text).filter(function (l) {
+      return l && l !== 'Tài khoản đã được cập nhật'; }).join('\n');
   }
-  if (/^(Thêm|Tạo)/.test(specific)) return 'Thêm';
-  if (/^Xoá/.test(specific)) return 'Xoá';
-  return 'Chỉnh sửa';
+  return { cat: cat, sub: sub, specific: specific, target: target,
+    summary: summary, details: details, settingsInfo: settingsInfo,
+    acctBody: acctBody };
 }
+function jrSubOf(entry) { return jrClassify(entry).sub; }
 function jrGroupMatch(entry, filter) {
   if (!filter) return true;
   var e = entry || {};
   var parts = String(filter).split('|');
-  var specific = jrSpecific(e.action || e.group, e.group);
-  var cat = jrSettingsInfo(specific, e.group, e.target)
-    ? 'Cài đặt' : jrCategory(specific, e.group, e.feature);
   if (parts[0] === 'Hoàn tác') return e.status === 'Đã hoàn tác';
-  if (cat !== parts[0]) return false;
-  return !parts[1] || jrSubOf(e) === parts[1];
+  var c = jrClassify(e);
+  if (c.cat !== parts[0]) return false;
+  return !parts[1] || c.sub === parts[1];
 }
 /* v269 — tải ngầm sau đăng nhập: Nhật ký + Tài khoản & phân quyền +
    Phê duyệt phiếu + trạng thái khóa bản đồ. Tuần tự lúc rảnh, không
@@ -14359,8 +14396,11 @@ function jrSpecific(raw, group) {
 }
 function jrSettingsInfo(specific, group, target) {
   var a = text(specific), g = text(group), t = text(target);
+  /* Bản ghi cũ có thể mang group Thông tin: tên hành động cài đặt/
+     tài khoản không lẫn được với hành động nhân khẩu thì vẫn suy
+     đúng Cài đặt, không sửa dữ liệu gốc. */
   if (g !== 'Cài đặt' && g !== 'Tài khoản' &&
-      !/^(Sửa cài đặt trường|Sửa cảnh báo|Sửa cấp cảnh báo|Sửa phê duyệt phiếu|Khóa Geoapify)$/.test(a))
+      !/^(Sửa cài đặt trường|Sửa cảnh báo|Sửa cấp cảnh báo|Sửa phê duyệt phiếu|Khóa Geoapify|Sửa tài khoản|Cập nhật tài khoản|Tài khoản đã được cập nhật|Tạo admin|Thêm cộng tác viên|Xoá tài khoản|Đổi mật khẩu|Đổi quyền tài khoản|Gán địa bàn|Đổi phạm vi cộng tác viên|Thiết lập địa bàn)$/.test(a))
     return null;
   if (a === 'Sửa cài đặt trường' || t === 'Trường thông tin' ||
       (a === 'Dữ liệu' && t === 'Thông tin'))
@@ -14372,7 +14412,8 @@ function jrSettingsInfo(specific, group, target) {
     return { section: 'Tài khoản & phân quyền', target: 'Phê duyệt phiếu thay đổi' };
   if (a === 'Khóa Geoapify' || t === 'Bản đồ Geoapify')
     return { section: 'Cài đặt chung', target: 'Bản đồ Geoapify' };
-  if (g === 'Tài khoản' || a === 'Tài khoản & phân quyền')
+  if (g === 'Tài khoản' || a === 'Tài khoản & phân quyền' ||
+      /^(Sửa tài khoản|Cập nhật tài khoản|Tài khoản đã được cập nhật|Tạo admin|Thêm cộng tác viên|Xoá tài khoản|Đổi mật khẩu|Đổi quyền tài khoản|Gán địa bàn|Đổi phạm vi cộng tác viên)$/.test(a))
     return { section: 'Tài khoản & phân quyền', target: t };
   if (['Cài đặt chung','Tài khoản & phân quyền','Thông báo','Dữ liệu','Khác'].indexOf(a) !== -1)
     return { section: a, target: t };
@@ -14412,44 +14453,10 @@ function jrFindPerson(name, id) {
   return found;
 }
 function jrNormalize(d) {
-  var rawSpecific = d.action || d.group, group = d.group || '',
-    target = d.target || '', actor = d.actorName || d.actor,
-    details = d.details || '', summary = d.summary || '';
-  if (!target && summary && summary !== rawSpecific) target = summary;
-  var specific = jrSpecific(rawSpecific, group);
-  var settingsInfo = jrSettingsInfo(specific, group, target);
-  if (settingsInfo) {
-    specific = settingsInfo.section;
-    target = settingsInfo.target;
-  }
-  var cat = settingsInfo ? 'Cài đặt'
-    : jrCategory(specific, group, d.feature);
-  if (cat === 'Tính năng') {
-    var feat = text(d.feature);
-    if (feat === 'vneid' || group === 'VNeID' || /^VNeID/.test(specific))
-      specific = 'VNeID';
-    else if (feat === 'sos' || group === 'SOS' || /^SOS/.test(specific))
-      specific = 'SOS';
-    else if (feat === 'cleaning' || group === 'Làm sạch dữ liệu' ||
-        /^Chuẩn hoá/.test(specific)) specific = 'Làm sạch dữ liệu';
-    else if (feat === 'import' || feat === 'verify' ||
-        group === 'Nhập dữ liệu') specific = 'Nhập dữ liệu';
-  }
-  /* v297 — bản ghi cũ kiểu thông báo "...của bạn": hiển thị lại
-     trung tính theo đối tượng thật, actor đã ở góc phải thẻ. */
-  var acctOld = (summary + '\n' + details + '\n' + target).match(
-    /(?:Admin|admin|Quản trị viên|.+?) đã cập nhật tài khoản của bạn:\s*([\s\S]*)/);
-  if (acctOld || specific === 'Tài khoản đã được cập nhật' ||
-      target === 'Tài khoản đã được cập nhật') {
-    var body = text(acctOld ? acctOld[1] : (details || summary));
-    var nameM = body.match(/Tên tài khoản:\s*.+?\s*→\s*([^;\n]+)/);
-    var acctName = nameM ? text(nameM[1]) : '';
-    cat = 'Cài đặt'; specific = 'Tài khoản & phân quyền';
-    target = 'Cập nhật tài khoản' + (acctName ? ' ' + acctName : '');
-    summary = '';
-    details = body.split(/;\s*|\n/).map(text).filter(function (l) {
-      return l && l !== 'Tài khoản đã được cập nhật'; }).join('\n');
-  }
+  var group = d.group || '', actor = d.actorName || d.actor;
+  var c = jrClassify(d);
+  var cat = c.cat, specific = c.specific, target = c.target,
+    summary = c.summary, details = c.details;
   var person = jrFindPerson(target,
     d.targetResidentId || d.residentId || '');
   var lines = [], kv = [], displayTarget = target;
